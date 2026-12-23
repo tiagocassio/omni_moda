@@ -48,7 +48,6 @@ pt-BR:
       next_steps_title: "Próximas entregas"
       manage_catalog: "Gerenciar catálogo"
       next_steps:
-        catalog: "Catálogo, variações de produto e vitrine pública (/s/:store_slug)"
         instagram: "Publicação automática no Instagram e aviso de stories"
         messaging: "Atendimento unificado por Instagram e WhatsApp"
         agent: "Agente de IA consultando catálogo e estoque em tempo real"
@@ -142,6 +141,32 @@ pt-BR:
       flash:
         stock_updated: "Estoque atualizado."
         stock_invalid: "Informe um estoque válido (número inteiro maior ou igual a zero)."
+
+  storefront:
+    show:
+      highlights_label: "Categorias"
+      all: "Todos"
+      uncategorized: "Outros"
+      available: "Disponível"
+      sold_out: "Esgotado"
+      available_sizes: "Tamanhos"
+      no_products: "Nenhum produto disponível no momento."
+      open_details: "Ver detalhes"
+      follow_instagram: "Seguir no Instagram"
+      talk_whatsapp: "Falar no WhatsApp"
+    drawer:
+      close: "Fechar"
+      choose_variant: "Escolha a variação"
+      select_variant_hint: "O estoque é conferido em tempo real pela nossa loja."
+      buy_whatsapp: "Comprar pelo WhatsApp"
+      instagram_direct: "Chamar no Direct"
+      copy_sku: "Copiar SKU"
+      copied: "Copiado!"
+      whatsapp_unavailable: "WhatsApp não configurado"
+      instagram_unavailable: "Instagram não configurado"
+    inquiry:
+      whatsapp_message: "Olá! Tenho interesse no produto %{product} (SKU %{sku})."
+      whatsapp_greeting: "Olá! Vim pela vitrine da loja %{store}."
 
   activerecord:
     errors:

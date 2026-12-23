@@ -18,5 +18,8 @@ Rails.application.routes.draw do
     end
   end
 
+  # Public link-in-bio storefront, accessible on the root domain.
+  get "s/:store_slug", to: "storefronts#show", as: :storefront
+
   root "home#show"
 end

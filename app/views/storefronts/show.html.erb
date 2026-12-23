@@ -1,0 +1,270 @@
+<% content_for :title, "#{@tenant.name} · #{t("app.name")}" %>
+
+<div data-controller="category-filter" class="space-y-8">
+  <header class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4 p-5 sm:p-6">
+      <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
+        <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[3px]">
+          <div class="flex h-full w-full items-center justify-center rounded-full bg-base-100 text-2xl font-bold tracking-tight">
+            <%= storefront_initials(@tenant.name) %>
+          </div>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= @tenant.name %></h1>
+          <p class="mt-1 text-sm font-medium opacity-70">
+            <% if @tenant.instagram_handle.present? %>
+              <span>@<%= @tenant.instagram_handle %></span>
+            <% end %>
+            <% if @tenant.instagram_handle.present? && @tenant.whatsapp_phone.present? %>
+              <span class="mx-1 opacity-40">·</span>
+            <% end %>
+            <% if @tenant.whatsapp_phone.present? %>
+              <span><%= @tenant.whatsapp_phone %></span>
+            <% end %>
+          </p>
+          <% if @tenant.bio.present? %>
+            <p class="mt-2 max-w-prose whitespace-pre-line text-sm leading-relaxed opacity-80"><%= @tenant.bio %></p>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-2 sm:justify-start">
+        <% if (whatsapp_url = whatsapp_store_url(@tenant)) %>
+          <%= link_to t("storefront.show.talk_whatsapp"), whatsapp_url,
+                      target: "_blank", rel: "noopener", class: "btn btn-success btn-sm" %>
+        <% end %>
+        <% if (instagram_url = instagram_profile_url(@tenant)) %>
+          <%= link_to t("storefront.show.follow_instagram"), instagram_url,
+                      target: "_blank", rel: "noopener", class: "btn btn-outline btn-sm" %>
+        <% end %>
+      </div>
+    </div>
+  </header>
+
+  <section aria-label="<%= t("storefront.show.highlights_label") %>">
+    <div class="flex gap-4 overflow-x-auto pb-2 sm:gap-5">
+      <button type="button"
+              class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+              aria-pressed="true"
+              data-category-filter-target="tab"
+              data-category="all"
+              data-action="category-filter#select">
+        <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] ring-2 ring-primary ring-offset-2 ring-offset-base-200 transition">
+          <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+            <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 text-[11px] font-semibold uppercase tracking-wide">
+              <%= t("storefront.show.all") %>
+            </span>
+          </span>
+        </span>
+        <span class="w-full truncate text-xs font-medium"><%= t("storefront.show.all") %></span>
+      </button>
+
+      <% @categories.each do |category| %>
+        <button type="button"
+                class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center opacity-60"
+                aria-pressed="false"
+                data-category-filter-target="tab"
+                data-category="<%= category %>"
+                data-action="category-filter#select">
+          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] transition">
+            <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+              <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 px-1 text-[11px] font-semibold leading-tight">
+                <%= category.truncate(12) %>
+              </span>
+            </span>
+          </span>
+          <span class="w-full truncate text-xs font-medium"><%= category %></span>
+        </button>
+      <% end %>
+
+      <% if @uncategorized %>
+        <button type="button"
+                class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center opacity-60"
+                aria-pressed="false"
+                data-category-filter-target="tab"
+                data-category="Outros"
+                data-action="category-filter#select">
+          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] transition">
+            <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+              <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 text-[11px] font-semibold uppercase tracking-wide">
+                <%= t("storefront.show.uncategorized") %>
+              </span>
+            </span>
+          </span>
+          <span class="w-full truncate text-xs font-medium"><%= t("storefront.show.uncategorized") %></span>
+        </button>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @products.empty? %>
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body items-center py-16 text-center">
+        <p class="opacity-70"><%= t("storefront.show.no_products") %></p>
+      </div>
+    </div>
+  <% else %>
+    <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="<%= t("storefront.show.highlights_label") %>">
+      <% @products.each do |product| %>
+        <% variants = product.product_variants.sort_by { |variant| [ variant.in_stock? ? 0 : 1, variant.price_cents.to_i, variant.sku ] } %>
+        <% selected_variant = variants.find(&:in_stock?) || variants.first %>
+        <% category_key = product.category.presence || "Outros" %>
+
+        <article class="card overflow-hidden bg-base-100 shadow-sm"
+                 data-category-filter-target="card"
+                 data-category="<%= category_key %>"
+                 data-controller="product-drawer">
+          <div class="relative">
+            <% if product.photos.attached? %>
+              <%= image_tag product.photos.first.variant(resize_to_fill: [ 600, 800 ]),
+                            alt: product.name,
+                            loading: "lazy",
+                            class: "aspect-[3/4] w-full object-cover" %>
+            <% else %>
+              <div class="flex aspect-[3/4] w-full items-center justify-center bg-gradient-to-br from-base-300 via-base-200 to-base-300 text-3xl font-semibold opacity-50">
+                <%= storefront_initials(product.name) %>
+              </div>
+            <% end %>
+            <span class="badge badge-sm absolute left-2 top-2 shadow-sm <%= product.in_stock? ? "badge-success" : "badge-error" %>">
+              <%= product.in_stock? ? t("storefront.show.available") : t("storefront.show.sold_out") %>
+            </span>
+          </div>
+
+          <div class="card-body gap-1.5 p-3">
+            <h2 class="line-clamp-2 text-sm font-semibold leading-snug"><%= product.name %></h2>
+            <p class="text-base font-semibold"><%= product.display_price_brl %></p>
+
+            <% sizes = product_available_sizes(product) %>
+            <% if sizes.any? %>
+              <p class="text-xs opacity-60">
+                <%= t("storefront.show.available_sizes") %>: <%= sizes.join(", ") %>
+              </p>
+            <% else %>
+              <p class="text-xs font-medium text-error"><%= t("storefront.show.sold_out") %></p>
+            <% end %>
+
+            <button type="button" class="btn btn-sm mt-2 w-full" data-action="product-drawer#open">
+              <%= t("storefront.show.open_details") %>
+            </button>
+          </div>
+
+          <dialog class="modal modal-bottom sm:modal-middle"
+                  data-product-drawer-target="dialog"
+                  data-action="click->product-drawer#backdropClose">
+            <div class="modal-box max-h-[90vh] max-w-xl overflow-y-auto p-0">
+              <div class="relative">
+                <% if product.photos.attached? %>
+                  <%= image_tag product.photos.first.variant(resize_to_fill: [ 800, 800 ]),
+                                alt: product.name,
+                                class: "aspect-square w-full rounded-t-box object-cover" %>
+                <% else %>
+                  <div class="flex aspect-[4/3] w-full items-center justify-center rounded-t-box bg-gradient-to-br from-base-300 via-base-200 to-base-300 text-4xl font-semibold opacity-50">
+                    <%= storefront_initials(product.name) %>
+                  </div>
+                <% end %>
+                <button type="button"
+                        class="btn btn-circle btn-sm absolute right-3 top-3"
+                        aria-label="<%= t("storefront.drawer.close") %>"
+                        data-action="product-drawer#close">✕</button>
+              </div>
+
+              <div class="space-y-4 p-5">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 class="text-xl font-semibold tracking-tight"><%= product.name %></h2>
+                    <% if product.category.present? %>
+                      <p class="text-xs uppercase tracking-wide opacity-60"><%= product.category %></p>
+                    <% end %>
+                  </div>
+                  <span class="badge <%= product.in_stock? ? "badge-success" : "badge-error" %>"
+                        data-product-drawer-target="stock">
+                    <%= product.in_stock? ? "#{t("storefront.show.available")}: #{product.available_stock}" : t("storefront.show.sold_out") %>
+                  </span>
+                </div>
+
+                <% if product.description.present? %>
+                  <p class="whitespace-pre-line text-sm leading-relaxed opacity-80"><%= product.description %></p>
+                <% end %>
+
+                <p class="text-2xl font-semibold" data-product-drawer-target="price"><%= selected_variant&.price_brl %></p>
+
+                <% if product.tags.any? %>
+                  <div class="flex flex-wrap gap-1">
+                    <% product.tags.each do |tag| %>
+                      <span class="badge badge-outline badge-sm"><%= tag %></span>
+                    <% end %>
+                  </div>
+                <% end %>
+
+                <fieldset>
+                  <legend class="mb-2 text-xs font-semibold uppercase tracking-wide opacity-60">
+                    <%= t("storefront.drawer.choose_variant") %>
+                  </legend>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <% variants.each do |variant| %>
+                      <label class="flex cursor-pointer items-center gap-2 rounded-box border border-base-300 p-2 text-sm has-[:checked]:border-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+                        <%= radio_button_tag "variant_#{product.id}", variant.id, variant == selected_variant,
+                              class: "radio radio-sm",
+                              disabled: !variant.in_stock?,
+                              data: {
+                                product_drawer_target: "option",
+                                action: "change->product-drawer#selectVariant",
+                                sku: variant.sku,
+                                price: variant.price_brl,
+                                available: variant.available_stock,
+                                in_stock: variant.in_stock?.to_s,
+                                stock_available_label: "#{t("storefront.show.available")}: #{variant.available_stock}",
+                                stock_sold_out_label: t("storefront.show.sold_out"),
+                                whatsapp_url: whatsapp_inquiry_url(@tenant, product, variant),
+                                instagram_url: instagram_direct_url(@tenant)
+                              } %>
+                        <span class="font-mono text-xs"><%= variant.sku %></span>
+                        <span><%= [ variant.color, variant.size ].compact.join(" · ") %></span>
+                      </label>
+                    <% end %>
+                  </div>
+                </fieldset>
+
+                <p class="text-xs opacity-60"><%= t("storefront.drawer.select_variant_hint") %></p>
+
+                <div class="space-y-2">
+                  <% whatsapp_url = whatsapp_inquiry_url(@tenant, product, selected_variant) %>
+                  <% if whatsapp_url %>
+                    <%= link_to t("storefront.drawer.buy_whatsapp"), whatsapp_url,
+                                target: "_blank", rel: "noopener",
+                                class: "btn btn-success w-full",
+                                data: { product_drawer_target: "whatsapp" } %>
+                  <% else %>
+                    <button type="button" class="btn btn-success w-full" disabled>
+                      <%= t("storefront.drawer.whatsapp_unavailable") %>
+                    </button>
+                  <% end %>
+
+                  <% instagram_url = instagram_direct_url(@tenant) %>
+                  <% if instagram_url %>
+                    <%= link_to t("storefront.drawer.instagram_direct"), instagram_url,
+                                target: "_blank", rel: "noopener",
+                                class: "btn btn-primary w-full",
+                                data: { product_drawer_target: "instagram" } %>
+                  <% else %>
+                    <button type="button" class="btn btn-primary w-full" disabled>
+                      <%= t("storefront.drawer.instagram_unavailable") %>
+                    </button>
+                  <% end %>
+
+                  <button type="button" class="btn btn-ghost btn-sm w-full" data-action="product-drawer#copySku">
+                    <span data-product-drawer-target="copyPrefix"
+                          data-prefix="<%= t("storefront.drawer.copy_sku") %>"
+                          data-copied="<%= t("storefront.drawer.copied") %>"><%= t("storefront.drawer.copy_sku") %></span>:
+                    <span class="font-mono" data-product-drawer-target="sku"><%= selected_variant&.sku %></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </dialog>
+        </article>
+      <% end %>
+    </section>
+  <% end %>
+</div>
