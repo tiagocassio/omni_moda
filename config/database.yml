@@ -49,7 +49,7 @@ production:
   primary: &primary_production
     <<: *default
     database: omni_moda_production
-    username: <%= ENV.fetch("DB_USERNAME", "omni_moda") %>
+    username: <%= ENV.fetch("DB_USERNAME", "omni_moda_app") %>
     password: <%= ENV["OMNI_MODA_DATABASE_PASSWORD"] %>
   cache:
     <<: *primary_production

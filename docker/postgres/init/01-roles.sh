@@ -5,7 +5,7 @@
 set -euo pipefail
 
 : "${APP_DB_USER:=omni_moda_app}"
-: "${APP_DB_PASSWORD:=omni_moda_app}"
+: "${APP_DB_PASSWORD:=${OMNI_MODA_DATABASE_PASSWORD:-omni_moda_app}}"
 : "${WUZAPI_DB_USER:=wuzapi}"
 : "${WUZAPI_DB_PASSWORD:=wuzapi}"
 : "${WUZAPI_DB_NAME:=wuzapi}"
