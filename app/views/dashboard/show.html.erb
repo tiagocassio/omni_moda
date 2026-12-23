@@ -1,0 +1,36 @@
+<% content_for :title, "#{t("dashboard.show.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest opacity-60"><%= t("dashboard.show.store_label") %></p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight"><%= current_tenant.name %></h1>
+    <p class="mt-1 opacity-70"><%= t("dashboard.show.welcome", name: current_user.name) %></p>
+  </div>
+
+  <div class="stats w-full bg-base-100 shadow-sm">
+    <div class="stat">
+      <div class="stat-title"><%= t("dashboard.show.store_label") %></div>
+      <div class="stat-value text-2xl"><%= current_tenant.slug %></div>
+      <div class="stat-desc">/s/<%= current_tenant.slug %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("dashboard.show.role_label") %></div>
+      <div class="stat-value text-2xl"><%= role_label %></div>
+      <div class="stat-desc"><%= current_user.email %></div>
+    </div>
+  </div>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title text-xl"><%= t("dashboard.show.next_steps_title") %></h2>
+      <ul class="mt-2 space-y-2">
+        <% t("dashboard.show.next_steps").each_value do |step| %>
+          <li class="flex items-start gap-3">
+            <span class="mt-2 inline-block h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+            <span><%= step %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+</div>

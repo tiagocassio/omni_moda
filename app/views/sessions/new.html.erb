@@ -1,0 +1,25 @@
+<% content_for :title, "#{t("sessions.new.title")} · #{t("app.name")}" %>
+
+<div class="mx-auto flex max-w-md flex-col items-center py-10">
+  <div class="mb-6 text-center">
+    <div class="mx-auto mb-3 inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-content">OM</div>
+    <h1 class="text-3xl font-semibold tracking-tight"><%= t("sessions.new.title") %></h1>
+    <p class="mt-2 opacity-70"><%= t("sessions.new.subtitle") %></p>
+  </div>
+
+  <div class="card w-full bg-base-100 shadow-sm">
+    <div class="card-body">
+      <%= form_with url: session_path, class: "space-y-4" do |form| %>
+        <div>
+          <%= form.label :email, t("sessions.new.email"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", value: params[:email], class: "input w-full" %>
+        </div>
+        <div>
+          <%= form.label :password, t("sessions.new.password"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.password_field :password, required: true, autocomplete: "current-password", class: "input w-full" %>
+        </div>
+        <%= form.submit t("sessions.new.submit"), class: "btn btn-primary w-full" %>
+      <% end %>
+    </div>
+  </div>
+</div>
