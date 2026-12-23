@@ -36,6 +36,7 @@ docker compose up -d
 ```
 
 - Store panel (tenant subdomain): http://demo.localhost:3001/login
+- Public link-in-bio storefront: http://localhost:3001/s/demo
 - Platform landing page: http://localhost:3001
 - WuzAPI admin: http://localhost:8081 (internal token in `WUZAPI_ADMIN_TOKEN`)
 - PostgreSQL: `127.0.0.1:55432` (user `omni_moda_app`, password `omni_moda_app`)
@@ -109,6 +110,38 @@ for those databases. `db:prepare` migrates all four databases.
 - `users` and `tenants` are global tables without RLS; every other business table
   must include `tenant_id` with an RLS policy.
 
+## Catalog, embeddings and storefront
+
+- `products` and `product_variants` carry `tenant_id` and the same `tenant_isolation`
+  RLS policy as memberships. `products.embedding` is a `vector(768)` column
+  (`EMBEDDING_DIMENSIONS`, read when the migration runs) indexed with HNSW
+  (`vector_cosine_ops`) for semantic search.
+- `ProductVariant` enforces `stock_reserved <= stock_total` both in Ruby and with a
+  PostgreSQL CHECK constraint; `available_stock` is always `stock_total -
+  stock_reserved`. `price` accepts `129,90` / `129.90` and writes `price_cents`.
+- Product photos use Active Storage (`has_many_attached :photos`), restricted to
+  JPEG/PNG/WebP up to 5 MB. Active Storage tables are global (polymorphic, no RLS).
+- `Ai::EmbeddingService` is provider-agnostic: Gemini (`:embedContent`) when
+  `GEMINI_API_KEY` is present, otherwise a deterministic local stub. The dimension is
+  configurable via `EMBEDDING_DIMENSIONS`.
+- `Catalog::GenerateProductEmbeddingJob` runs on Solid Queue, opens
+  `TenantContext.with_tenant`, rebuilds the payload from name, description, category
+  and tags, and stores the vector. The callback enqueues it when any of those fields
+  changes.
+- Admin catalog (subdomain, owner/staff or platform super admin, Pundit policies
+  `ProductPolicy` / `ProductVariantPolicy`): `/admin/products` with filters (category,
+  active status, search by name/category/SKU), product form with nested variants
+  (Stimulus `nested-form`) and photo uploads, and inline stock adjustment with Turbo
+  Frames on the product page.
+- Public storefront: `/s/:store_slug` on the root domain, no login. Renders only
+  active products of that tenant inside `TenantContext.with_tenant`. Instagram
+  Highlights-style circular category tabs filter the grid with Stimulus
+  (`category-filter`); the product drawer (`product-drawer`) selects a variant and
+  keeps price, stock badge, SKU and CTAs in sync. WhatsApp CTA uses
+  `https://wa.me/<whatsapp_phone>?text=...` with the SKU and product name; Instagram
+  CTA uses `https://ig.me/m/<instagram_handle>`, plus a copy-SKU button. Storefront
+  fields live on `tenants`: `whatsapp_phone`, `instagram_handle`, `bio`.
+
 ## Environment variables
 
 See `.env.example` for the documented list. Main ones:
@@ -119,7 +152,11 @@ See `.env.example` for the documented list. Main ones:
 | `DB_HOST_PORT`, `WEB_PORT`, `WUZAPI_HOST_PORT` | Host port mapping used by Compose |
 | `TLD_LENGTH` | Subdomain suffix length (0 localhost, 1 `.com`, 2 `.com.br`) |
 | `ACTIVE_RECORD_ENCRYPTION_*` | Encryption keys for tenant credentials (required in production; dev/test fall back to local keys) |
-| `VECTOR_DIMENSIONS` | Catalog embedding size (default 768) |
+| `EMBEDDING_DIMENSIONS` | Catalog embedding size (default 768; must match the `products.embedding` column) |
+| `EMBEDDING_PROVIDER` | Force `gemini` or `stub`; defaults to Gemini when `GEMINI_API_KEY` is set, stub otherwise |
+| `GEMINI_API_KEY` | Gemini API key for `Ai::EmbeddingService` |
+| `GEMINI_EMBEDDING_MODEL` | Gemini embedding model (default `text-embedding-004`) |
+| `GEMINI_API_BASE_URL` | Gemini API base URL override |
 | `WUZAPI_URL`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_USER_TOKEN` | WhatsApp gateway (EPIC-04) |
 | `PAYMENT_GATEWAY` | Payment provider selection (EPIC-06) |
 
@@ -148,7 +185,6 @@ final production image served by Thruster.
 
 ## Roadmap (next epics)
 
-- EPIC-02: products, variants, embeddings, `/s/:store_slug` Highlight storefront
 - EPIC-03: Instagram publishing job and Story highlight checklist
 - EPIC-04: Instagram and WhatsApp messaging adapters, non-blocking webhooks
 - EPIC-05: Hybrid RAG and deterministic SQL agent tools

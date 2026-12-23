@@ -40,6 +40,7 @@ env:
     - ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
     - WUZAPI_ADMIN_TOKEN
     - WUZAPI_GLOBAL_ENCRYPTION_KEY
+    - GEMINI_API_KEY
   clear:
     DB_HOST: omni_moda-db
     DB_PORT: 5432
@@ -47,6 +48,8 @@ env:
     WUZAPI_URL: http://omni_moda-wuzapi:8080
     # 2 for domains like omnimoda.com.br; use 1 for .com / .app domains.
     TLD_LENGTH: 2
+    EMBEDDING_DIMENSIONS: 768
+    GEMINI_EMBEDDING_MODEL: text-embedding-004
     RAILS_LOG_LEVEL: info
     # Number of cores available to the application on each server (default: 1).
     # WEB_CONCURRENCY: 2
