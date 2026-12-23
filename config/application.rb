@@ -32,11 +32,25 @@ module OmniModa
     #
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
-    #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
 
-    # Don't generate system test files.
-    config.generators.system_tests = nil
+    # Locale and time zone for the Brazilian market.
+    config.time_zone = "America/Sao_Paulo"
+    config.i18n.available_locales = [ :"pt-BR", :en ]
+    config.i18n.default_locale = :"pt-BR"
+    config.i18n.fallbacks = [ :en ]
+
+    # Row-Level Security policies and pgvector columns do not round-trip through
+    # schema.rb, so the database structure is kept in db/structure.sql.
+    config.active_record.schema_format = :sql
+
+    config.generators do |g|
+      g.orm :active_record, migration: true
+      g.test_framework :rspec, fixture: false, view_specs: false, helper_specs: false,
+                       routing_specs: false, request_specs: true
+      g.fixture_replacement :factory_bot, dir: "spec/factories"
+      g.helper false
+      g.assets false
+      g.system_tests nil
+    end
   end
 end
