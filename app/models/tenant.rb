@@ -5,8 +5,11 @@ class Tenant < ApplicationRecord
 
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
+  has_many :products, dependent: :destroy
 
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
+  normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
+  normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true,

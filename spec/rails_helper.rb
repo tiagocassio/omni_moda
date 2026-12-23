@@ -27,6 +27,7 @@ RSpec.configure do |config|
 
   config.include FactoryBot::Syntax::Methods
   config.include ActiveSupport::Testing::TimeHelpers
+  config.include ActiveJob::TestHelper
 
   # CurrentAttributes leak between examples unless reset explicitly.
   config.after do
