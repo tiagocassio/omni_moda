@@ -18,9 +18,14 @@ Rails.application.configure do
   # Configure public file server for tests with cache-control for performance.
   config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
 
-  # Show full error reports.
+  # Show full error reports
   config.consider_all_requests_local = true
-  config.cache_store = :null_store
+
+  # Keep a real cache store in tests so rate limiting and fragment caching work.
+  config.cache_store = :memory_store
+
+  # Jobs are enqueued into the in-memory test adapter and asserted with have_enqueued_job.
+  config.active_job.queue_adapter = :test
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
@@ -42,8 +47,8 @@ Rails.application.configure do
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr
 
-  # Raises error for missing translations.
-  # config.i18n.raise_on_missing_translations = true
+  # Raises error for missing translations (including pt-BR user-facing copy).
+  config.i18n.raise_on_missing_translations = true
 
   # Annotate rendered view with file names.
   # config.action_view.annotate_rendered_view_with_filenames = true

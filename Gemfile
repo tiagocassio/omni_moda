@@ -6,6 +6,12 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "propshaft"
 # Use postgresql as the database for Active Record
 gem "pg", "~> 1.1"
+# Authorize actions with role-based policies [https://github.com/varvet/pundit]
+gem "pundit"
+# Vector similarity search on PostgreSQL with pgvector [https://github.com/ankane/neighbor]
+gem "neighbor"
+# Portuguese (pt-BR) Rails translations
+gem "rails-i18n", "~> 8.0"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Bundle and transpile JavaScript [https://github.com/rails/jsbundling-rails]
@@ -20,7 +26,7 @@ gem "cssbundling-rails"
 gem "jbuilder"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
-# gem "bcrypt", "~> 3.1.7"
+gem "bcrypt", "~> 3.1.7"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
@@ -46,6 +52,18 @@ group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
 
+  # Loads environment variables from .env files [https://github.com/bkeepers/dotenv]
+  gem "dotenv-rails"
+
+  # Testing framework [https://github.com/rspec/rspec-rails]
+  gem "rspec-rails"
+
+  # Fixture replacement for tests [https://github.com/thoughtbot/factory_bot_rails]
+  gem "factory_bot_rails"
+
+  # Fake data for tests and seeds [https://github.com/faker-ruby/faker]
+  gem "faker"
+
   # Audits gems for known security defects (use config/bundler-audit.yml to ignore issues)
   gem "bundler-audit", require: false
 
@@ -54,6 +72,14 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+end
+
+group :test do
+  # Stubs outgoing HTTP requests in tests [https://github.com/bblimke/webmock]
+  gem "webmock"
+
+  # One-liner tests for common Rails functionality [https://github.com/thoughtbot/shoulda-matchers]
+  gem "shoulda-matchers"
 end
 
 group :development do
