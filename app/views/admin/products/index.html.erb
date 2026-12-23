@@ -1,0 +1,92 @@
+<% content_for :title, "#{t("admin.products.index.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.products.index.title") %></h1>
+      <p class="mt-1 opacity-70"><%= t("admin.products.index.subtitle") %></p>
+    </div>
+    <%= link_to t("admin.shared.new_product"), new_admin_product_path, class: "btn btn-primary" %>
+  </header>
+
+  <%= form_with url: admin_products_path, method: :get, class: "card bg-base-100 shadow-sm" do |form| %>
+    <div class="card-body grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end">
+      <div>
+        <%= form.label :q, t("admin.products.index.search_label"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide opacity-60", for: "q" %>
+        <%= form.search_field :q, value: params[:q], placeholder: t("admin.products.index.search_placeholder"), id: "q", class: "input input-sm w-full" %>
+      </div>
+      <div>
+        <%= form.label :category, t("admin.products.index.category_label"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide opacity-60", for: "category" %>
+        <%= form.select :category,
+                        options_for_select([[t("admin.products.index.all_categories"), ""]] + @categories.map { |category| [category, category] }, params[:category]),
+                        {}, id: "category", class: "select select-sm w-full" %>
+      </div>
+      <div>
+        <%= form.label :status, t("admin.products.index.status_label"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide opacity-60", for: "status" %>
+        <%= form.select :status,
+                        options_for_select([
+                          [t("admin.products.index.all_statuses"), ""],
+                          [t("admin.products.index.status_active"), "active"],
+                          [t("admin.products.index.status_inactive"), "inactive"]
+                        ], params[:status]),
+                        {}, id: "status", class: "select select-sm w-full" %>
+      </div>
+      <div class="flex gap-2">
+        <%= form.submit t("admin.products.index.filter"), name: nil, class: "btn btn-sm btn-primary" %>
+        <% if params[:q].present? || params[:category].present? || params[:status].present? %>
+          <%= link_to t("admin.products.index.clear"), admin_products_path, class: "btn btn-sm btn-ghost" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @products.empty? %>
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body items-center py-12 text-center">
+        <p class="opacity-70"><%= t("admin.products.index.empty") %></p>
+        <%= link_to t("admin.shared.new_product"), new_admin_product_path, class: "btn btn-primary btn-sm mt-2" %>
+      </div>
+    </div>
+  <% else %>
+    <div class="space-y-3">
+      <% @products.each do |product| %>
+        <article class="card bg-base-100 shadow-sm">
+          <div class="card-body flex flex-row flex-wrap items-center gap-4 p-4">
+            <%= render "admin/products/thumbnail", product: product %>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="truncate text-lg font-semibold"><%= product.name %></h2>
+                <span class="badge badge-sm <%= product.active? ? "badge-success" : "badge-ghost" %>">
+                  <%= product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge") %>
+                </span>
+              </div>
+              <p class="text-sm opacity-70">
+                <%= [ product.category.presence || t("admin.products.show.no_category"), product.tags.any? ? product.tags.join(", ") : nil ].compact.join(" · ") %>
+              </p>
+              <p class="mt-1 text-xs opacity-60">
+                <%= t("admin.products.index.variants_count", count: product.product_variants.size) %>
+              </p>
+            </div>
+
+            <div class="flex gap-6">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.index.available_stock") %></p>
+                <p class="text-xl font-semibold <%= product.in_stock? ? "" : "text-error" %>"><%= product.available_stock %></p>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.index.price") %></p>
+                <p class="text-xl font-semibold"><%= product.display_price_brl %></p>
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <%= link_to t("admin.shared.view"), admin_product_path(product), class: "btn btn-ghost btn-sm" %>
+              <%= link_to t("admin.shared.edit"), edit_admin_product_path(product), class: "btn btn-sm" %>
+            </div>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+</div>

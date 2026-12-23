@@ -8,6 +8,10 @@
       <% if current_tenant %>
         <span class="badge badge-outline hidden sm:inline-flex"><%= current_tenant.name %></span>
       <% end %>
+      <% if current_user && current_tenant %>
+        <%= link_to t("navigation.dashboard"), dashboard_path, class: "btn btn-ghost btn-sm" %>
+        <%= link_to t("navigation.products"), admin_products_path, class: "btn btn-ghost btn-sm" %>
+      <% end %>
     </div>
     <div class="navbar-end gap-2">
       <% if current_user %>

@@ -1,0 +1,87 @@
+<% content_for :title, "#{@product.name} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to "← #{t("admin.shared.back")}", admin_products_path, class: "btn btn-ghost btn-sm px-2" %>
+    <div class="flex gap-2">
+      <%= link_to t("admin.shared.edit"), edit_admin_product_path(@product), class: "btn btn-sm" %>
+      <%= button_to t("admin.shared.delete"),
+                    admin_product_path(@product),
+                    method: :delete,
+                    class: "btn btn-outline btn-error btn-sm",
+                    form: { data: { turbo_confirm: t("admin.shared.confirm_delete") } } %>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="text-3xl font-semibold tracking-tight"><%= @product.name %></h1>
+          <p class="mt-1 text-sm opacity-60">/s/<%= current_tenant.slug %> · <%= @product.slug %></p>
+        </div>
+        <span class="badge <%= @product.active? ? "badge-success" : "badge-ghost" %>">
+          <%= @product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge") %>
+        </span>
+      </div>
+
+      <dl class="grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.show.category_label") %></dt>
+          <dd class="mt-1"><%= @product.category.presence || t("admin.products.show.no_category") %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.show.tags_label") %></dt>
+          <dd class="mt-1 flex flex-wrap gap-1">
+            <% if @product.tags.any? %>
+              <% @product.tags.each do |tag| %>
+                <span class="badge badge-outline badge-sm"><%= tag %></span>
+              <% end %>
+            <% else %>
+              <%= t("admin.products.show.no_tags") %>
+            <% end %>
+          </dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt class="text-xs font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.show.description_label") %></dt>
+          <dd class="mt-1 whitespace-pre-line"><%= @product.description.presence || t("admin.products.show.no_description") %></dd>
+        </div>
+      </dl>
+
+      <div>
+        <h2 class="text-sm font-semibold uppercase tracking-wide opacity-60"><%= t("admin.products.show.photos_title") %></h2>
+        <% if @product.photos.attached? %>
+          <div class="mt-2 flex flex-wrap gap-3">
+            <% @product.photos.each do |photo| %>
+              <%= image_tag photo.variant(resize_to_fill: [ 200, 200 ]),
+                            alt: @product.name,
+                            loading: "lazy",
+                            class: "h-24 w-24 rounded-box object-cover" %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="mt-1 text-sm opacity-70"><%= t("admin.products.show.no_photos") %></p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <div>
+        <h2 class="card-title text-xl"><%= t("admin.products.show.variants_title") %></h2>
+        <p class="text-sm opacity-70"><%= t("admin.products.show.quick_stock_hint") %></p>
+      </div>
+
+      <% if @product.product_variants.empty? %>
+        <p class="py-4 text-sm opacity-70"><%= t("admin.products.show.no_variants") %></p>
+      <% else %>
+        <div class="divide-y divide-base-300">
+          <% @product.product_variants.order(:sku).each do |variant| %>
+            <%= render "admin/variants/stock", product: @product, variant: variant %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

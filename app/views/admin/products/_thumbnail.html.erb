@@ -1,0 +1,10 @@
+<% if product.photos.attached? %>
+  <%= image_tag product.photos.first.variant(resize_to_fill: [ 160, 160 ]),
+                alt: product.name,
+                loading: "lazy",
+                class: "h-20 w-20 shrink-0 rounded-box object-cover" %>
+<% else %>
+  <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-box bg-base-300 text-sm font-semibold opacity-60">
+    <%= product.name.to_s.first(2).to_s.upcase %>
+  </div>
+<% end %>

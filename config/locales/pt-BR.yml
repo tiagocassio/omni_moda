@@ -13,6 +13,7 @@ pt-BR:
   navigation:
     brand: "OmniModa"
     dashboard: "Painel"
+    products: "Catálogo"
     logout: "Sair"
     signed_in_as: "Conectado como %{email}"
 
@@ -45,6 +46,7 @@ pt-BR:
         staff: "Equipe"
         super_admin: "Super admin da plataforma"
       next_steps_title: "Próximas entregas"
+      manage_catalog: "Gerenciar catálogo"
       next_steps:
         catalog: "Catálogo, variações de produto e vitrine pública (/s/:store_slug)"
         instagram: "Publicação automática no Instagram e aviso de stories"
@@ -57,6 +59,89 @@ pt-BR:
     not_found:
       title: "Loja não encontrada"
       message: "Não encontramos uma loja neste endereço. Confira o link e tente novamente."
+
+  admin:
+    shared:
+      back: "Voltar"
+      save: "Salvar"
+      cancel: "Cancelar"
+      edit: "Editar"
+      view: "Ver"
+      delete: "Excluir"
+      confirm_delete: "Tem certeza que deseja excluir este produto?"
+      actions: "Ações"
+      new_product: "Novo produto"
+    products:
+      index:
+        title: "Catálogo"
+        subtitle: "Gerencie produtos, variações e estoque da sua loja."
+        search_label: "Buscar"
+        search_placeholder: "Nome, categoria ou SKU"
+        category_label: "Categoria"
+        status_label: "Status"
+        all_categories: "Todas as categorias"
+        all_statuses: "Todos os status"
+        status_active: "Ativos"
+        status_inactive: "Inativos"
+        filter: "Filtrar"
+        clear: "Limpar"
+        empty: "Nenhum produto encontrado."
+        variants_count: "%{count} variações"
+        available_stock: "Estoque disponível"
+        price: "Preço"
+        active_badge: "Ativo"
+        inactive_badge: "Inativo"
+      show:
+        title: "Detalhes do produto"
+        details_title: "Informações"
+        variants_title: "Variações e estoque"
+        quick_stock_hint: "Ajuste rápido do estoque total de cada variação."
+        stock_available: "Disponível"
+        stock_reserved: "Reservado"
+        stock_total: "Total"
+        update_stock: "Atualizar"
+        no_variants: "Nenhuma variação cadastrada."
+        photos_title: "Fotos"
+        no_photos: "Sem fotos cadastradas."
+        category_label: "Categoria"
+        tags_label: "Etiquetas"
+        description_label: "Descrição"
+        no_category: "Sem categoria"
+        no_tags: "Sem etiquetas"
+        no_description: "Sem descrição"
+      new:
+        title: "Novo produto"
+      edit:
+        title: "Editar produto"
+      form:
+        product_section: "Dados do produto"
+        name: "Nome"
+        category: "Categoria"
+        description: "Descrição"
+        tags: "Etiquetas"
+        tags_hint: "Separe por vírgula. Ex.: verão, festa, floral"
+        active: "Ativo (visível na vitrine)"
+        photos: "Fotos"
+        photos_hint: "JPEG, PNG ou WebP, até 5 MB por imagem."
+        variants_section: "Variações"
+        variants_hint: "Cadastre tamanho, cor, preço e estoque de cada variação."
+        add_variant: "Adicionar variação"
+        remove: "Remover"
+        variant_sku: "SKU"
+        variant_color: "Cor"
+        variant_size: "Tamanho"
+        variant_price: "Preço (R$)"
+        variant_stock_total: "Estoque total"
+        no_variants: "Use o botão acima para adicionar a primeira variação."
+        errors_title: "Não foi possível salvar o produto:"
+      flash:
+        created: "Produto criado com sucesso."
+        updated: "Produto atualizado com sucesso."
+        destroyed: "Produto excluído."
+    variants:
+      flash:
+        stock_updated: "Estoque atualizado."
+        stock_invalid: "Informe um estoque válido (número inteiro maior ou igual a zero)."
 
   activerecord:
     errors:

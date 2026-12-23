@@ -11,6 +11,7 @@ class ApplicationController < ActionController::Base
   after_action :verify_authorized
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
+  rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
   helper_method :current_user, :current_tenant, :current_membership
 

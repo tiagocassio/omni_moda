@@ -1,0 +1,10 @@
+<% content_for :title, "#{t("admin.products.new.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <div>
+    <%= link_to "← #{t("admin.shared.back")}", admin_products_path, class: "btn btn-ghost btn-sm px-2" %>
+  </div>
+  <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.products.new.title") %></h1>
+
+  <%= render "form", product: @product %>
+</div>

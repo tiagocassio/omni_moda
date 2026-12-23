@@ -8,5 +8,15 @@ Rails.application.routes.draw do
 
   get "dashboard", to: "dashboard#show", as: :dashboard
 
+  namespace :admin do
+    resources :products do
+      resources :variants, only: [] do
+        member do
+          patch :adjust_stock
+        end
+      end
+    end
+  end
+
   root "home#show"
 end

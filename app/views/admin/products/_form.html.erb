@@ -1,0 +1,100 @@
+<%= form_with model: [ :admin, product ], multipart: true, class: "space-y-6" do |form| %>
+  <% if product.errors.any? %>
+    <div role="alert" class="alert alert-error">
+      <div>
+        <p class="font-semibold"><%= t("admin.products.form.errors_title") %></p>
+        <ul class="mt-1 list-disc pl-5 text-sm">
+          <% product.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4">
+      <h2 class="card-title text-xl"><%= t("admin.products.form.product_section") %></h2>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <%= form.label :name, t("admin.products.form.name"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.text_field :name, required: true, class: "input w-full" %>
+        </div>
+
+        <div>
+          <%= form.label :category, t("admin.products.form.category"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.text_field :category, class: "input w-full" %>
+        </div>
+
+        <div>
+          <%= form.label :tags_list, t("admin.products.form.tags"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.text_field :tags_list, value: product.tags_list, class: "input w-full" %>
+          <p class="mt-1 text-xs opacity-60"><%= t("admin.products.form.tags_hint") %></p>
+        </div>
+
+        <div class="sm:col-span-2">
+          <%= form.label :description, t("admin.products.form.description"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.text_area :description, rows: 4, class: "textarea w-full" %>
+        </div>
+
+        <div>
+          <%= form.label :photos, t("admin.products.form.photos"), class: "mb-1 block text-sm font-medium" %>
+          <%= form.file_field :photos, multiple: true, accept: Product::PHOTO_CONTENT_TYPES.join(","), class: "file-input w-full" %>
+          <p class="mt-1 text-xs opacity-60"><%= t("admin.products.form.photos_hint") %></p>
+        </div>
+
+        <div class="flex items-end">
+          <label class="flex cursor-pointer items-center gap-3 pb-2" for="product_active">
+            <%= form.check_box :active, class: "checkbox" %>
+            <span class="text-sm"><%= t("admin.products.form.active") %></span>
+          </label>
+        </div>
+      </div>
+
+      <% if product.persisted? && product.photos.attached? %>
+        <div class="flex flex-wrap gap-3">
+          <% product.photos.each do |photo| %>
+            <%= image_tag photo.variant(resize_to_fill: [ 120, 120 ]),
+                          alt: product.name,
+                          loading: "lazy",
+                          class: "h-16 w-16 rounded-box object-cover" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="card bg-base-100 shadow-sm" data-controller="nested-form">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="card-title text-xl"><%= t("admin.products.form.variants_section") %></h2>
+          <p class="text-sm opacity-70"><%= t("admin.products.form.variants_hint") %></p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="nested-form#add">
+          <%= t("admin.products.form.add_variant") %>
+        </button>
+      </div>
+
+      <div class="space-y-3" data-nested-form-target="container">
+        <%= form.fields_for :product_variants do |variant_form| %>
+          <%= render "variant_fields", form: variant_form %>
+        <% end %>
+      </div>
+
+      <template data-nested-form-target="template">
+        <%= form.fields_for :product_variants, ProductVariant.new, child_index: "NEW_RECORD" do |variant_form| %>
+          <%= render "variant_fields", form: variant_form %>
+        <% end %>
+      </template>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap gap-2">
+    <%= form.submit t("admin.shared.save"), class: "btn btn-primary" %>
+    <%= link_to t("admin.shared.cancel"),
+                product.persisted? ? admin_product_path(product) : admin_products_path,
+                class: "btn btn-ghost" %>
+  </div>
+<% end %>

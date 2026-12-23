@@ -1,0 +1,30 @@
+<div class="grid gap-3 rounded-box border border-base-300 p-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end <%= "hidden" if form.object.marked_for_destruction? %>"
+     data-nested-form-target="row"
+     data-persisted="<%= form.object.persisted? %>">
+  <div>
+    <%= form.label :sku, t("admin.products.form.variant_sku"), class: "mb-1 block text-xs font-medium opacity-70" %>
+    <%= form.text_field :sku, class: "input input-sm w-full font-mono uppercase" %>
+  </div>
+  <div>
+    <%= form.label :color, t("admin.products.form.variant_color"), class: "mb-1 block text-xs font-medium opacity-70" %>
+    <%= form.text_field :color, class: "input input-sm w-full" %>
+  </div>
+  <div>
+    <%= form.label :size, t("admin.products.form.variant_size"), class: "mb-1 block text-xs font-medium opacity-70" %>
+    <%= form.text_field :size, class: "input input-sm w-full" %>
+  </div>
+  <div>
+    <%= form.label :price, t("admin.products.form.variant_price"), class: "mb-1 block text-xs font-medium opacity-70" %>
+    <%= form.text_field :price, value: form.object.price, inputmode: "decimal", placeholder: "129,90", class: "input input-sm w-full" %>
+  </div>
+  <div>
+    <%= form.label :stock_total, t("admin.products.form.variant_stock_total"), class: "mb-1 block text-xs font-medium opacity-70" %>
+    <%= form.number_field :stock_total, min: 0, class: "input input-sm w-full" %>
+  </div>
+  <div class="flex items-center justify-end gap-2">
+    <%= form.hidden_field :_destroy, value: "0" %>
+    <button type="button" class="btn btn-ghost btn-sm text-error" data-action="nested-form#remove">
+      <%= t("admin.products.form.remove") %>
+    </button>
+  </div>
+</div>
