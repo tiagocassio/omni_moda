@@ -1,12 +1,15 @@
 require "spec_helper"
 
-ENV["RAILS_ENV"] ||= "test"
+# Always run the suite against the test database, even when the process
+# environment is development (for example inside the compose web container).
+ENV["RAILS_ENV"] = "test"
 require_relative "../config/environment"
 
 abort("The Rails environment is running in production mode!") if Rails.env.production?
 
 require "rspec/rails"
 require "webmock/rspec"
+require "shoulda/matchers"
 
 Rails.root.glob("spec/support/**/*.rb").sort_by(&:to_s).each { |file| require file }
 
@@ -24,6 +27,17 @@ RSpec.configure do |config|
 
   config.include FactoryBot::Syntax::Methods
   config.include ActiveSupport::Testing::TimeHelpers
+
+  # CurrentAttributes leak between examples unless reset explicitly.
+  config.after do
+    Current.reset
+  end
+
+  # The Rails query cache is not tenant-aware, and these tests switch tenant
+  # contexts inside a single example, so the cache is disabled per example.
+  config.around do |example|
+    ActiveRecord::Base.uncached { example.run }
+  end
 end
 
 Shoulda::Matchers.configure do |config|

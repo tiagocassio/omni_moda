@@ -1,9 +1,19 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Idempotent seed data for local development.
+demo_tenant = Tenant.find_or_create_by!(slug: "demo") do |tenant|
+  tenant.name = "Loja Demo"
+end
+
+owner = User.find_or_initialize_by(email: "owner@omnimoda.test")
+if owner.new_record?
+  owner.name = "Owner Demo"
+  owner.password = "password123"
+  owner.save!
+end
+
+TenantContext.with_tenant(demo_tenant) do
+  membership = Membership.find_or_create_by!(tenant: demo_tenant, user: owner) do |record|
+    record.role = "owner"
+  end
+
+  puts "Seeded tenant=#{demo_tenant.slug} owner=#{owner.email} password=password123 membership=#{membership.role}"
+end
