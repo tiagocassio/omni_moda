@@ -1,24 +1,156 @@
-# README
+# OmniModa
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Multi-tenant SaaS for Brazilian clothing stores: catalog and inventory management,
+automatic publishing to Instagram, unified customer conversations across Instagram
+and WhatsApp, an AI sales agent backed by live SQL stock, reservations that prevent
+cross-channel overselling, a Highlight-styled link-in-bio storefront and an optional
+AI virtual try-on.
 
-Things you may want to cover:
+This repository currently contains the EPIC-01 foundation: multi-tenancy with
+PostgreSQL Row-Level Security, authentication and authorization, the DaisyUI/Tailwind
+base layout, the Docker Compose development stack and the Kamal production config.
 
-* Ruby version
+## Stack
 
-* System dependencies
+- Ruby 4.0.10, Rails 8.1 (Hotwire/Turbo + JSON endpoints for webhooks)
+- PostgreSQL 18 with `pgvector` and Row-Level Security (RLS) on tenant tables
+- Solid Queue, Solid Cache and Solid Cable (no Redis)
+- Tailwind CSS 4 + DaisyUI 5 + Stimulus (npm, esbuild, `@tailwindcss/cli`)
+- Pundit policies, Active Record Encryption for provider credentials
+- RSpec, FactoryBot, WebMock, Shoulda Matchers
+- Docker Compose for development, Kamal 2 for production
 
-* Configuration
+## Requirements
 
-* Database creation
+- Docker with Compose v2
+- Ruby 4.0.10 and Node 24 (only for host-side commands; everything can run inside
+  the Compose containers)
 
-* Database initialization
+## Local development (Docker Compose)
 
-* How to run the test suite
+```bash
+cp .env.example .env
+docker compose up -d db
+docker compose run --rm web bin/rails db:prepare
+docker compose up -d
+```
 
-* Services (job queues, cache servers, search engines, etc.)
+- Store panel (tenant subdomain): http://demo.localhost:3001/login
+- Platform landing page: http://localhost:3001
+- WuzAPI admin: http://localhost:8081 (internal token in `WUZAPI_ADMIN_TOKEN`)
+- PostgreSQL: `127.0.0.1:55432` (user `omni_moda_app`, password `omni_moda_app`)
 
-* Deployment instructions
+The `web` container runs `db:prepare` on boot, creating the primary database, the
+Solid Queue/Cache/Cable databases and the seed data. Seeds create the tenant `demo`
+and the owner `owner@omnimoda.test` with password `password123`.
 
-* ...
+Ports 55432 (Postgres), 3001 (web) and 8081 (WuzAPI) are used by default to avoid
+clashing with other local stacks; override `DB_HOST_PORT`, `WEB_PORT` and
+`WUZAPI_HOST_PORT` in `.env` if needed.
+
+Asset builds (`npm run build` and `npm run build:css`) are not watched by the
+`web` container. For front-end work run the watchers on the host (`bin/dev` uses
+`foreman` with `Procfile.dev`), or rebuild once with `npm run build && npm run build:css`.
+
+### Running commands and tests
+
+```bash
+docker compose exec web bin/rails console
+docker compose exec web bin/rails db:migrate
+docker compose exec web bundle exec rspec
+```
+
+The suite always forces `RAILS_ENV=test`; test specs do not need extra flags.
+
+## Multi-tenancy and Row-Level Security
+
+- Tenants are resolved from the request subdomain (`demo.localhost` in development,
+  `demo.omnimoda.com.br` in production). Set `TLD_LENGTH` to match the base domain:
+  `0` for `localhost`, `1` for `example.com`, `2` for `example.com.br`.
+- Tenant-owned tables (`memberships` in this epic, and every business table added
+  later) have `ENABLE` and `FORCE ROW LEVEL SECURITY` with a `tenant_isolation`
+  policy comparing `tenant_id` with `current_setting('app.current_tenant_id', true)`.
+- The Rails database role (`omni_moda_app`) is **not** a superuser and has
+  `NOBYPASSRLS`, so RLS is enforced in development, tests and production. The role is
+  created by `docker/postgres/init/01-roles.sh` (or the Kamal db accessory files).
+- Application code must wrap tenant queries in `TenantContext.with_tenant(tenant)`
+  (also exposed as `ApplicationRecord.with_tenant`). It sets `Current.tenant` and runs
+  `SELECT set_config('app.current_tenant_id', ..., true)` (`SET LOCAL`) inside a
+  transaction; the setting is restored when the block exits. Outside a context, RLS
+  tables return no rows and reject writes (fail closed).
+- `ApplicationController` opens the tenant context per request for the resolved store.
+  Background jobs and webhooks must open their own `TenantContext.with_tenant` block.
+- The Rails query cache is not tenant-aware; avoid switching tenants inside a single
+  request, and note that specs disable it per example.
+
+### Database structure
+
+`config.active_record.schema_format` is `:sql` because RLS policies and pgvector
+columns do not round-trip through `schema.rb`. `db/structure.sql` is the source for
+test database loads. `pg_dump` is run with `--no-comments` (see
+`config/initializers/schema_dump.rb`) so that the non-superuser role can load the
+dump (`COMMENT ON EXTENSION vector` requires owning the extension). The extension is
+installed in `template1` by `docker/postgres/init/02-extensions.sql`.
+
+The Solid Queue/Cache/Cable schemas are kept as regular migrations under
+`db/queue_migrate`, `db/cache_migrate` and `db/cable_migrate`, with `schema_dump: false`
+for those databases. `db:prepare` migrates all four databases.
+
+## Authentication and authorization
+
+- `User` uses `has_secure_password`; `users.admin` marks a **platform-wide OmniModa
+  super admin** (not a tenant role). Tenant roles are `owner` and `staff` in
+  `memberships.role`.
+- Sessions are cookie-based and scoped to the tenant subdomain. Signing in requires a
+  membership in the current store unless the user is a platform super admin.
+- Pundit policies: `ApplicationPolicy` (default deny), `TenantPolicy`,
+  `MembershipPolicy`. `TenantPolicy#show?` allows any member; `update?`/`destroy?`
+  require `owner` or super admin. `MembershipPolicy` is owner/super-admin only.
+- `users` and `tenants` are global tables without RLS; every other business table
+  must include `tenant_id` with an RLS policy.
+
+## Environment variables
+
+See `.env.example` for the documented list. Main ones:
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection (defaults target Compose) |
+| `DB_HOST_PORT`, `WEB_PORT`, `WUZAPI_HOST_PORT` | Host port mapping used by Compose |
+| `TLD_LENGTH` | Subdomain suffix length (0 localhost, 1 `.com`, 2 `.com.br`) |
+| `ACTIVE_RECORD_ENCRYPTION_*` | Encryption keys for tenant credentials (required in production; dev/test fall back to local keys) |
+| `VECTOR_DIMENSIONS` | Catalog embedding size (default 768) |
+| `WUZAPI_URL`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_USER_TOKEN` | WhatsApp gateway (EPIC-04) |
+| `PAYMENT_GATEWAY` | Payment provider selection (EPIC-06) |
+
+## Production and Kamal
+
+`config/deploy.yml` defines the `web` role, the `job` role (`bin/jobs` for Solid
+Queue) and `db`/`wuzapi` accessories. The database accessory mounts the same init
+scripts used in development, so production also runs Rails as the non-superuser
+`omni_moda_app` role with RLS enforced. Update the placeholder server addresses,
+registry and secrets before deploying.
+
+Secrets are read from the deploy environment through `.kamal/secrets`:
+`RAILS_MASTER_KEY`, `POSTGRES_PASSWORD`, `OMNI_MODA_DATABASE_PASSWORD`,
+`WUZAPI_DB_PASSWORD`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_GLOBAL_ENCRYPTION_KEY` and the
+three `ACTIVE_RECORD_ENCRYPTION_*` keys.
+
+The Dockerfile has three stages: `development` (used by Compose), `build` and the
+final production image served by Thruster.
+
+## CI
+
+`.github/workflows/ci.yml` runs Brakeman, bundler-audit, RuboCop and RSpec against a
+`pgvector/pgvector:pg18` service, including the same role/extension setup as
+`docker/postgres/init`. `bin/ci` runs setup, RSpec, RuboCop, bundler-audit,
+`npm audit` and Brakeman locally.
+
+## Roadmap (next epics)
+
+- EPIC-02: products, variants, embeddings, `/s/:store_slug` Highlight storefront
+- EPIC-03: Instagram publishing job and Story highlight checklist
+- EPIC-04: Instagram and WhatsApp messaging adapters, non-blocking webhooks
+- EPIC-05: Hybrid RAG and deterministic SQL agent tools
+- EPIC-06: Pessimistic-lock reservations, Pix/checkout payments, expiration job
+- EPIC-07: AI virtual try-on with LGPD consent, rate limits and purging
