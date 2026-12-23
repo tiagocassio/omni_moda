@@ -39,6 +39,10 @@ module OmniModa
     config.i18n.default_locale = :"pt-BR"
     config.i18n.fallbacks = [ :en ]
 
+    # Number of labels in the public suffix of the base domain. Keep 1 for
+    # example.com / localhost; set TLD_LENGTH=2 for domains like omnimoda.com.br.
+    config.action_dispatch.tld_length = ENV.fetch("TLD_LENGTH", 1).to_i
+
     # Row-Level Security policies and pgvector columns do not round-trip through
     # schema.rb, so the database structure is kept in db/structure.sql.
     config.active_record.schema_format = :sql

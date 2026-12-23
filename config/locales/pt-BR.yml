@@ -1,0 +1,59 @@
+pt-BR:
+  app:
+    name: "OmniModa"
+
+  flash:
+    authentication_required: "Faça login para continuar."
+    membership_required: "Sua conta não tem acesso a esta loja."
+    invalid_credentials: "E-mail ou senha inválidos."
+    not_authorized: "Você não tem permissão para esta ação."
+    signed_in: "Login realizado com sucesso."
+    signed_out: "Você saiu da sua conta."
+
+  navigation:
+    brand: "OmniModa"
+    dashboard: "Painel"
+    logout: "Sair"
+    signed_in_as: "Conectado como %{email}"
+
+  sessions:
+    new:
+      title: "Entrar"
+      subtitle: "Acesse o painel da sua loja."
+      email: "E-mail"
+      password: "Senha"
+      submit: "Entrar"
+
+  home:
+    show:
+      title: "OmniModa"
+      subtitle: "Sua vitrine no Instagram e no WhatsApp, com estoque conferido em tempo real."
+      instruction: "Para entrar no painel, acesse o endereço da sua loja: loja.seudominio.com.br"
+      features:
+        catalog: "Catálogo e estoque sincronizados com Instagram e WhatsApp."
+        reservations: "Reservas com prazo que evitam vender a mesma peça em dois canais."
+        try_on: "Provador virtual com IA, opcional e com consentimento da pessoa."
+
+  dashboard:
+    show:
+      title: "Visão geral"
+      welcome: "Bem-vindo(a), %{name}."
+      store_label: "Loja"
+      role_label: "Seu papel"
+      roles:
+        owner: "Proprietário(a)"
+        staff: "Equipe"
+        super_admin: "Super admin da plataforma"
+      next_steps_title: "Próximas entregas"
+      next_steps:
+        catalog: "Catálogo, variações de produto e vitrine pública (/s/:store_slug)"
+        instagram: "Publicação automática no Instagram e aviso de stories"
+        messaging: "Atendimento unificado por Instagram e WhatsApp"
+        agent: "Agente de IA consultando catálogo e estoque em tempo real"
+        payments: "Reservas com prazo e pagamento Pix"
+        try_on: "Provador virtual com IA"
+
+  errors:
+    not_found:
+      title: "Loja não encontrada"
+      message: "Não encontramos uma loja neste endereço. Confira o link e tente novamente."
