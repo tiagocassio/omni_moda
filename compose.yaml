@@ -1,0 +1,98 @@
+name: omni_moda
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+      APP_DB_USER: ${DB_USERNAME:-omni_moda_app}
+      APP_DB_PASSWORD: ${DB_PASSWORD:-omni_moda_app}
+      WUZAPI_DB_USER: wuzapi
+      WUZAPI_DB_PASSWORD: ${WUZAPI_DB_PASSWORD:-wuzapi}
+      WUZAPI_DB_NAME: wuzapi
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-55432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: development
+    command: sh -c "./bin/rails db:prepare && exec ./bin/rails server -b 0.0.0.0 -p 3000"
+    environment: &application_environment
+      RAILS_ENV: development
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USERNAME: ${DB_USERNAME:-omni_moda_app}
+      DB_PASSWORD: ${DB_PASSWORD:-omni_moda_app}
+      WUZAPI_URL: http://wuzapi:8080
+      WUZAPI_ADMIN_TOKEN: ${WUZAPI_ADMIN_TOKEN:-change-me-admin-token}
+      WUZAPI_USER_TOKEN: ${WUZAPI_USER_TOKEN:-change-me-user-token}
+    ports:
+      - "${WEB_PORT:-3001}:3000"
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/rails
+      - node_modules:/rails/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      wuzapi:
+        condition: service_started
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:3000/up || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stdin_open: true
+    tty: true
+
+  worker:
+    build:
+      context: .
+      target: development
+    command: ./bin/jobs
+    environment: *application_environment
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/rails
+      - node_modules:/rails/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    restart: on-failure
+
+  wuzapi:
+    image: asternic/wuzapi:latest
+    environment:
+      WUZAPI_ADMIN_TOKEN: ${WUZAPI_ADMIN_TOKEN:-change-me-admin-token}
+      WUZAPI_GLOBAL_ENCRYPTION_KEY: ${WUZAPI_GLOBAL_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef}
+      DB_USER: wuzapi
+      DB_PASSWORD: ${WUZAPI_DB_PASSWORD:-wuzapi}
+      DB_NAME: wuzapi
+      DB_HOST: db
+      DB_PORT: "5432"
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:${WUZAPI_HOST_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  node_modules:
