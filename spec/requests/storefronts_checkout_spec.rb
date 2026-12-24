@@ -36,6 +36,37 @@ RSpec.describe "Storefront checkout and reservation", type: :request do
     expect(response.body).to include("Pagar com Pix", "Reservar por 15 minutos")
   end
 
+  it "renders a per-form checkout token that makes duplicate submissions idempotent" do
+    get storefront_path("demo")
+    body = Nokogiri::HTML(response.body)
+    token = body.at_css("form[action='#{storefront_checkout_path("demo")}'] input[name='checkout_token']")["value"]
+    expect(token).to be_present
+
+    params = checkout_params.merge(checkout_token: token)
+    expect do
+      post storefront_checkout_path("demo"), params: params
+    end.to change { within_tenant(tenant, branch: branch) { Order.count } }.by(1)
+      .and change { within_tenant(tenant, branch: branch) { PixPayment.count } }.by(1)
+      .and change { within_tenant(tenant, branch: branch) { StockReservation.count } }.by(1)
+
+    order = within_tenant(tenant, branch: branch) { Order.last }
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(order.code)
+
+    expect do
+      post storefront_checkout_path("demo"), params: params
+    end.not_to change { within_tenant(tenant, branch: branch) { [ Order.count, PixPayment.count, StockReservation.count ] } }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(order.code)
+    within_tenant(tenant, branch: branch) do
+      expect(Order.count).to eq(1)
+      expect(PixPayment.count).to eq(1)
+      expect(DomainEvent.where(event_type: "order.created").count).to eq(1)
+      expect(variant.reload.stock_reserved).to eq(3)
+    end
+  end
+
   it "creates an order, reservation and Pix payment and renders the copy-paste payload" do
     expect do
       post storefront_checkout_path("demo"), params: checkout_params

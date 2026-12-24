@@ -11,7 +11,8 @@ module Checkout
 
       def initialize(product_variant: nil, variant: nil, tenant: nil, branch: nil, conversation: nil,
                      stock_reservation: nil, reservation: nil, quantity: 1, customer_name: nil,
-                     customer_contact: nil, channel: "storefront", metadata: {}, pix_provider: nil)
+                     customer_contact: nil, channel: "storefront", metadata: {}, pix_provider: nil,
+                     idempotency_key: nil)
         @product_variant = product_variant || variant
         @tenant = tenant || conversation&.tenant || @product_variant&.tenant || Current.tenant
         @branch = branch || conversation&.branch || @product_variant&.branch || Current.branch
@@ -23,17 +24,36 @@ module Checkout
         @channel = channel.to_s.presence || "storefront"
         @metadata = metadata.to_h.deep_stringify_keys
         @pix_provider = pix_provider
+        @idempotency_key = normalize_idempotency_key(idempotency_key)
       end
 
       def call
         return failure("tenant is required") if @tenant.nil?
+
+        @idempotency_key ||= "reservation:#{@reservation.id}" if @reservation&.id.present?
+        existing = find_existing_order_result
+        return existing if existing
 
         result = nil
         write_transaction do
           result = create_order
         end
         result
-      rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
+      rescue ActiveRecord::RecordNotUnique => e
+        if OmniModa::PgUniqueConstraint.match?(e, "index_orders_on_tenant_id_and_idempotency_key")
+          existing = find_existing_order_result
+          return existing if existing
+        end
+
+        Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: e.message)
+      rescue ActiveRecord::RecordInvalid => e
+        if idempotency_key_conflict?(e.record)
+          existing = find_existing_order_result
+          return existing if existing
+        end
+
+        Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: e.message)
+      rescue ActiveRecord::StatementInvalid => e
         Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: e.message)
       end
 
@@ -121,6 +141,7 @@ module Checkout
           conversation: @conversation,
           stock_reservation: reservation,
           code: "ORD-#{SecureRandom.hex(4).upcase}",
+          idempotency_key: @idempotency_key,
           customer_name: customer_name,
           customer_contact: customer_contact,
           channel: @channel,
@@ -141,6 +162,9 @@ module Checkout
       end
 
       def create_pix_payment(order)
+        existing = PixPayment.find_by(order_id: order.id)
+        return existing if existing
+
         provider = Payments::PixProvider.for(tenant: @tenant, branch: @branch, provider: @pix_provider)
         expires_at = order.stock_reservation&.expires_at
         result = provider.create_payment(order: order, expires_at: expires_at)
@@ -166,6 +190,32 @@ module Checkout
 
       def failure(message)
         Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: message)
+      end
+
+      def find_existing_order_result
+        return nil if @idempotency_key.blank?
+
+        order = Order.where(tenant_id: @tenant.id, idempotency_key: @idempotency_key)
+          .includes(:pix_payment, :stock_reservation)
+          .first
+        return nil if order.nil?
+
+        payment = order.pix_payment
+        return failure("existing order is missing a pix payment") if payment.nil?
+
+        Result.new(success: true, order: order, pix_payment: payment, reservation: order.stock_reservation, error: nil)
+      end
+
+      def normalize_idempotency_key(value)
+        key = value.to_s.strip.presence
+        return nil if key.nil?
+        return key if key.bytesize <= 255
+
+        Digest::SHA256.hexdigest(key)
+      end
+
+      def idempotency_key_conflict?(record)
+        record.is_a?(Order) && record.errors.of_kind?(:idempotency_key, :taken)
       end
 
       def record_created_event(order, payment)

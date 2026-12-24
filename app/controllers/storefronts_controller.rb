@@ -81,7 +81,8 @@ class StorefrontsController < ApplicationController
         customer_name: customer_name_value,
         customer_contact: customer_contact_value,
         channel: "storefront",
-        metadata: { "source" => "storefront", "storefront_slug" => tenant.slug }
+        metadata: { "source" => "storefront", "storefront_slug" => tenant.slug },
+        idempotency_key: request_value(:checkout_token)
       )
 
       if result.success

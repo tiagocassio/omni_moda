@@ -98,6 +98,50 @@ RSpec.describe Checkout::Commands::CreateOrderWithPix do
     end
   end
 
+  it "returns the existing order and Pix charge when retried with the same idempotency key" do
+    first = dispatch(idempotency_key: "checkout-token-123")
+    second = dispatch(idempotency_key: "checkout-token-123")
+
+    expect(first.success).to be(true)
+    expect(second.success).to be(true)
+    expect(second.order.id).to eq(first.order.id)
+    expect(second.pix_payment.id).to eq(first.pix_payment.id)
+    expect(second.reservation.id).to eq(first.reservation.id)
+    within_tenant(tenant, branch: branch) do
+      expect(Order.count).to eq(1)
+      expect(Order.find(first.order.id).idempotency_key).to eq("checkout-token-123")
+      expect(PixPayment.count).to eq(1)
+      expect(StockReservation.count).to eq(1)
+      expect(DomainEvent.where(event_type: "order.created").count).to eq(1)
+      expect(variant.reload.stock_reserved).to eq(2)
+    end
+  end
+
+  it "reuses the existing order when the same active reservation is submitted again" do
+    reservation = within_tenant(tenant, branch: branch) do
+      CommandBus.dispatch(
+        Inventory::Commands::CreateReservation,
+        product_variant: variant, tenant: tenant, branch: branch, conversation: conversation,
+        external_customer_ref: "5511888880000", quantity: 1
+      ).reservation
+    end
+
+    first = dispatch(stock_reservation: reservation, quantity: 1)
+    second = dispatch(stock_reservation: reservation, quantity: 1)
+
+    expect(first.success).to be(true)
+    expect(second.success).to be(true)
+    expect(second.order.id).to eq(first.order.id)
+    expect(second.pix_payment.id).to eq(first.pix_payment.id)
+    within_tenant(tenant, branch: branch) do
+      expect(Order.count).to eq(1)
+      expect(PixPayment.count).to eq(1)
+      expect(reservation.reload.status).to eq("converted")
+      expect(variant.reload.stock_reserved).to eq(1)
+      expect(DomainEvent.where(event_type: "order.created").count).to eq(1)
+    end
+  end
+
   it "fails without creating anything when stock is insufficient" do
     within_tenant(tenant, branch: branch) { variant.update!(stock_total: 2, stock_reserved: 1) }
 

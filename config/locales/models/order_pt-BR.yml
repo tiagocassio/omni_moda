@@ -10,6 +10,7 @@ pt-BR:
         conversation: "Conversa"
         stock_reservation: "Reserva"
         code: "Código"
+        idempotency_key: "Chave de idempotência"
         customer_name: "Nome do cliente"
         customer_contact: "Contato do cliente"
         channel: "Canal"

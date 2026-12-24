@@ -26,10 +26,12 @@ class Order < ApplicationRecord
 
   normalizes :code, with: ->(code) { code.to_s.strip.upcase.presence }
   normalizes :customer_name, :customer_contact, with: ->(value) { value.to_s.strip.presence }
+  normalizes :idempotency_key, with: ->(value) { value.to_s.strip.presence }
 
   before_validation :assign_code, on: :create, if: -> { code.blank? }
 
   validates :code, presence: true, uniqueness: { scope: :tenant_id }
+  validates :idempotency_key, uniqueness: { scope: :tenant_id }, length: { maximum: 255 }, allow_nil: true
   validates :customer_name, presence: true
   validates :customer_contact, presence: true
   validates :subtotal_cents, :total_cents,

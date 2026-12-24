@@ -366,6 +366,7 @@
                     </div>
 
                     <%= form_with url: storefront_checkout_path(@tenant.slug), method: :post, local: true, class: "space-y-3" do |checkout_form| %>
+                      <%= checkout_form.hidden_field :checkout_token, value: SecureRandom.uuid %>
                       <%= checkout_form.hidden_field :product_variant_id,
                             value: selected_variant&.id,
                             data: { product_drawer_target: "checkoutVariant" } %>

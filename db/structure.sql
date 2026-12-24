@@ -350,6 +350,7 @@ CREATE TABLE public.orders (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    idempotency_key character varying(255),
     CONSTRAINT orders_channel_valid CHECK (((channel)::text = ANY (ARRAY[('storefront'::character varying)::text, ('whatsapp'::character varying)::text, ('instagram'::character varying)::text, ('admin'::character varying)::text]))),
     CONSTRAINT orders_status_valid CHECK (((status)::text = ANY (ARRAY[('pending_payment'::character varying)::text, ('paid'::character varying)::text, ('fulfilled'::character varying)::text, ('cancelled'::character varying)::text, ('expired'::character varying)::text]))),
     CONSTRAINT orders_subtotal_cents_non_negative CHECK ((subtotal_cents >= 0)),
@@ -1455,6 +1456,13 @@ CREATE INDEX index_orders_on_tenant_id_and_created_at ON public.orders USING btr
 
 
 --
+-- Name: index_orders_on_tenant_id_and_idempotency_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_orders_on_tenant_id_and_idempotency_key ON public.orders USING btree (tenant_id, idempotency_key) WHERE (idempotency_key IS NOT NULL);
+
+
+--
 -- Name: index_outbox_messages_on_domain_event_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1557,6 +1565,13 @@ CREATE INDEX index_pix_payments_on_tenant_id_and_order_id ON public.pix_payments
 --
 
 CREATE INDEX index_pix_payments_on_tenant_id_and_txid ON public.pix_payments USING btree (tenant_id, txid);
+
+
+--
+-- Name: index_pix_payments_one_pending_per_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_pix_payments_one_pending_per_order ON public.pix_payments USING btree (tenant_id, order_id) WHERE ((status)::text = 'pending'::text);
 
 
 --
@@ -2723,6 +2738,8 @@ ALTER TABLE public.try_on_jobs ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000051'),
+('20261225000050'),
 ('20261225000049'),
 ('20261225000048'),
 ('20261225000047'),

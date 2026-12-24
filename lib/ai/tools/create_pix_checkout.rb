@@ -18,6 +18,7 @@ module Ai
           customer_name: options[:customer_name].presence || conversation&.display_name.presence || "AI customer",
           customer_contact: options[:customer_contact].presence || conversation&.external_user_id.presence || "ai-agent",
           channel: channel,
+          idempotency_key: ai_checkout_key(variant),
           metadata: { "source" => "ai_agent", "agent_run_id" => agent_run&.id }.compact
         )
 
@@ -71,6 +72,13 @@ module Ai
 
       def channel
         options[:channel].presence || conversation&.channel.presence || "admin"
+      end
+
+      def ai_checkout_key(variant)
+        reference = agent_run&.id || message&.id
+        return if reference.blank?
+
+        "ai-checkout:#{reference}:#{variant.id}:#{quantity}"
       end
     end
   end

@@ -23,6 +23,7 @@ pt-BR:
           attributes:
             order:
               tenant_mismatch: "deve pertencer à mesma loja e filial"
+              pending_payment_exists: "já possui um pagamento Pix pendente"
             external_reference:
               taken: "já existe nesta loja"
             amount_cents:

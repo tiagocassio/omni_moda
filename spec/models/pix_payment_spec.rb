@@ -37,6 +37,16 @@ RSpec.describe PixPayment, type: :model do
     end
   end
 
+  it "allows only one pending payment per order" do
+    create(:pix_payment, order: order, tenant: tenant, branch: branch, status: "pending")
+    duplicate = build(:pix_payment, order: order, tenant: tenant, branch: branch, status: "pending")
+
+    within_tenant(tenant, scope: "tenant") do
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:order]).to include("já possui um pagamento Pix pendente")
+    end
+  end
+
   it "reports paid? and pending_or_paid scope" do
     pending_payment = create(:pix_payment, order: order, tenant: tenant, branch: branch)
     paid_payment = create(:pix_payment, :paid, order: order, tenant: tenant, branch: branch)

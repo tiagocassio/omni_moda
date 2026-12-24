@@ -20,6 +20,7 @@ class PixPayment < ApplicationRecord
   validates :amount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :expires_at, presence: true
   validate :order_matches_tenant_and_branch
+  validate :single_pending_payment_per_order
 
   scope :pending_or_paid, -> { where(status: %w[pending paid]) }
 
@@ -34,5 +35,13 @@ class PixPayment < ApplicationRecord
     return if order.tenant_id == tenant_id && order.branch_id == branch_id
 
     errors.add(:order, :tenant_mismatch)
+  end
+
+  def single_pending_payment_per_order
+    return unless pending? && order_id.present? && tenant_id.present?
+
+    scope = self.class.where(tenant_id: tenant_id, order_id: order_id, status: "pending")
+    scope = scope.where.not(id: id) if persisted?
+    errors.add(:order, :pending_payment_exists) if scope.exists?
   end
 end
