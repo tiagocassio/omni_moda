@@ -199,8 +199,7 @@ CREATE POLICY tenant_isolation ON <table>
   inside `up` (or add a refresh migration calling `OmniModa::TenantRlsPolicies.ensure!`),
   never hand-write divergent policy SQL. The MVP domain schema is split into
   atomic, single-responsibility migrations (plus pgvector and Active Storage);
-  do not pile up incremental add-column migrations while the project has no
-  production data.
+  see **No incremental migrations before production data** under Database.
 - Request integration: `TenantScopeMiddleware` resolves the tenant from the request
   subdomain via `Tenants::Resolver` before the controller and wraps the request in
   `OmniModa::TenantContext.with(tenant)`. `ApplicationController` includes
@@ -325,6 +324,16 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   create giant all-in-one migrations or group multiple unrelated `create_table`
   statements in the same migration; generate each migration with
   `bin/rails generate migration` and keep strict dependency order.
+- **No incremental migrations before production data**: while OmniModa has no
+  production data, never add migrations that alter existing tables or add isolated
+  indexes (`add_column`, `remove_column`, `remove_columns`, `change_table`,
+  `update_table`, `rename_column`, `rename_table`, `change_column`, standalone
+  `add_index`/`remove_index`, `add_reference`/`remove_reference`, etc.). Fold new
+  columns, constraints and indexes directly into the table's original `create_table`
+  migration and delete the temporary add/remove migration; keep only table-creation
+  `create_*` migrations and RLS policy `enable_*` batches in `db/migrate`. Reshape
+  migrations by moving `db/structure.sql` aside, rebuilding the database from
+  migration files and regenerating `db/structure.sql`.
 - **UUID primary and foreign keys**: all domain tables and Active Storage tables use
   UUID primary and foreign keys with PostgreSQL 18 native `uuidv7()` defaults; never
   add sequential `bigint` IDs to domain tables. Rails generators default to
