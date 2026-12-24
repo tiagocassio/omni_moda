@@ -6,14 +6,19 @@ module Admin
     def adjust_stock
       authorize @variant
 
-      new_total = Integer(params[:stock_total].to_s, exception: false)
-      if new_total && @variant.update(stock_total: new_total)
+      result = CommandBus.dispatch(
+        Catalog::Commands::AdjustVariantStock,
+        variant: @variant,
+        stock_total: params[:stock_total]
+      )
+
+      if result.success
         respond_to do |format|
           format.turbo_stream do
             render turbo_stream: turbo_stream.replace(
               helpers.dom_id(@variant, :stock),
               partial: "admin/variants/stock",
-              locals: { product: @product, variant: @variant }
+              locals: { product: @product, variant: result.variant }
             )
           end
           format.html { redirect_to admin_product_path(@product), notice: t("admin.variants.flash.stock_updated") }
@@ -21,6 +26,8 @@ module Admin
       else
         redirect_to admin_product_path(@product), alert: t("admin.variants.flash.stock_invalid")
       end
+    rescue Catalog::Errors::InvalidStockError
+      redirect_to admin_product_path(@product), alert: t("admin.variants.flash.stock_invalid")
     end
 
     private

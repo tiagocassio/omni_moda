@@ -12,12 +12,9 @@ module Catalog
 
       TenantContext.with_tenant(tenant) do
         product = Product.find_by(id: product_id)
-        return if product.nil?
+        next if product.nil?
 
-        text = product.embedding_text
-        return if text.blank?
-
-        product.update!(embedding: Ai::EmbeddingService.call(text))
+        CommandBus.dispatch(Catalog::Commands::GenerateProductEmbedding, product: product)
       end
     end
   end

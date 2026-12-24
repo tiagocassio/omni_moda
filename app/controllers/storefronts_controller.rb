@@ -11,9 +11,10 @@ class StorefrontsController < ApplicationController
 
     TenantContext.with_tenant(tenant) do
       @tenant = tenant
-      @categories = tenant.products.active.where.not(category: [ nil, "" ]).distinct.order(:category).pluck(:category)
-      @products = tenant.products.active.with_attached_photos.includes(:product_variants).order(created_at: :desc)
-      @uncategorized = @products.any? { |product| product.category.blank? }
+      result = QueryBus.ask(StorefrontCatalog, scope: tenant.products.active, tenant: tenant)
+      @products = result.products
+      @categories = result.categories
+      @uncategorized = result.uncategorized
       render :show
     end
   end

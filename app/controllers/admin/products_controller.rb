@@ -5,13 +5,14 @@ module Admin
     def index
       authorize Product
 
-      scope = Current.tenant.products.with_attached_photos.includes(:product_variants).order(created_at: :desc)
-      scope = scope.where(category: params[:category]) if params[:category].present?
-      scope = scope.where(active: params[:status] == "active") if params[:status].in?(%w[active inactive])
-      scope = scope.search(params[:q]) if params[:q].present?
-
-      @products = scope
-      @categories = Current.tenant.products.where.not(category: [ nil, "" ]).distinct.order(:category).pluck(:category)
+      result = QueryBus.ask(
+        AdminProductCatalog,
+        scope: Current.tenant.products,
+        tenant: Current.tenant,
+        params: params
+      )
+      @products = result.products
+      @categories = result.categories
     end
 
     def show
@@ -32,7 +33,10 @@ module Admin
       @product = Current.tenant.products.build(product_params)
       authorize @product
 
-      if @product.save
+      result = CommandBus.dispatch(Catalog::Commands::CreateProduct, product: @product, tenant: Current.tenant)
+      @product = result.product
+
+      if result.success
         redirect_to admin_product_path(@product), notice: t("admin.products.flash.created")
       else
         render :new, status: :unprocessable_content
@@ -46,7 +50,10 @@ module Admin
     def update
       authorize @product
 
-      if @product.update(product_params)
+      result = CommandBus.dispatch(Catalog::Commands::UpdateProduct, product: @product, attributes: product_params)
+      @product = result.product
+
+      if result.success
         redirect_to admin_product_path(@product), notice: t("admin.products.flash.updated")
       else
         render :edit, status: :unprocessable_content
@@ -55,8 +62,13 @@ module Admin
 
     def destroy
       authorize @product
-      @product.destroy!
-      redirect_to admin_products_path, notice: t("admin.products.flash.destroyed")
+
+      result = CommandBus.dispatch(Catalog::Commands::DestroyProduct, product: @product)
+      if result.success
+        redirect_to admin_products_path, notice: t("admin.products.flash.destroyed")
+      else
+        redirect_to admin_product_path(@product), alert: @product.errors.full_messages.to_sentence
+      end
     end
 
     private
