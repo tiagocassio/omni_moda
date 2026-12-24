@@ -20,7 +20,8 @@ RSpec.describe "Ai::Tools" do
     it "exposes only the deterministic allowlisted tools" do
       expect(described_class.names).to contain_exactly(
         "lookup_product_by_sku", "search_catalog", "check_branch_stock",
-        "get_storefront_links", "request_human_handoff"
+        "get_storefront_links", "request_human_handoff",
+        "reserve_stock", "check_reservation_status", "create_pix_checkout"
       )
       expect(described_class.allowed?("lookup_product_by_sku")).to be(true)
       expect(described_class.allowed?("run_sql")).to be(false)
@@ -30,6 +31,57 @@ RSpec.describe "Ai::Tools" do
     it "raises for unknown tools" do
       expect { described_class.fetch("run_sql") }.to raise_error(Ai::Tools::UnknownToolError)
       expect { described_class.call("drop_table", context: context) }.to raise_error(Ai::Tools::UnknownToolError)
+    end
+  end
+
+  describe Ai::Tools::ReserveStock do
+    it "reserves stock through the inventory command and never mutates stock directly" do
+      result = within_tenant(tenant, branch: branch) do
+        described_class.call(context: context, sku: "VEST-001", quantity: 2)
+      end
+
+      expect(result[:success]).to be(true)
+      expect(result[:found]).to be(true)
+      expect(result[:sku]).to eq("VEST-001")
+      expect(result[:quantity]).to eq(2)
+      expect(result[:available_stock]).to eq(1)
+      expect(result[:expires_at]).to be_present
+      within_tenant(tenant, branch: branch) do
+        expect(variant.reload.stock_reserved).to eq(3)
+        expect(StockReservation.find(result[:reservation_id]).status).to eq("active")
+        expect(DomainEvent.where(event_type: "reservation.created").count).to eq(1)
+      end
+    end
+
+    it "returns a failure payload without overselling" do
+      result = within_tenant(tenant, branch: branch) do
+        described_class.call(context: context, sku: "VEST-001", quantity: 10)
+      end
+
+      expect(result[:success]).to be(false)
+      expect(result[:error]).to include("insufficient stock")
+      within_tenant(tenant, branch: branch) do
+        expect(variant.reload.stock_reserved).to eq(1)
+      end
+    end
+
+    it "checks reservation status and creates a Pix checkout" do
+      reservation = within_tenant(tenant, branch: branch) do
+        described_class.call(context: context, sku: "VEST-001", quantity: 1)
+      end
+      status = within_tenant(tenant, branch: branch) do
+        Ai::Tools::Registry.call("check_reservation_status", context: context, reservation_id: reservation[:reservation_id])
+      end
+      expect(status[:found]).to be(true)
+      expect(status[:status]).to eq("active")
+
+      checkout = within_tenant(tenant, branch: branch) do
+        Ai::Tools::Registry.call("create_pix_checkout", context: context, sku: "VEST-001", quantity: 1)
+      end
+      expect(checkout[:success]).to be(true)
+      expect(checkout[:order_id]).to be_present
+      expect(checkout[:qr_code_payload]).to include("BR.GOV.BCB.PIX")
+      expect(checkout[:reservation_id]).to be_present
     end
   end
 

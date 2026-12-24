@@ -235,6 +235,14 @@ module Ai
 
       sku = Ai::CatalogRetriever.extract_sku(user_text)
       sku ||= user_text.upcase if user_text.match?(/\A[A-Z0-9][A-Z0-9._-]{1,}\z/i)
+      if sku.present? && checkout_requested?(user_text) && tool_names.include?("create_pix_checkout")
+        return { "id" => SecureRandom.uuid, "name" => "create_pix_checkout",
+                 "arguments" => { "sku" => sku, "quantity" => requested_quantity(user_text) } }
+      end
+      if sku.present? && reservation_requested?(user_text) && tool_names.include?("reserve_stock")
+        return { "id" => SecureRandom.uuid, "name" => "reserve_stock",
+                 "arguments" => { "sku" => sku, "quantity" => requested_quantity(user_text) } }
+      end
       if sku.present? && tool_names.include?("lookup_product_by_sku")
         return { "id" => SecureRandom.uuid, "name" => "lookup_product_by_sku", "arguments" => { "sku" => sku } }
       end
@@ -266,6 +274,12 @@ module Ai
         links_reply(result)
       when "request_human_handoff"
         I18n.t("ai.responses.handoff")
+      when "reserve_stock"
+        reservation_reply(result)
+      when "check_reservation_status"
+        reservation_status_reply(result)
+      when "create_pix_checkout"
+        pix_checkout_reply(result)
       else
         I18n.t("ai.responses.fallback")
       end
@@ -341,6 +355,57 @@ module Ai
       return nil if path.blank?
 
       "#{Social::Urls.base_url}#{path}"
+    end
+
+    def reservation_reply(result)
+      unless result[:success]
+        return I18n.t("ai.responses.reservation_failed", sku: result[:sku].to_s, error: result[:error].to_s)
+      end
+
+      I18n.t(
+        "ai.responses.reservation_created",
+        quantity: result[:quantity].to_i,
+        sku: result[:sku].to_s,
+        expires_at: result[:expires_at].to_s,
+        reservation_id: result[:reservation_id].to_s
+      )
+    end
+
+    def reservation_status_reply(result)
+      return I18n.t("ai.responses.reservation_not_found") unless result[:found]
+
+      I18n.t(
+        "ai.responses.reservation_status",
+        reservation_id: result[:reservation_id].to_s,
+        status: result[:status].to_s,
+        remaining_seconds: result[:remaining_seconds].to_i
+      )
+    end
+
+    def pix_checkout_reply(result)
+      unless result[:success]
+        return I18n.t("ai.responses.pix_checkout_failed", error: result[:error].to_s)
+      end
+
+      I18n.t(
+        "ai.responses.pix_checkout_created",
+        order_code: result[:order_code].to_s,
+        total_brl: result[:total_brl].to_s,
+        qr_code_payload: result[:qr_code_payload].to_s,
+        expires_at: result[:expires_at].to_s
+      )
+    end
+
+    def reservation_requested?(text)
+      text.match?(/\b(reservar|reserva|reserve)\b/i)
+    end
+
+    def checkout_requested?(text)
+      text.match?(/\b(pix|checkout|pagar|pagamento|finalizar compra)\b/i)
+    end
+
+    def requested_quantity(text)
+      text[/\b(\d+)\s*(?:unidades?|pe[cç]as?|itens?)\b/i, 1].to_i.clamp(1, 20)
     end
 
     def handoff_requested?(text)

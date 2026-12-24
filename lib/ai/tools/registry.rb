@@ -65,6 +65,47 @@ module Ai
             },
             required: []
           }
+        },
+        "reserve_stock" => {
+          klass: ReserveStock,
+          description: "Reserves stock for a product variant through the inventory command, never mutating stock directly.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              sku: { type: "STRING", description: "Product variant SKU." },
+              variant_id: { type: "STRING", description: "Optional product variant UUID." },
+              quantity: { type: "INTEGER", description: "Units to reserve (default 1)." },
+              branch_id: { type: "STRING", description: "Optional branch UUID." },
+              ttl_minutes: { type: "INTEGER", description: "Reservation TTL in minutes." }
+            },
+            required: []
+          }
+        },
+        "check_reservation_status" => {
+          klass: CheckReservationStatus,
+          description: "Returns the current status, expiry and availability of a stock reservation.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              reservation_id: { type: "STRING", description: "Reservation UUID." }
+            },
+            required: []
+          }
+        },
+        "create_pix_checkout" => {
+          klass: CreatePixCheckout,
+          description: "Creates a pending order with Pix payment for a product variant using a stock reservation.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              sku: { type: "STRING", description: "Product variant SKU." },
+              variant_id: { type: "STRING", description: "Optional product variant UUID." },
+              quantity: { type: "INTEGER", description: "Units to purchase (default 1)." },
+              customer_name: { type: "STRING", description: "Customer name." },
+              customer_contact: { type: "STRING", description: "Customer phone or handle." }
+            },
+            required: []
+          }
         }
       }.freeze
 
