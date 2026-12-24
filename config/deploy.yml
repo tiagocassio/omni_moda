@@ -62,6 +62,9 @@ env:
     - WUZAPI_ADMIN_TOKEN
     - WUZAPI_GLOBAL_ENCRYPTION_KEY
     - GEMINI_API_KEY
+    - VALIDAPAY_CLIENT_ID
+    - VALIDAPAY_CLIENT_SECRET
+    - VALIDAPAY_WEBHOOK_SECRET
   clear:
     DB_HOST: omni_moda-db
     DB_PORT: 5432
@@ -84,8 +87,14 @@ env:
     TRY_ON_PROVIDER: gemini_image
     TRY_ON_STUB: "false"
     GEMINI_IMAGE_MODEL: gemini-2.5-flash-image
-    # Optional remote Pix provider; tenant payment_api_key is also required.
-    # PIX_PROVIDER: asaas
+    # Legacy remote Pix placeholders; tenant payment_api_key is also required.
+    # Prefer encrypted per-tenant ValidaPay settings (admin /admin/settings).
+    # PIX_PROVIDER: validapay
+    # ValidaPay Pix: encrypted per-tenant credentials in admin settings override
+    # these env fallbacks. Add VALIDAPAY_CLIENT_ID, VALIDAPAY_CLIENT_SECRET and
+    # VALIDAPAY_WEBHOOK_SECRET to .kamal/secrets (never commit values).
+    VALIDAPAY_BASE_URL: https://api.validapay.com.br
+    VALIDAPAY_AUTH_URL: https://oauth2.validapay.com.br
     # Operational probes (/up/ops) and outbox recovery thresholds.
     OUTBOX_STALE_PUBLISHING_AFTER_SECONDS: 900
     OUTBOX_FAILED_RETRY_AFTER_SECONDS: 300
