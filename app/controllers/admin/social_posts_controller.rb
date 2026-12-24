@@ -36,7 +36,19 @@ module Admin
 
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.remove(helpers.dom_id(@social_post, :pending_highlight))
+          pending_highlights = Current.tenant.social_posts.pending_highlights.includes(:product)
+          render turbo_stream: [
+            turbo_stream.replace(
+              "pending_highlights",
+              partial: "admin/social_posts/pending_highlights",
+              locals: { pending_highlights: pending_highlights }
+            ),
+            turbo_stream.replace(
+              helpers.dom_id(@social_post),
+              partial: "admin/social_posts/social_post",
+              locals: { post: @social_post }
+            )
+          ]
         end
         format.html do
           redirect_to admin_social_posts_path,
@@ -60,7 +72,7 @@ module Admin
     private
 
     def set_social_post
-      @social_post = Current.tenant.social_posts.find(params[:id])
+      @social_post = Current.tenant.social_posts.includes(:product).find(params[:id])
     end
 
     def social_post_params

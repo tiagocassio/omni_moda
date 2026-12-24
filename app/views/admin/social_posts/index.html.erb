@@ -16,15 +16,9 @@
         <p class="text-sm opacity-70"><%= t("admin.social_posts.index.highlights_hint") %></p>
       </div>
 
-      <% if @pending_highlights.empty? %>
-        <p class="text-sm opacity-70"><%= t("admin.social_posts.index.highlights_empty") %></p>
-      <% else %>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <% @pending_highlights.each do |post| %>
-            <%= render "admin/social_posts/pending_highlight", post: post %>
-          <% end %>
-        </div>
-      <% end %>
+      <div id="pending_highlights">
+        <%= render "admin/social_posts/pending_highlights", pending_highlights: @pending_highlights %>
+      </div>
     </div>
   </section>
 

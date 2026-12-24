@@ -272,7 +272,7 @@ RSpec.describe "Admin social posts", type: :request do
       expect(form_element.at_css("#pending_highlight_social_post_#{story.id}")).to be_nil
     end
 
-    it "removes the pending highlight with a Turbo Stream response" do
+    it "updates the pending highlights and the post row with a Turbo Stream response" do
       sign_in(owner)
 
       patch pin_highlight_admin_social_post_path(story),
@@ -281,8 +281,10 @@ RSpec.describe "Admin social posts", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/vnd.turbo-stream.html")
       expect(response.body).to include("turbo-stream")
-      expect(response.body).to include("action=\"remove\"")
-      expect(response.body).to include("pending_highlight_social_post_#{story.id}")
+      expect(response.body).to include('target="pending_highlights"')
+      expect(response.body).to include("Nenhum Story pendente de destaque.")
+      expect(response.body).to include('target="social_post_' + story.id.to_s + '"')
+      expect(response.body).to include("Fixado no Destaque")
       expect(within_tenant(tenant) { story.reload.highlight_pinned_at }).to be_present
     end
 
