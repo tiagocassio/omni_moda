@@ -151,25 +151,36 @@
 
 ## Pix checkout and reconciliation
 
-- Admin payment settings live at `/admin/settings`: owners choose the tenant Pix
-  provider (`stub` or `validapay`) and save encrypted per-tenant
-  `validapay_client_id`, `validapay_client_secret` and `validapay_webhook_secret`.
-  Saved secrets are masked in the form and never rendered in HTML; blank credential
-  fields preserve the saved value. Every successful update emits the publish-only
-  `tenant.payment_settings_updated` domain event (`tenant-payment-settings-updated`
-  topic) with provider/configuration booleans only, never credential values.
-  `PIX_PROVIDER` and `VALIDAPAY_*` ENV values are the
-  development/sandbox or platform fallback when tenant settings are blank. The global
-  default remains `stub`; `asaas` and `mercadopago` placeholders are still accepted for
-  compatibility but are not implemented.
+- Payment integrations and routes are global application configuration (no tenant
+  scope, no RLS): `payment_integrations` stores the technical connection per provider
+  (`stub`, `validapay`, `asaas`, `pagarme`) with environment/base URLs/timeouts in
+  `settings` jsonb and secrets in encrypted `credentials`; `payment_routes` maps each
+  `payment_method` (`pix`, `boleto`, `card`, `all`) to one or more integrations with
+  `priority` and `enabled`. Configure them internally with
+  `CommandBus.dispatch(Payments::Commands::SaveIntegration, ...)` and
+  `Payments::Commands::SaveRoute`, which validate provider capabilities, encrypt
+  credentials and emit secret-free platform events
+  `payment.integration_updated` / `payment.route_updated` on the `platform-event`
+  topic. Receiving Pix and bank data live per branch in encrypted
+  `branches.payment_settings` (`pix_key_type`, `pix_key`, `bank`), never in tenant
+  columns and never in HTML forms exposed to store tenants.
+- Provider registry: `Payments::Providers::Registry` declares capabilities (`stub`
+  Pix/Boleto/Card, `validapay` Pix, `asaas` Pix/Boleto, `pagarme` Pix/Boleto/Card) and
+  builds the adapter for an integration. ValidaPay and stub are implemented; Asaas and
+  Pagar.me adapter slots fail fast with `ConfigurationError` until their API contracts
+  are implemented, so the router can skip them during failover without faking charges.
+  `PIX_PROVIDER`/`VALIDAPAY_*` ENV values remain development/bootstrap fallbacks when no
+  route/integration overrides them; production never silently uses the stub when a
+  route exists or when a remote provider fails.
 - ValidaPay contract (check `https://docs.validapay.com.br/` for updates):
   OAuth2 client credentials `POST /auth/token` (`grant_type=client_credentials`,
   `client_id`, `client_secret`, `scope=charges/write`); access tokens are cached per
-  tenant/client in `Rails.cache` with an expiry buffer. Production API base is
+  integration/client in `Rails.cache` with an expiry buffer. Production API base is
   `https://api.validapay.com.br` and auth base `https://oauth2.validapay.com.br`;
   sandbox uses `https://sandbox.validapay.com.br` and
-  `https://oauth2-sandbox.validapay.com.br`. Override with `VALIDAPAY_BASE_URL` and
-  `VALIDAPAY_AUTH_URL`.
+  `https://oauth2-sandbox.validapay.com.br`. Override with the integration `settings`
+  (`base_url`, `auth_url`, `open_timeout_seconds`, `read_timeout_seconds`) or
+  `VALIDAPAY_BASE_URL`/`VALIDAPAY_AUTH_URL` when using the ENV fallback.
 - `Payments::Providers::ValidapayProvider` sends `POST /v1/charges/pix` with amount in
   reais, `paymentMethod=pix`, `externalTxid` (order code), order metadata
   (`tenant_id`, `branch_id`, `order_id`, `order_code`, `external_reference`) and
@@ -178,23 +189,45 @@
   `documentNumber` + `name` + `cep` trio is present because ValidaPay rejects partial
   COBV customer data. The provider extracts `emv` (also `copy_and_paste` for older
   payloads) as `qr_code_payload`, `qrCode`/`qr_code_url`, the charge id as `txid` and
-  metadata `external_reference`. In production a ValidaPay
+  metadata `external_reference`. The adapter receives the global integration plus the
+  branch receiving settings for reconciliation. In production a ValidaPay
   configuration/HTTP/timeout problem raises `Payments::PixProvider::ConfigurationError`
   or `ApiError`; it never silently falls back to the stub.
-- Webhook URL: `POST /webhooks/payments/pix/:store_slug` (shown in admin settings).
-  Register it in ValidaPay at Integração → Webhooks for at least `payment.success`
-  (plus `charge.created`, `refund.*` and expiration events if desired). ValidaPay sends
+- Routing, failover and circuit breaker: `Payments::Router` resolves active global
+  routes for the payment method (specific routes first, then `all` routes, ordered by
+  `priority` and skipping disabled routes/inactive integrations).
+  `Payments::ChargeProcessor` tries each provider in order, records one
+  `payment_attempts` row per attempt (tenant/branch scoped with RLS) with `provider`,
+  `status`, `error_code`, `duration_ms`, `external_reference` and `txid`, and links the
+  winning attempt to the `pix_payments` row (`payment_attempts.pix_payment_id` /
+  `pix_payments.winning_attempt`). Availability failures (network errors, 401/403,
+  408, 429, 5xx, missing configuration) fail over to the next route; payload
+  validation/business 4xx errors do not. Ambiguous read timeouts/resets mark the
+  attempt `unknown`, stop failover (avoiding a duplicate charge), and
+  `CreateOrderWithPix` enqueues `Payments::ReconcileAttemptJob` after commit.
+  `Payments::CircuitBreaker` is keyed by `payment_integration_id` in `Rails.cache`,
+  opens after `PAYMENT_CIRCUIT_FAILURE_THRESHOLD` (default 3) consecutive availability
+  failures for `PAYMENT_CIRCUIT_COOLDOWN_SECONDS` (default 60) and skips the provider
+  while open; a successful probe closes it. Do not retry manually while an attempt is
+  `unknown`; reconcile it first.
+- Webhook URL: `POST /webhooks/payments/:provider/:store_slug` (for example
+  `.../validapay/:store_slug` or `.../stub/:store_slug`; provider must exist in the
+  registry and have a global `payment_integrations` row). Register the ValidaPay URL
+  in ValidaPay at Integração → Webhooks for at least `payment.success` (plus
+  `charge.created`, `refund.*` and expiration events if desired). ValidaPay sends
   `X-Webhook-Signature: t=<timestamp>,v1=<hmac>` where
   `v1 = HMAC_SHA256(secret, "<t>.<raw_body>")`; the controller verifies it with
   `ActiveSupport::SecurityUtils.secure_compare` and a 5-minute timestamp window using
-  the tenant `validapay_webhook_secret` (or `VALIDAPAY_WEBHOOK_SECRET`). The raw body is
-  read before parsing params. Invalid signatures return `403`, unknown stores/payments
-  return `404`, unsupported events (`refund.confirmed`, expirations, etc.) return
-  `200 OK` without enqueueing, and `X-Webhook-Id` retries are deduplicated for 24h.
+  the integration credential `webhook_secret` (or `VALIDAPAY_WEBHOOK_SECRET`). The raw
+  body is read before parsing params. Invalid signatures return `403`, unknown
+  providers/integrations/payments return `404`, unsupported events
+  (`refund.confirmed`, expirations, etc.) return `200 OK` without enqueueing, and
+  `X-Webhook-Id` retries are deduplicated for 24h per provider/tenant.
   `payment.success` resolves the payment by metadata `external_reference`, `chargeId`
   or metadata `order_id`, returns `200` without enqueueing when already paid, and
   otherwise enqueues `Checkout::ConfirmPixPaymentJob` (no HTTP or DB mutation in the
-  controller).
+  controller). Events from a provider that did not win the charge are ignored because
+  the payment lookup is scoped by provider.
 - Local order → charge idempotency lock (because ValidaPay's `POST /v1/charges/pix`
   is not idempotent and `externalTxid` is not an idempotency key): storefront checkout
   forms carry a per-form hidden `checkout_token` passed as the command
@@ -213,38 +246,49 @@
   `POST /v1/wallet/pay/:chargeId` (`wallet/write` scope), which triggers a
   `payment.success` webhook. Never use production credentials against sandbox.
 - Order flow: storefront reservation (`Inventory::Commands::ReserveStock`) ->
-  checkout (`Checkout::Commands::CreateOrderWithPix`) -> Pix payment row ->
-  webhook `POST /webhooks/payments/pix/:store_slug` -> `Checkout::ConfirmPixPaymentJob`
-  -> `Checkout::Commands::ConfirmPixPayment`. Confirmation is idempotent and requires
-  both payment and order to reach paid state; duplicate webhooks are safe. Legacy
-  providers can still authenticate with `payment_webhook_secret` through
-  `X-Webhook-Token`/`X-Pix-Token`/bearer token or `X-Pix-Signature` HMAC-SHA256 of the
-  raw body; configure a secret in production (requests without it are rejected).
+  checkout (`Checkout::Commands::CreateOrderWithPix`) -> `ChargeProcessor` attempts +
+  winning `pix_payments` row -> webhook `POST /webhooks/payments/:provider/:store_slug`
+  -> `Checkout::ConfirmPixPaymentJob` -> `Checkout::Commands::ConfirmPixPayment`.
+  Confirmation is idempotent and requires both payment and order to reach paid state;
+  duplicate webhooks are safe. Stub/legacy provider webhooks authenticate with the
+  `stub` integration `webhook_secret` through `X-Webhook-Token`/`X-Pix-Token`/bearer
+  token or `X-Pix-Signature` HMAC-SHA256 of the raw body; configure a secret in
+  production (requests without it are rejected unless Rails.env.local?).
 - ValidaPay secret rotation: in ValidaPay Integração → API create a new credential
-  pair, update the tenant `validapay_client_id`/`validapay_client_secret` in
-  `/admin/settings` (the cached OAuth token is invalidated on the next auth retry or
-  after its expiry buffer), test one sandbox/charge, then remove the old credential in
+  pair, update the global `validapay` integration via
+  `Payments::Commands::SaveIntegration` (the cached OAuth token is invalidated on the
+  next auth retry or after its expiry buffer; token cache key includes integration id,
+  client id and base URLs), test one sandbox/charge, then remove the old credential in
   ValidaPay. For the webhook secret, create/rotate the webhook secret in ValidaPay,
-  update the tenant `validapay_webhook_secret` immediately, and confirm delivery with a
-  sandbox event; keep secrets only in `.kamal/secrets` or the encrypted admin form.
+  update the integration `webhook_secret` immediately, and confirm delivery with a
+  sandbox event; keep secrets only in `.kamal/secrets` or the encrypted credentials
+  JSON, never in logs or tickets.
 - Reservations expire through `Inventory::ExpireReservationsJob` every minute
   (`RESERVATION_TTL_MINUTES`, default 15) and release reserved variant stock.
 - Reconciliation steps:
   1. Inspect `GET /admin/orders` and `GET /admin/reservations`; open an order to compare
      `pix_payments` status, `provider`, `txid`, `external_reference` and reservation
-     expiry.
+     expiry. Inspect `payment_attempts` for that order (inside the tenant context) to
+     see failed fallback providers and any `unknown` attempt before taking action.
   2. For missing webhooks, locate the provider transaction by `chargeId`/`txid` or
-     `external_reference` in the ValidaPay panel or `GET /v1/charges/:chargeId/status`
-     and reconcile before changing anything. Never paste API keys, client secrets or
-     tokens into tickets or logs.
+     `external_reference` in the provider panel or `GET /v1/charges/:chargeId/status`
+     and reconcile before changing anything. `Payments::ReconcileAttemptJob` leaves an
+     attempt `unknown` when its adapter has no reconciliation lookup; do not create a
+     second charge manually until the provider confirms the first was not created.
+     Never paste API keys, client secrets or tokens into tickets or logs.
   3. Operator confirmation/cancellation must go through the admin actions
      `patch /admin/orders/:id/confirm_payment` and `patch /admin/orders/:id/cancel`
      (Command Bus), not direct SQL. Cancelling releases stock and emits
      `order.cancelled`; confirmation emits `order.paid`.
   4. If a job is stuck in Solid Queue, retry the failed execution after confirming the
-     webhook body is well formed. Keep the tenant `validapay_webhook_secret` /
-     `payment_webhook_secret` distinct from provider API keys and rotate compromised
-     values immediately.
+     webhook body is well formed. Keep integration webhook secrets distinct from
+     provider API keys and rotate compromised values immediately.
+  5. `GET /up/ops` reports the `payments` block (circuits per integration, attempt
+     totals by status/provider, failover count, stale unknown attempts and last
+     failure timestamp) without credentials or PII. An open circuit or an `unknown`
+     attempt older than `OPS_UNKNOWN_ATTEMPT_STALE_SECONDS` (default 900) makes the
+     payments check fail and `/up/ops` return `503`; clear the underlying provider or
+     reconciliation issue, then confirm the probe recovers.
 
 ## LGPD virtual try-on consent and photo purge
 

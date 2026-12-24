@@ -87,20 +87,21 @@ env:
     TRY_ON_PROVIDER: gemini_image
     TRY_ON_STUB: "false"
     GEMINI_IMAGE_MODEL: gemini-2.5-flash-image
-    # Legacy remote Pix placeholders; tenant payment_api_key is also required.
-    # Prefer encrypted per-tenant ValidaPay settings (admin /admin/settings).
-    # PIX_PROVIDER: validapay
-    # ValidaPay Pix: encrypted per-tenant credentials in admin settings override
-    # these env fallbacks. Add VALIDAPAY_CLIENT_ID, VALIDAPAY_CLIENT_SECRET and
-    # VALIDAPAY_WEBHOOK_SECRET to .kamal/secrets (never commit values).
+    # ValidaPay Pix: configure the global payment_integrations/provider route via
+    # Payments::Commands::SaveIntegration / SaveRoute. ENV credentials remain a
+    # bootstrap fallback; add VALIDAPAY_CLIENT_ID, VALIDAPAY_CLIENT_SECRET and
+    # VALIDAPAY_WEBHOOK_SECRET to .kamal/secrets when using that path (never commit).
     VALIDAPAY_BASE_URL: https://api.validapay.com.br
     VALIDAPAY_AUTH_URL: https://oauth2.validapay.com.br
+    PAYMENT_CIRCUIT_FAILURE_THRESHOLD: 3
+    PAYMENT_CIRCUIT_COOLDOWN_SECONDS: 60
     # Operational probes (/up/ops) and outbox recovery thresholds.
     OUTBOX_STALE_PUBLISHING_AFTER_SECONDS: 900
     OUTBOX_FAILED_RETRY_AFTER_SECONDS: 300
     OUTBOX_MAX_PUBLISH_ATTEMPTS: 10
     OPS_OUTBOX_STUCK_AFTER_SECONDS: 900
     OPS_KAFKA_FRESHNESS_SECONDS: 3600
+    OPS_UNKNOWN_ATTEMPT_STALE_SECONDS: 900
     # Optional shared secret for /up/ops; provide it from .kamal/secrets when
     # the aggregate status endpoint must be protected.
     # OPS_HEALTH_TOKEN: optional-ops-token
