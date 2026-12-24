@@ -23,17 +23,14 @@
     </div>
   </div>
 
-  <section class="card bg-base-100 shadow-sm">
-    <div class="card-body">
-      <h2 class="card-title text-xl"><%= t("dashboard.show.next_steps_title") %></h2>
-      <ul class="mt-2 space-y-2">
-        <% t("dashboard.show.next_steps").each_value do |step| %>
-          <li class="flex items-start gap-3">
-            <span class="mt-2 inline-block h-2 w-2 shrink-0 rounded-full bg-primary"></span>
-            <span><%= step %></span>
-          </li>
-        <% end %>
-      </ul>
-    </div>
-  </section>
+  <%= render Ui::CardComponent.new(title: t("dashboard.show.next_steps_title")) do %>
+    <ul class="mt-2 space-y-2">
+      <% t("dashboard.show.next_steps").each_value do |step| %>
+        <li class="flex items-start gap-3">
+          <span class="mt-2 inline-block h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+          <span><%= step %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
 </div>

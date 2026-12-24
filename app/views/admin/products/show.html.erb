@@ -7,12 +7,15 @@
       <button type="button" class="btn btn-primary btn-sm" data-action="modal#open">
         <%= t("admin.social_posts.new.trigger") %>
       </button>
-      <%= link_to t("admin.shared.edit"), edit_admin_product_path(@product), class: "btn btn-sm" %>
-      <%= button_to t("admin.shared.delete"),
-                    admin_product_path(@product),
-                    method: :delete,
-                    class: "btn btn-outline btn-error btn-sm",
-                    form: { data: { turbo_confirm: t("admin.shared.confirm_delete") } } %>
+      <%= render Ui::ButtonComponent.new(
+            label: t("admin.shared.edit"),
+            href: edit_admin_product_path(@product),
+            variant: :primary
+          ) %>
+      <%= form_with url: admin_product_path(@product), method: :delete, class: "inline",
+                    data: { turbo_confirm: t("admin.shared.confirm_delete") } do |form| %>
+        <%= form.submit t("admin.shared.delete"), class: "btn btn-outline btn-error btn-sm" %>
+      <% end %>
     </div>
   </div>
 

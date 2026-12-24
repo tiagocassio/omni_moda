@@ -10,6 +10,7 @@ abort("The Rails environment is running in production mode!") if Rails.env.produ
 require "rspec/rails"
 require "webmock/rspec"
 require "shoulda/matchers"
+require "view_component/test_helpers"
 
 Rails.root.glob("spec/support/**/*.rb").sort_by(&:to_s).each { |file| require file }
 
@@ -28,6 +29,7 @@ RSpec.configure do |config|
   config.include FactoryBot::Syntax::Methods
   config.include ActiveSupport::Testing::TimeHelpers
   config.include ActiveJob::TestHelper
+  config.include ViewComponent::TestHelpers, type: :component
 
   # CurrentAttributes leak between examples unless reset explicitly.
   config.after do

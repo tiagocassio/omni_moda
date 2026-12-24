@@ -15,7 +15,7 @@
   </div>
   <div>
     <%= form.label :price, t("admin.products.form.variant_price"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.text_field :price, value: form.object.price, inputmode: "decimal", placeholder: "129,90", class: "input input-sm w-full" %>
+    <%= form.text_field :price, value: form.object.price, inputmode: "decimal", placeholder: t("admin.products.form.variant_price_placeholder"), class: "input input-sm w-full" %>
   </div>
   <div>
     <%= form.label :stock_total, t("admin.products.form.variant_stock_total"), class: "mb-1 block text-xs font-medium opacity-70" %>

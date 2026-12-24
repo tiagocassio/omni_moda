@@ -6,7 +6,11 @@
       <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.products.index.title") %></h1>
       <p class="mt-1 opacity-70"><%= t("admin.products.index.subtitle") %></p>
     </div>
-    <%= link_to t("admin.shared.new_product"), new_admin_product_path, class: "btn btn-primary" %>
+    <%= render Ui::ButtonComponent.new(
+          label: t("admin.shared.new_product"),
+          href: new_admin_product_path,
+          variant: :primary
+        ) %>
   </header>
 
   <%= form_with url: admin_products_path, method: :get, class: "card bg-base-100 shadow-sm" do |form| %>
@@ -44,7 +48,12 @@
     <div class="card bg-base-100 shadow-sm">
       <div class="card-body items-center py-12 text-center">
         <p class="opacity-70"><%= t("admin.products.index.empty") %></p>
-        <%= link_to t("admin.shared.new_product"), new_admin_product_path, class: "btn btn-primary btn-sm mt-2" %>
+        <%= render Ui::ButtonComponent.new(
+              label: t("admin.shared.new_product"),
+              href: new_admin_product_path,
+              variant: :primary,
+              html: { class: "mt-2" }
+            ) %>
       </div>
     </div>
   <% else %>
@@ -57,9 +66,10 @@
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="truncate text-lg font-semibold"><%= product.name %></h2>
-                <span class="badge badge-sm <%= product.active? ? "badge-success" : "badge-ghost" %>">
-                  <%= product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge") %>
-                </span>
+                <%= render Ui::BadgeComponent.new(
+                      text: product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge"),
+                      variant: product.active? ? :success : :ghost
+                    ) %>
               </div>
               <p class="text-sm opacity-70">
                 <%= [ product.category.presence || t("admin.products.show.no_category"), product.tags.any? ? product.tags.join(", ") : nil ].compact.join(" · ") %>
@@ -81,8 +91,16 @@
             </div>
 
             <div class="flex gap-2">
-              <%= link_to t("admin.shared.view"), admin_product_path(product), class: "btn btn-ghost btn-sm" %>
-              <%= link_to t("admin.shared.edit"), edit_admin_product_path(product), class: "btn btn-sm" %>
+              <%= render Ui::ButtonComponent.new(
+                    label: t("admin.shared.view"),
+                    href: admin_product_path(product),
+                    variant: :ghost
+                  ) %>
+              <%= render Ui::ButtonComponent.new(
+                    label: t("admin.shared.edit"),
+                    href: edit_admin_product_path(product),
+                    variant: :primary
+                  ) %>
             </div>
           </div>
         </article>

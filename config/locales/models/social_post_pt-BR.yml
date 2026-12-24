@@ -1,0 +1,8 @@
+pt-BR:
+  activerecord:
+    errors:
+      models:
+        social_post:
+          attributes:
+            product:
+              tenant_mismatch: "deve pertencer à mesma loja"

@@ -1,0 +1,9 @@
+pt-BR:
+  activerecord:
+    errors:
+      models:
+        product:
+          attributes:
+            photos:
+              content_type_invalid: "deve ser uma imagem JPEG, PNG ou WebP"
+              too_large: "deve ter no máximo 5 MB"

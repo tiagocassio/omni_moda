@@ -15,14 +15,19 @@
       <div class="min-w-0 flex-1 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
           <h3 class="font-semibold"><%= post.product.name %></h3>
-          <span class="badge badge-outline badge-sm">
-            <%= t("admin.social_posts.index.media_types.#{post.media_type}") %>
-          </span>
-          <span class="badge badge-sm <%= admin_social_post_status_badge_class(post) %>">
-            <%= t("admin.social_posts.index.statuses.#{post.status}") %>
-          </span>
+          <%= render Ui::BadgeComponent.new(
+                text: t("admin.social_posts.index.media_types.#{post.media_type}"),
+                variant: :outline
+              ) %>
+          <%= render Ui::BadgeComponent.new(
+                text: t("admin.social_posts.index.statuses.#{post.status}"),
+                variant: admin_social_post_status_badge_variant(post)
+              ) %>
           <% if post.stories? && post.pinned? %>
-            <span class="badge badge-success badge-sm"><%= t("admin.social_posts.index.pinned_badge") %></span>
+            <%= render Ui::BadgeComponent.new(
+                  text: t("admin.social_posts.index.pinned_badge"),
+                  variant: :success
+                ) %>
           <% end %>
         </div>
 
@@ -53,10 +58,9 @@
                         target: "_blank", rel: "noopener", class: "link link-primary text-sm" %>
           <% end %>
           <% if post.failed? %>
-            <%= button_to t("admin.social_posts.index.retry"),
-                          retry_publish_admin_social_post_path(post),
-                          method: :post,
-                          class: "btn btn-outline btn-sm" %>
+            <%= form_with url: retry_publish_admin_social_post_path(post), method: :post, class: "inline" do |form| %>
+              <%= form.submit t("admin.social_posts.index.retry"), class: "btn btn-outline btn-sm" %>
+            <% end %>
           <% end %>
         </div>
       </div>

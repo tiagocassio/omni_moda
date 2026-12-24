@@ -47,6 +47,12 @@ module OmniModa
 
     config.middleware.use TenantScopeMiddleware
 
+    # ViewComponent previews power the Lookbook design-system browser in local envs.
+    if Rails.env.local?
+      config.view_component.previews.paths << Rails.root.join("spec/components/previews")
+      config.view_component.previews.default_layout = "lookbook_preview"
+    end
+
     # Row-Level Security policies and pgvector columns do not round-trip through
     # schema.rb, so the database structure is kept in db/structure.sql.
     config.active_record.schema_format = :sql

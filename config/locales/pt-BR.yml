@@ -2,6 +2,9 @@ pt-BR:
   app:
     name: "OmniModa"
 
+  design_system:
+    title: "Sistema de design"
+
   flash:
     authentication_required: "Faça login para continuar."
     membership_required: "Sua conta não tem acesso a esta loja."
@@ -99,6 +102,7 @@ pt-BR:
         highlights_empty: "Nenhum Story pendente de destaque."
         pin_highlight: "Fixar no Destaque"
         pinned_badge: "Fixado no Destaque"
+        story_fallback: "Story"
         highlight_label: "Destaque: %{category}"
         posts_title: "Publicações"
         empty: "Nenhuma publicação ainda."
@@ -197,6 +201,7 @@ pt-BR:
         variant_color: "Cor"
         variant_size: "Tamanho"
         variant_price: "Preço (R$)"
+        variant_price_placeholder: "129,90"
         variant_stock_total: "Estoque total"
         no_variants: "Use o botão acima para adicionar a primeira variação."
         errors_title: "Não foi possível salvar o produto:"
@@ -235,21 +240,3 @@ pt-BR:
       whatsapp_message: "Olá! Tenho interesse no produto %{product} (SKU %{sku})."
       whatsapp_greeting: "Olá! Vim pela vitrine da loja %{store}."
 
-  activerecord:
-    errors:
-      models:
-        product:
-          attributes:
-            photos:
-              content_type_invalid: "deve ser uma imagem JPEG, PNG ou WebP"
-              too_large: "deve ter no máximo 5 MB"
-        product_variant:
-          attributes:
-            stock_reserved:
-              greater_than_stock_total: "não pode ser maior que o estoque total"
-            product:
-              tenant_mismatch: "deve pertencer à mesma loja"
-        social_post:
-          attributes:
-            product:
-              tenant_mismatch: "deve pertencer à mesma loja"

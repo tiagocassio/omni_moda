@@ -2,4 +2,7 @@
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # Transitive dependency of Lookbook (development-only design-system browser).
+  # css_parser only parses our own preview CSS, never untrusted input, and the
+  # gem is excluded from production images; no patched release exists yet.
+  - CVE-2026-152881

@@ -4,7 +4,7 @@ FactoryBot.define do
     product { association :product, tenant: tenant }
     media_type { "image" }
     status { "draft" }
-    caption { "Confira o novo produto!" }
+    caption { "Check out the new product!" }
 
     # social_posts live behind RLS, so inserts must happen inside a tenant context.
     to_create do |instance|

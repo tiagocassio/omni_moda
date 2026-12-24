@@ -1,0 +1,10 @@
+pt-BR:
+  activerecord:
+    errors:
+      models:
+        product_variant:
+          attributes:
+            stock_reserved:
+              greater_than_stock_total: "não pode ser maior que o estoque total"
+            product:
+              tenant_mismatch: "deve pertencer à mesma loja"

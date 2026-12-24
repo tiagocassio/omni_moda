@@ -83,7 +83,7 @@
                 class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center opacity-60"
                 aria-pressed="false"
                 data-category-filter-target="tab"
-                data-category="Outros"
+                data-category="<%= t("storefront.show.uncategorized") %>"
                 data-action="category-filter#select">
           <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] transition">
             <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
@@ -109,7 +109,7 @@
       <% @products.each do |product| %>
         <% variants = product.product_variants.sort_by { |variant| [ variant.in_stock? ? 0 : 1, variant.price_cents.to_i, variant.sku ] } %>
         <% selected_variant = variants.find(&:in_stock?) || variants.first %>
-        <% category_key = product.category.presence || "Outros" %>
+        <% category_key = product.category.presence || t("storefront.show.uncategorized") %>
 
         <article class="card overflow-hidden bg-base-100 shadow-sm"
                  data-category-filter-target="card"
@@ -201,10 +201,12 @@
                   <legend class="mb-2 text-xs font-semibold uppercase tracking-wide opacity-60">
                     <%= t("storefront.drawer.choose_variant") %>
                   </legend>
-                  <div class="grid gap-2 sm:grid-cols-2">
+                  <%= form_with url: "#", method: :get, local: true, class: "grid gap-2 sm:grid-cols-2" do |variant_form| %>
                     <% variants.each do |variant| %>
                       <label class="flex cursor-pointer items-center gap-2 rounded-box border border-base-300 p-2 text-sm has-[:checked]:border-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-                        <%= radio_button_tag "variant_#{product.id}", variant.id, variant == selected_variant,
+                        <%= variant_form.radio_button :variant_id, variant.id,
+                              checked: variant == selected_variant,
+                              id: "variant_#{product.id}_#{variant.id}",
                               class: "radio radio-sm",
                               disabled: !variant.in_stock?,
                               data: {
@@ -223,7 +225,7 @@
                         <span><%= [ variant.color, variant.size ].compact.join(" · ") %></span>
                       </label>
                     <% end %>
-                  </div>
+                  <% end %>
                 </fieldset>
 
                 <p class="text-xs opacity-60"><%= t("storefront.drawer.select_variant_hint") %></p>

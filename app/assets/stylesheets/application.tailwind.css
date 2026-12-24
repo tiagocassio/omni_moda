@@ -6,3 +6,5 @@
 @source "../../views";
 @source "../../helpers";
 @source "../../javascript";
+@source "../../components";
+@source "../../../spec/components/previews";

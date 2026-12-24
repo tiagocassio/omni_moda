@@ -9,18 +9,14 @@
     <%= link_to t("admin.products.index.title"), admin_products_path, class: "btn btn-ghost btn-sm" %>
   </header>
 
-  <section class="card bg-base-100 shadow-sm">
-    <div class="card-body gap-3">
-      <div>
-        <h2 class="card-title text-xl"><%= t("admin.social_posts.index.highlights_title") %></h2>
-        <p class="text-sm opacity-70"><%= t("admin.social_posts.index.highlights_hint") %></p>
-      </div>
-
-      <div id="pending_highlights">
-        <%= render "admin/social_posts/pending_highlights", pending_highlights: @pending_highlights %>
-      </div>
+  <%= render Ui::CardComponent.new(
+        title: t("admin.social_posts.index.highlights_title"),
+        subtitle: t("admin.social_posts.index.highlights_hint")
+      ) do %>
+    <div id="pending_highlights">
+      <%= render "admin/social_posts/pending_highlights", pending_highlights: @pending_highlights %>
     </div>
-  </section>
+  <% end %>
 
   <section class="space-y-3">
     <h2 class="text-xl font-semibold tracking-tight"><%= t("admin.social_posts.index.posts_title") %></h2>

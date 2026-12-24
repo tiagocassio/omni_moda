@@ -36,13 +36,11 @@
         <p class="mb-1 text-sm font-medium"><%= t("admin.social_posts.new.photos") %></p>
         <% attachments = product.photos.attachments.sort_by(&:id) %>
         <% if attachments.any? %>
-          <%= hidden_field_tag "social_post[photo_attachment_ids][]", "" %>
           <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            <% attachments.each do |attachment| %>
+            <%= form.collection_check_boxes :photo_attachment_ids, attachments, :id, :id do |photo_builder| %>
               <label class="flex cursor-pointer flex-col items-center gap-1 rounded-box border border-base-300 p-2 has-[:checked]:border-primary">
-                <%= check_box_tag "social_post[photo_attachment_ids][]", attachment.id, true,
-                                  id: "social_post_photo_#{attachment.id}", class: "checkbox checkbox-sm" %>
-                <%= image_tag attachment.variant(resize_to_fill: [ 120, 120 ]),
+                <%= photo_builder.check_box class: "checkbox checkbox-sm" %>
+                <%= image_tag photo_builder.object.variant(resize_to_fill: [ 120, 120 ]),
                               alt: product.name,
                               loading: "lazy",
                               class: "h-16 w-16 rounded-box object-cover" %>
