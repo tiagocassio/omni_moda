@@ -30,8 +30,10 @@ RSpec.describe "Storefront checkout and reservation", type: :request do
     checkout_form = body.at_css("form[action='#{storefront_checkout_path("demo")}']")
     expect(checkout_form).to be_present
     expect(checkout_form.at_css("input[name='product_variant_id']")["value"]).to eq(variant.id)
+    reserve_form = body.at_css("form[action='#{storefront_reservations_path("demo")}']")
+    expect(reserve_form).to be_present
+    expect(reserve_form.at_css("input[name='product_variant_id']")["value"]).to eq(variant.id)
     expect(response.body).to include("Pagar com Pix", "Reservar por 15 minutos")
-    expect(body.at_css("button[formaction='#{storefront_reservations_path("demo")}']")).to be_present
   end
 
   it "creates an order, reservation and Pix payment and renders the copy-paste payload" do

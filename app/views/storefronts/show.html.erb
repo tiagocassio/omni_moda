@@ -397,15 +397,18 @@
                           <i data-lucide="qr-code" aria-hidden="true" class="size-4"></i>
                           <%= t("storefront.checkout.pix_cta") %>
                         <% end %>
-                        <%= checkout_form.button type: :submit,
-                              name: nil,
-                              class: "btn btn-outline btn-sm w-full",
-                              formaction: storefront_reservations_path(@tenant.slug),
-                              formmethod: :post do %>
-                          <i data-lucide="clock" aria-hidden="true" class="size-4"></i>
-                          <%= t("storefront.checkout.reserve_cta") %>
-                        <% end %>
                       </div>
+                    <% end %>
+
+                    <%= form_with url: storefront_reservations_path(@tenant.slug), method: :post, local: true, class: "mt-2" do |reserve_form| %>
+                      <%= reserve_form.hidden_field :product_variant_id,
+                            value: selected_variant&.id,
+                            data: { product_drawer_target: "checkoutVariant" } %>
+                      <%= reserve_form.hidden_field :quantity, value: 1 %>
+                      <%= reserve_form.button type: :submit, name: nil, class: "btn btn-outline btn-sm w-full" do %>
+                        <i data-lucide="clock" aria-hidden="true" class="size-4"></i>
+                        <%= t("storefront.checkout.reserve_cta") %>
+                      <% end %>
                     <% end %>
                   </div>
                 </section>

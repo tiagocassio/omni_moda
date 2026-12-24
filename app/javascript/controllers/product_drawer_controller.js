@@ -60,7 +60,9 @@ export default class extends Controller {
 
     if (this.hasPriceTarget) this.priceTarget.textContent = option.dataset.price
     if (this.hasSkuTarget) this.skuTarget.textContent = option.dataset.sku
-    if (this.hasCheckoutVariantTarget) this.checkoutVariantTarget.value = option.value
+    this.element.querySelectorAll("[data-product-drawer-target='checkoutVariant']").forEach((input) => {
+      input.value = option.value
+    })
 
     if (this.hasStockTarget) {
       this.stockTarget.textContent = inStock ? option.dataset.stockAvailableLabel : option.dataset.stockSoldOutLabel
