@@ -9,7 +9,7 @@ RSpec.describe Ui::AlertComponent, type: :component do
     expect(html).to include("alert-success")
     expect(html).to include('role="alert"')
     expect(html).to include("Salvo")
-    expect(html).to include("<svg")
+    expect(html).to include('data-lucide="circle-check"')
   end
 
   it "renders nothing when the message is blank" do

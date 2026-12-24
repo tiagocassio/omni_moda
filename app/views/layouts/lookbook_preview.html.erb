@@ -4,6 +4,7 @@
     <title><%= t("app.name") %> — <%= t("design_system.title") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "icons", type: "module" %>
   </head>
   <body class="bg-base-200 p-8 font-sans text-base-content">
     <%= yield %>
