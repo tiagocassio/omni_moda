@@ -1,0 +1,25 @@
+pt-BR:
+  activerecord:
+    models:
+      message:
+        one: "Mensagem"
+        other: "Mensagens"
+    attributes:
+      message:
+        direction: "Direção"
+        status: "Status"
+        body: "Mensagem"
+        external_message_id: "Identificador externo"
+        sender_name: "Remetente"
+        sent_at: "Enviada em"
+        received_at: "Recebida em"
+        error_message: "Erro"
+    errors:
+      models:
+        message:
+          attributes:
+            body:
+              blank: "não pode ficar em branco"
+            conversation:
+              tenant_mismatch: "deve pertencer à mesma loja"
+              branch_mismatch: "deve pertencer à mesma filial"

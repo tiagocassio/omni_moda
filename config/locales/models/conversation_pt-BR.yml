@@ -1,0 +1,29 @@
+pt-BR:
+  activerecord:
+    models:
+      conversation:
+        one: "Conversa"
+        other: "Conversas"
+    attributes:
+      conversation:
+        channel: "Canal"
+        status: "Status"
+        external_thread_id: "Identificador da conversa"
+        contact_external_id: "Contato"
+        contact_name: "Nome do contato"
+        ig_media_id: "Publicação do Instagram"
+        product: "Produto"
+        product_variant: "Variação"
+        last_message_at: "Última mensagem"
+        last_message_preview: "Prévia da mensagem"
+        unread_count: "Mensagens não lidas"
+    errors:
+      models:
+        conversation:
+          attributes:
+            product:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            product_variant:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            external_thread_id:
+              taken: "já existe nesta loja e filial"

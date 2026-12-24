@@ -11,6 +11,8 @@ module OmniModa
       products
       product_variants
       social_posts
+      conversations
+      messages
       domain_events
       outbox_messages
     ].freeze
@@ -20,6 +22,8 @@ module OmniModa
       membership_branches
       product_variants
       social_posts
+      conversations
+      messages
     ].freeze
 
     module_function

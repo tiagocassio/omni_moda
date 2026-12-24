@@ -168,7 +168,14 @@ CREATE TABLE public.branches (
     instagram_handle character varying,
     active boolean DEFAULT true NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    ig_user_id character varying,
+    whatsapp_phone_number_id character varying,
+    whatsapp_access_token text,
+    whatsapp_webhook_secret text,
+    instagram_access_token text,
+    instagram_app_secret text,
+    instagram_webhook_verify_token text
 );
 
 ALTER TABLE ONLY public.branches FORCE ROW LEVEL SECURITY;
@@ -191,6 +198,53 @@ CREATE SEQUENCE public.branches_id_seq
 --
 
 ALTER SEQUENCE public.branches_id_seq OWNED BY public.branches.id;
+
+
+--
+-- Name: conversations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conversations (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    branch_id bigint NOT NULL,
+    product_id bigint,
+    product_variant_id bigint,
+    channel character varying DEFAULT 'whatsapp'::character varying NOT NULL,
+    status character varying DEFAULT 'open'::character varying NOT NULL,
+    external_thread_id character varying NOT NULL,
+    contact_external_id character varying NOT NULL,
+    contact_name character varying,
+    ig_media_id character varying,
+    last_message_at timestamp(6) without time zone,
+    last_message_preview character varying,
+    unread_count integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY (ARRAY[('instagram'::character varying)::text, ('whatsapp'::character varying)::text]))),
+    CONSTRAINT conversations_status_valid CHECK (((status)::text = ANY (ARRAY[('open'::character varying)::text, ('pending'::character varying)::text, ('handoff_requested'::character varying)::text, ('closed'::character varying)::text])))
+);
+
+ALTER TABLE ONLY public.conversations FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: conversations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.conversations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: conversations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.conversations_id_seq OWNED BY public.conversations.id;
 
 
 --
@@ -297,6 +351,52 @@ CREATE SEQUENCE public.memberships_id_seq
 --
 
 ALTER SEQUENCE public.memberships_id_seq OWNED BY public.memberships.id;
+
+
+--
+-- Name: messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.messages (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    branch_id bigint NOT NULL,
+    conversation_id bigint NOT NULL,
+    direction character varying NOT NULL,
+    status character varying DEFAULT 'received'::character varying NOT NULL,
+    body text NOT NULL,
+    external_message_id character varying,
+    sender_name character varying,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    sent_at timestamp(6) without time zone,
+    received_at timestamp(6) without time zone,
+    error_message text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT messages_direction_valid CHECK (((direction)::text = ANY (ARRAY[('inbound'::character varying)::text, ('outbound'::character varying)::text]))),
+    CONSTRAINT messages_status_valid CHECK (((status)::text = ANY (ARRAY[('received'::character varying)::text, ('queued'::character varying)::text, ('sent'::character varying)::text, ('failed'::character varying)::text])))
+);
+
+ALTER TABLE ONLY public.messages FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: messages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.messages_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: messages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.messages_id_seq OWNED BY public.messages.id;
 
 
 --
@@ -665,7 +765,9 @@ CREATE TABLE public.tenants (
     bio text,
     ig_user_id character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    whatsapp_phone_number_id character varying,
+    whatsapp_business_account_id character varying
 );
 
 
@@ -751,6 +853,13 @@ ALTER TABLE ONLY public.branches ALTER COLUMN id SET DEFAULT nextval('public.bra
 
 
 --
+-- Name: conversations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations ALTER COLUMN id SET DEFAULT nextval('public.conversations_id_seq'::regclass);
+
+
+--
 -- Name: membership_branches id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -762,6 +871,13 @@ ALTER TABLE ONLY public.membership_branches ALTER COLUMN id SET DEFAULT nextval(
 --
 
 ALTER TABLE ONLY public.memberships ALTER COLUMN id SET DEFAULT nextval('public.memberships_id_seq'::regclass);
+
+
+--
+-- Name: messages id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages ALTER COLUMN id SET DEFAULT nextval('public.messages_id_seq'::regclass);
 
 
 --
@@ -868,6 +984,14 @@ ALTER TABLE ONLY public.branches
 
 
 --
+-- Name: conversations conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: domain_events domain_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -897,6 +1021,14 @@ ALTER TABLE ONLY public.membership_branches
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT memberships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: messages messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT messages_pkey PRIMARY KEY (id);
 
 
 --
@@ -1004,6 +1136,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: idx_on_tenant_id_branch_id_last_message_at_9e5b2f19c2; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_branch_id_last_message_at_9e5b2f19c2 ON public.conversations USING btree (tenant_id, branch_id, last_message_at);
+
+
+--
 -- Name: index_active_storage_attachments_on_blob_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1053,6 +1192,13 @@ CREATE UNIQUE INDEX index_branches_on_tenant_id_and_code ON public.branches USIN
 
 
 --
+-- Name: index_branches_on_tenant_id_and_ig_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_branches_on_tenant_id_and_ig_user_id ON public.branches USING btree (tenant_id, ig_user_id) WHERE (ig_user_id IS NOT NULL);
+
+
+--
 -- Name: index_branches_on_tenant_id_and_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1060,10 +1206,66 @@ CREATE UNIQUE INDEX index_branches_on_tenant_id_and_slug ON public.branches USIN
 
 
 --
+-- Name: index_branches_on_tenant_id_and_whatsapp_phone_number_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_branches_on_tenant_id_and_whatsapp_phone_number_id ON public.branches USING btree (tenant_id, whatsapp_phone_number_id) WHERE (whatsapp_phone_number_id IS NOT NULL);
+
+
+--
 -- Name: index_branches_on_tenant_single_headquarters; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_branches_on_tenant_single_headquarters ON public.branches USING btree (tenant_id, is_headquarters) WHERE (is_headquarters = true);
+
+
+--
+-- Name: index_conversations_on_branch_channel_thread; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_conversations_on_branch_channel_thread ON public.conversations USING btree (tenant_id, branch_id, channel, external_thread_id);
+
+
+--
+-- Name: index_conversations_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_branch_id ON public.conversations USING btree (branch_id);
+
+
+--
+-- Name: index_conversations_on_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_product_id ON public.conversations USING btree (product_id);
+
+
+--
+-- Name: index_conversations_on_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_product_variant_id ON public.conversations USING btree (product_variant_id);
+
+
+--
+-- Name: index_conversations_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_tenant_id ON public.conversations USING btree (tenant_id);
+
+
+--
+-- Name: index_conversations_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_tenant_id_and_branch_id_and_status ON public.conversations USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_conversations_on_tenant_id_and_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_conversations_on_tenant_id_and_product_variant_id ON public.conversations USING btree (tenant_id, product_variant_id);
 
 
 --
@@ -1162,6 +1364,48 @@ CREATE UNIQUE INDEX index_memberships_on_tenant_id_and_user_id ON public.members
 --
 
 CREATE INDEX index_memberships_on_user_id ON public.memberships USING btree (user_id);
+
+
+--
+-- Name: index_messages_on_branch_external_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_messages_on_branch_external_id ON public.messages USING btree (tenant_id, branch_id, external_message_id) WHERE (external_message_id IS NOT NULL);
+
+
+--
+-- Name: index_messages_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_messages_on_branch_id ON public.messages USING btree (branch_id);
+
+
+--
+-- Name: index_messages_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_messages_on_conversation_id ON public.messages USING btree (conversation_id);
+
+
+--
+-- Name: index_messages_on_conversation_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_messages_on_conversation_id_and_created_at ON public.messages USING btree (conversation_id, created_at);
+
+
+--
+-- Name: index_messages_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_messages_on_tenant_id ON public.messages USING btree (tenant_id);
+
+
+--
+-- Name: index_messages_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_messages_on_tenant_id_and_branch_id_and_status ON public.messages USING btree (tenant_id, branch_id, status);
 
 
 --
@@ -1445,6 +1689,13 @@ CREATE UNIQUE INDEX index_tenants_on_slug ON public.tenants USING btree (slug);
 
 
 --
+-- Name: index_tenants_on_whatsapp_phone_number_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_tenants_on_whatsapp_phone_number_id ON public.tenants USING btree (whatsapp_phone_number_id) WHERE (whatsapp_phone_number_id IS NOT NULL);
+
+
+--
 -- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1457,6 +1708,14 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 ALTER TABLE ONLY public.social_posts
     ADD CONSTRAINT fk_rails_007580c623 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: conversations fk_rails_0b377c0819; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT fk_rails_0b377c0819 FOREIGN KEY (product_variant_id) REFERENCES public.product_variants(id);
 
 
 --
@@ -1473,6 +1732,14 @@ ALTER TABLE ONLY public.role_permissions
 
 ALTER TABLE ONLY public.outbox_messages
     ADD CONSTRAINT fk_rails_3f8d90ef2c FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: conversations fk_rails_48f3eb830e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT fk_rails_48f3eb830e FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -1497,6 +1764,30 @@ ALTER TABLE ONLY public.role_permissions
 
 ALTER TABLE ONLY public.product_variants
     ADD CONSTRAINT fk_rails_66387557fd FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: messages fk_rails_6e19b67e8c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT fk_rails_6e19b67e8c FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: messages fk_rails_77d6db1222; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT fk_rails_77d6db1222 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: messages fk_rails_7f927086d2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT fk_rails_7f927086d2 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
 
 
 --
@@ -1553,6 +1844,14 @@ ALTER TABLE ONLY public.membership_branches
 
 ALTER TABLE ONLY public.membership_branches
     ADD CONSTRAINT fk_rails_a312b60717 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: conversations fk_rails_a83c011e5e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT fk_rails_a83c011e5e FOREIGN KEY (product_id) REFERENCES public.products(id);
 
 
 --
@@ -1628,10 +1927,24 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: conversations fk_rails_ff7bbf9f7d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT fk_rails_ff7bbf9f7d FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: branches; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conversations; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: domain_events; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1650,6 +1963,12 @@ ALTER TABLE public.membership_branches ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: outbox_messages; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1695,6 +2014,13 @@ CREATE POLICY tenant_isolation ON public.branches USING (((tenant_id = (NULLIF(c
 
 
 --
+-- Name: conversations tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.conversations USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+
+
+--
 -- Name: domain_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1713,6 +2039,13 @@ CREATE POLICY tenant_isolation ON public.membership_branches USING (((tenant_id 
 --
 
 CREATE POLICY tenant_isolation ON public.memberships USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+
+
+--
+-- Name: messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.messages USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
 
 
 --
@@ -1768,6 +2101,12 @@ CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULL
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000030'),
+('20261225000029'),
+('20261225000028'),
+('20261225000027'),
+('20261225000026'),
+('20261225000025'),
 ('20261225000024'),
 ('20261225000023'),
 ('20261225000022'),
