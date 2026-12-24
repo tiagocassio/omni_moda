@@ -7,15 +7,32 @@ image: omni_moda
 # Deploy to these servers. Replace the placeholder addresses with real hosts.
 servers:
   web:
-    - 192.168.0.1
+    hosts:
+      - 192.168.0.1
+    env:
+      clear:
+        # Puma concurrency is web-only; the job role sets its own JOB_CONCURRENCY.
+        WEB_CONCURRENCY: 2
   job:
     hosts:
       - 192.168.0.1
     cmd: bin/jobs
+    env:
+      clear:
+        JOB_CONCURRENCY: 1
   consumer:
     hosts:
       - 192.168.0.1
     cmd: bundle exec karafka server
+
+# Probe the liveness endpoint through kamal-proxy. Job and consumer are
+# non-HTTP process roles supervised by Docker/Kamal restart policies; their
+# compose healthchecks verify the running process command line instead.
+proxy:
+  healthcheck:
+    path: /up
+    interval: 10
+    timeout: 5
 
 # Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
 # proxy:
@@ -61,10 +78,23 @@ env:
     # STOREFRONT_BASE_URL: https://omnimoda.com.br
     # MEDIA_BASE_URL: https://omnimoda.com.br
     RAILS_LOG_LEVEL: info
-    # Number of cores available to the application on each server (default: 1).
-    # WEB_CONCURRENCY: 2
-    # Set number of processes dedicated to Solid Queue for the job role (default: 1).
-    # JOB_CONCURRENCY: 3
+    # Keep retention and freshness thresholds explicit per deployment.
+    RESERVATION_TTL_MINUTES: 15
+    TRY_ON_RETENTION_HOURS: 24
+    TRY_ON_PROVIDER: gemini_image
+    TRY_ON_STUB: "false"
+    GEMINI_IMAGE_MODEL: gemini-2.5-flash-image
+    # Optional remote Pix provider; tenant payment_api_key is also required.
+    # PIX_PROVIDER: asaas
+    # Operational probes (/up/ops) and outbox recovery thresholds.
+    OUTBOX_STALE_PUBLISHING_AFTER_SECONDS: 900
+    OUTBOX_FAILED_RETRY_AFTER_SECONDS: 300
+    OUTBOX_MAX_PUBLISH_ATTEMPTS: 10
+    OPS_OUTBOX_STUCK_AFTER_SECONDS: 900
+    OPS_KAFKA_FRESHNESS_SECONDS: 3600
+    # Optional shared secret for /up/ops; provide it from .kamal/secrets when
+    # the aggregate status endpoint must be protected.
+    # OPS_HEALTH_TOKEN: optional-ops-token
 
 # Aliases are triggered with "bin/kamal <alias>".
 aliases:
@@ -97,7 +127,12 @@ builder:
 # ssh:
 #   user: app
 
-# Accessory services (secrets come from .kamal/secrets).
+# Accessory services (all secrets come from .kamal/secrets; never commit them).
+# Required secrets: POSTGRES_PASSWORD, OMNI_MODA_DATABASE_PASSWORD,
+# WUZAPI_DB_PASSWORD, WUZAPI_ADMIN_TOKEN, WUZAPI_GLOBAL_ENCRYPTION_KEY.
+# db creates omni_moda_app as NOSUPERUSER NOBYPASSRLS and installs pgvector;
+# keep its volume backed up independently. kafka runs a single-node KRaft broker.
+# PIN the wuzapi image tag before production rollout; latest is for local dev only.
 accessories:
   db:
     image: pgvector/pgvector:pg18
