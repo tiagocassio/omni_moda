@@ -1,18 +1,75 @@
 # OmniModa — agent notes
 
+## Non-negotiable engineering and coding rules
+
+### Generators first
+
+- Any project file that a Rails generator knows how to create **MUST** be created with
+  `bin/rails generate` and the appropriate generator (`model`, `migration`, `job`,
+  `controller`, `scaffold`, `rspec:*`, `view_component:component`, etc.).
+- Never hand-write or script those files. Only edit a file directly when no Rails
+  generator exists for that file type (for example services, consumers, config files
+  or infrastructure modules).
+- The generator creates the migration, model, RSpec spec, factory, job spec or
+  component preview according to `config.generators`; edit the generated files
+  afterwards instead of replacing the generator step.
+
+### Language and I18n
+
+- Ruby and JavaScript code, identifiers, migrations, routes, tests, commits and
+  internal docs are strictly in **`en-US`**.
+- All UI copy and validation messages are in **`pt-BR` via I18n only**:
+  `config/locales/pt-BR.yml` for screens, flashes and component previews, and
+  `config/locales/models/*_pt-BR.yml` for model validation messages. Never hardcode
+  Portuguese strings in views, controllers, helpers, models or components (only
+  proper domain terms such as Pix, CNPJ, NF-e and SKU are allowed in code comments or
+  English prose).
+
+### Linter
+
+- Follow **RuboCop Rails Omakase** (`bin/rubocop`). Never disable a RuboCop rule or
+  add `# rubocop:disable` to make a file pass; fix the code instead.
+
+### Comments
+
+- Do not generate obvious comments explaining *what* the code does. Only comment
+  *why*: the reason behind a divisor, a tax/pricing rate, a lock, an intentionally
+  excluded clause or a security/RLS constraint.
+
+### Forms
+
+- Views **MUST** use `form_with` and `FormBuilder`. `form_tag`, loose `*_tag` helpers
+  (`text_field_tag`, `check_box_tag`, `hidden_field_tag`, `radio_button_tag`, etc.)
+  and raw `<form>` tags inside model flows are forbidden. Use `collection_check_boxes`,
+  `radio_button`, `check_box`, `submit` and the other FormBuilder methods instead.
+- Replace `button_to` with `form_with url: ..., method: ...` plus `form.submit` for
+  model/action flows.
+
+### UI components and design system
+
+- Build reusable UI elements with **ViewComponent + DaisyUI 5**, not duplicated ERB
+  markup. Components live in `app/components/ui/`, inherit `ViewComponent::Base`,
+  expose strict `VARIANTS`/size maps (unknown values raise) and normalize HTML
+  options through `Ui::HtmlOptions`.
+- Document every component with a `ViewComponent::Preview` in
+  `spec/components/previews/ui/` and cover it with `spec/components/ui/` component
+  specs. The Lookbook preview browser is the Storybook-style design-system UI,
+  mounted at `/lookbook` in development only. Previews use I18n keys; previews must
+  not hardcode Portuguese copy.
+
 ## Conventions
 
-- All code, identifiers, migrations, routes, tests, commits and internal docs are in
-  English. Portuguese is allowed only in comments, user-facing copy (through
-  `config/locales/pt-BR.yml`) and proper domain terms (Pix, CNPJ, NF-e, SKU).
 - `users.admin` is a **platform-wide OmniModa super admin** flag, not a tenant role.
   Never name it after the company. Tenant roles are `owner` and `staff` in
   `memberships.role`.
 - Front-end packages use npm (no yarn). After changing Tailwind classes run
-  `npm run build:css` on the host; JS uses `npm run build`.
+  `npm run build:css` on the host; JS uses `npm run build`. Tailwind scans views,
+  helpers, JavaScript, components and component previews (`@source` entries in
+  `app/assets/stylesheets/application.tailwind.css`).
 - Persistence model: operational tables are the source of truth. Mutations go
   through commands and the `CommandBus`; complex reads/read models go through
-  queries and the `QueryBus`; there is no Event Sourcing replay.
+  queries and the `QueryBus`; domain events go through the transactional outbox and
+  Kafka; there is no Event Sourcing replay.
 - Controller write gate: `bin/ci_controller_writes` fails if `app/controllers`
   contains `create!`, `update!`, `save!` or `destroy!`. Controllers dispatch
   commands instead. Run the gate in CI and before commits (`config/ci.rb`).
@@ -59,7 +116,8 @@ camelizes it to `OmniModa`):
   forces RLS with the `tenant_isolation` policy on `TENANT_TABLES` plus any table
   discovered with a `tenant_id` column (excluding `tenants`); `enable!(table)` and
   `disable!(table)` are migration helpers; `tenant_table_policies_for(table)`
-  generates the SQL.
+  generates the SQL. `TENANT_TABLES` includes `memberships`, `products`,
+  `product_variants`, `social_posts`, `domain_events` and `outbox_messages`.
 
 Policy standard — every business table gets `tenant_id`, a foreign key and:
 
@@ -74,11 +132,14 @@ CREATE POLICY tenant_isolation ON <table>
 ```
 
 - Only `tenants` and `users` are global without RLS; Active Storage tables are
-  global and polymorphic without RLS.
-- New tenant table migrations must call `OmniModa::TenantRlsPolicies.enable!(table)`
+  global and polymorphic without RLS. `kafka_processed_events` is global (consumer
+  idempotency keyed by event UUID, topic and consumer group) and has no RLS.
+- New tenant table migrations (created with `bin/rails generate model` or
+  `bin/rails generate migration`) must call `OmniModa::TenantRlsPolicies.enable!(table)`
   inside `up` (or add a refresh migration calling `OmniModa::TenantRlsPolicies.ensure!`),
   never hand-write divergent policy SQL. The refresh migration
-  `20261225000001_refresh_tenant_rls_policies` centralizes existing policies.
+  `20261225000001_refresh_tenant_rls_policies` centralizes existing policies;
+  `CreateDomainEvents` and `CreateOutboxMessages` enable RLS in their own `up`.
 - Request integration: `TenantScopeMiddleware` resolves the tenant from the request
   subdomain via `Tenants::Resolver` before the controller and wraps the request in
   `OmniModa::TenantContext.with(tenant)`. `ApplicationController` includes
@@ -95,8 +156,10 @@ CREATE POLICY tenant_isolation ON <table>
   `OmniModa::TenantRls.write_transaction` when a scope is current, else falls back to
   a plain AR transaction (RLS fails closed). Direct command calls in specs must be
   wrapped in `within_tenant(tenant)`.
-- Background jobs, webhooks and seeds must open their own
-  `OmniModa::TenantContext.with(tenant)` before any tenant-table query.
+- Background jobs, Kafka consumers, webhooks and seeds must open their own
+  `OmniModa::TenantContext.with(tenant)` before any tenant-table query. Consumers
+  derive the tenant from the envelope's `tenant_id`; outbox publishing iterates
+  tenants explicitly.
 - The Rails DB role (`omni_moda_app`) is NOSUPERUSER NOBYPASSRLS on purpose, so RLS
   is enforced in development, tests and production. Never run migrations or tests as
   `postgres`. RLS isolation specs skip when the current role bypasses RLS and must
@@ -107,10 +170,64 @@ CREATE POLICY tenant_isolation ON <table>
   request; specs run under `ActiveRecord::Base.uncached`. `TenantScopeConnection`
   resets session settings when contexts end so pooled connections do not leak.
 
+## Apache Kafka and transactional outbox (mandatory)
+
+Kafka carries **CQRS domain events**; Solid Queue carries background work (image
+processing, embeddings, Instagram polling, outbox publishing). Never call
+`Karafka.producer` from controllers or jobs directly for domain events.
+
+- Broker: Apache Kafka in KRaft mode (`apache/kafka:4.3.1`) in `compose.yaml`, host
+  port `29093` → container `29092`, internal listener `kafka:9092`; avoid port 29092
+  used by other local stacks. `consumer` service runs `bundle exec karafka server`.
+  Topics are created with `bin/kafka_create_topics`.
+- Topics: `OmniModa::KafkaTopics` in `lib/omni_moda/kafka_topics.rb` is the canonical
+  list (hyphen-separated ASCII only, same string for `event_type` and Kafka topic):
+  `domain-outbox`, `product-created`, `product-updated`, `product-destroyed`,
+  `product-variant-stock-adjusted`, `product-embedding-generated`,
+  `social-post-created`, `social-post-retry-requested`, `social-highlight-pinned`,
+  `social-post-published`, `social-post-failed`.
+- Envelope: `OmniModa::EventEnvelope` (`Data.define`) with `event_id` (UUID v4 from
+  `domain_events.id`), `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`,
+  `payload`, `occurred_at` (ISO8601). Payloads must never contain credentials,
+  tokens or secrets.
+- Transactional outbox (at-least-once, consumer dedupes):
+  - Domain commands dispatch the infrastructure command `RecordDomainEvent` inside
+    the same `write_transaction` as the mutation. It computes the per-aggregate
+    version, appends an immutable `DomainEvent` (`domain_events`, append-only,
+    unique aggregate/version index, RLS), creates the matching `OutboxMessage`
+    (`outbox_messages`, status `pending`, RLS) with the envelope payload, retrying
+    savepoints on aggregate-version collisions.
+  - `OutboxPublisher` sweeps every tenant under `OmniModa::TenantContext`, claims
+    with `FOR UPDATE SKIP LOCKED`, produces synchronously via
+    `Karafka.producer.produce_sync(topic:, payload:, key: event_id)`, tracks
+    `publishing_claimed_at`/`kafka_sent_at`, reclaims stale `publishing` claims,
+    retries failed messages up to `OUTBOX_MAX_PUBLISH_ATTEMPTS` and permanently
+    fails invalid payloads. A crash after produce may duplicate; consumers dedupe by
+    `event_id`.
+  - `PublishOutboxMessagesJob` runs from Solid Queue recurring tasks every minute
+    (`config/recurring.yml`); `rake outbox:publish` and `rake outbox:retry_failed`
+    are operational entry points (`OUTBOX_RETRY_FAILED_FORCE=true` resets attempts).
+  - `config/initializers/outbox_notifications.rb` logs `outbox.publish_failed`
+    instrumentation events. Outbox env vars are read at boot: restart web/worker
+    after changing `OUTBOX_*` values.
+- Consumers: `ApplicationConsumer` parses the envelope (poison envelopes are logged
+  and marked consumed), opens `OmniModa::TenantContext` for `tenant_id`, takes a
+  per-event `pg_advisory_xact_lock`, skips already-seen events and records
+  `KafkaProcessedEvent` (unique on `event_id`, `topic`, `consumer_group`) in the
+  same transaction as the handler. `DomainOutboxConsumer` handles `domain-outbox`;
+  `DomainEventConsumer` handles the domain event topics; routes live in
+  `karafka.rb` and use `KarafkaApp.config.client_id`.
+- `karafka.rb` at the project root configures `KarafkaApp` (`KAFKA_BOOTSTRAP_SERVERS`,
+  client id `omni_moda`); do not create a second Karafka app. `config/initializers/karafka.rb`
+  only prewarms the producer in development/test.
+
 ## Database
 
 - `schema_format = :sql`; `db/structure.sql` is the source for test DB loads. RLS
   policies and pgvector columns do not round-trip through `schema.rb`.
+- **Generators first**: create every table/model/job/controller/component/spec with
+  `bin/rails generate` (`model`, `migration`, `job`, `view_component:component`,
+  `rspec:*`) before editing; do not hand-write files a generator supports.
 - `pg_dump` is version 18 from PGDG (Debian trixie) in the image. Dumps use
   `--no-comments` (`config/initializers/schema_dump.rb`) because
   `COMMENT ON EXTENSION vector` fails for the non-superuser app role.
@@ -158,7 +275,8 @@ CREATE POLICY tenant_isolation ON <table>
   (`MEDIA_BASE_URL` for media).
 - Compose builds a separate `omni_moda-worker` image: after changing `Gemfile.lock`,
   rebuild both (`docker compose build web worker`) and restart the worker after adding
-  job classes.
+  job classes. The `consumer` service uses the same development image and runs
+  Karafka; restart it after changing routes or consumer classes.
 
 ## Architecture: CQRS, Command Bus and CTE queries (mandatory)
 
@@ -174,7 +292,8 @@ Folder layout:
   `write_transaction`).
 - `app/queries/application_query.rb` — base query (`self.call(**kwargs)`,
   `sanitize_with_fragments`).
-- `app/commands/<infra_command>.rb` — infrastructure commands.
+- `app/commands/<infra_command>.rb` — infrastructure commands (for example
+  `RecordDomainEvent`; `PublishOutboxMessagesJob` lives in `app/jobs/`).
 - `lib/<context>/commands/<verb>_<noun>.rb` — domain commands
   (`Catalog::Commands`, `Social::Commands`, future `Messaging::Commands`,
   `Reservations::Commands`, `Payments::Commands`, `TryOn::Commands`).
@@ -182,9 +301,15 @@ Folder layout:
   `self.raise!(code)`).
 - `app/queries/<read_model>.rb` — flat read model classes
   (`StorefrontCatalog`, `AdminProductCatalog`, future dashboards/projections).
+- `app/consumers/` — Karafka consumers (`ApplicationConsumer`, `DomainOutboxConsumer`,
+  `DomainEventConsumer`).
+- `lib/omni_moda/kafka_topics.rb`, `lib/omni_moda/event_envelope.rb` — Kafka
+  contract and envelope.
 - Specs: `spec/commands/<context>/<command>_spec.rb`,
-  `spec/queries/<query>_spec.rb`, plus `spec/commands/application_command_spec.rb`
-  and `spec/queries/application_query_spec.rb`.
+  `spec/queries/<query>_spec.rb`, `spec/services/outbox_publisher_spec.rb`,
+  `spec/consumers/application_consumer_spec.rb`, plus
+  `spec/commands/application_command_spec.rb` and
+  `spec/queries/application_query_spec.rb`.
 
 Writes:
 
@@ -208,8 +333,10 @@ Writes:
    (`Current.tenant.products.find`, `tenant.social_posts.find`); never trust IDs
    from params across tenants.
 5. Side effects stay explicit in the command (for example enqueueing the publish
-   job after a successful save). Cross-context integration events go through an
-   infrastructure command in `app/commands/` called inside the transaction.
+   job after a successful save) and domain events are recorded with
+   `CommandBus.dispatch(RecordDomainEvent, ...)` inside the same transaction as the
+   write. Cross-context integration events go through an infrastructure command in
+   `app/commands/` called inside the transaction.
 6. A command called directly in specs must run inside `within_tenant(tenant)`.
 
 Reads:
@@ -234,7 +361,9 @@ Current reference implementations: `Catalog::Commands::CreateProduct`,
 `UpdateProduct`, `DestroyProduct`, `AdjustVariantStock`,
 `GenerateProductEmbedding`; `Social::Commands::CreatePost`, `PinHighlight`,
 `RetryPublish`, `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
-`AdminProductCatalog` with CTE queries.
+`AdminProductCatalog` with CTE queries; `RecordDomainEvent`, `OutboxPublisher`,
+`ApplicationConsumer`, `DomainOutboxConsumer` and `DomainEventConsumer` for
+Kafka/outbox.
 
 ## Performance and testing standards
 
@@ -243,28 +372,44 @@ Current reference implementations: `Catalog::Commands::CreateProduct`,
   loop when a JOIN/CTE or eager load (`includes`/`preload`) avoids N+1. Query-budget
   specs are required when changing list/dashboard queries with volume.
 - RSpec conventions: command specs live in `spec/commands/<context>/`, run inside
-  `within_tenant`, and assert Result success/errors, persisted state and enqueued
-  jobs; query specs live in `spec/queries/`, assert DTOs, filters/search, tenant
-  isolation and fail-closed behavior; RLS specs include the role bypass guard from
-  `spec/models/tenant_rls_spec.rb`; job specs use the ActiveJob test adapter and
-  WebMock; request specs use `host! "demo.example.com"` and `let!` for the tenant
-  when needed.
+  `within_tenant`, and assert Result success/errors, persisted state, enqueued jobs
+  and outbox/domain events; query specs live in `spec/queries/`, assert DTOs,
+  filters/search, tenant isolation and fail-closed behavior; RLS specs include the
+  role bypass guard from `spec/models/tenant_rls_spec.rb`; job specs use the ActiveJob
+  test adapter and WebMock; consumer specs stub `messages`, `topic`, `mark_as_consumed`
+  and `Karafka.producer`; request specs use `host! "demo.example.com"` and `let!`
+  for the tenant when needed.
+- Component specs live in `spec/components/ui/` with `type: :component` and
+  `render_inline`; previews live in `spec/components/previews/ui/` and are rendered
+  by Lookbook in development.
 - Security: never log or store access tokens, passwords or secrets; redact tokens
-  from client errors and `inspect`; keep Active Storage content-type/size
-  validations; Brakeman, bundler-audit and npm audit must stay clean.
+  from client errors and `inspect`; Kafka payloads carry IDs and business fields,
+  never credentials; keep Active Storage content-type/size validations; Brakeman,
+  `bin/bundler-audit` (uses `config/bundler-audit.yml`) and npm audit must stay
+  clean. The only current ignore is the dev-only Lookbook transitive `css_parser`
+  advisory; Lookbook is absent from production images.
 
 ## Development and verification
 
-- Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080 (chosen to
-  avoid other local stacks). Store URL: `http://demo.localhost:3001`.
+- Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080,
+  kafka 29093 → 29092 (chosen to avoid other local stacks). Store URL:
+  `http://demo.localhost:3001`; Lookbook: `http://localhost:3001/lookbook` (development).
+- **Generators first**: never hand-write models, migrations, jobs, components or
+  their specs when `bin/rails generate` can create them. Examples:
+  `docker compose exec -T web bin/rails generate model Foo ...`,
+  `docker compose exec -T web bin/rails generate view_component:component Ui::Foo ... --preview --preview-path spec/components/previews`.
 - Rails dev `tld_length` is 0 so `demo.localhost` resolves the `demo` subdomain and
   production uses `TLD_LENGTH` (2 for `.com.br`); `config.hosts << ".localhost"`.
 - Run Rails commands and specs in the container:
   `docker compose exec -T web bundle exec rspec` (specs force `RAILS_ENV=test`).
 - Membership factories need tenant context: use the `create_membership` /
   `within_tenant` helpers from `spec/support/tenant_helpers.rb`.
+- Kafka local workflow: `docker compose up -d kafka`, then `bin/kafka_create_topics`;
+  publish pending outbox with `docker compose exec -T web bin/rails outbox:publish`
+  or wait for the recurring `PublishOutboxMessagesJob`; run consumers with
+  `docker compose up -d consumer`.
 - Before committing run: `docker compose exec -T web bundle exec rspec`,
   `bin/ci_controller_writes`, `bundle exec rubocop`,
   `bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error`,
-  `bundle exec bundler-audit check --update`, `npm audit --audit-level=high`,
+  `bin/bundler-audit check --update`, `npm audit --audit-level=high`,
   `npm run build` and `npm run build:css` (host).

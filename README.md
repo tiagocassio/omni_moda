@@ -14,8 +14,10 @@ base layout, the Docker Compose development stack and the Kamal production confi
 
 - Ruby 4.0.10, Rails 8.1 (Hotwire/Turbo + JSON endpoints for webhooks)
 - PostgreSQL 18 with `pgvector` and Row-Level Security (RLS) on tenant tables
+- Apache Kafka 4 (KRaft mode) + Karafka for CQRS domain events via transactional outbox
 - Solid Queue, Solid Cache and Solid Cable (no Redis)
 - Tailwind CSS 4 + DaisyUI 5 + Stimulus (npm, esbuild, `@tailwindcss/cli`)
+- ViewComponent 4 + Lookbook 2.3 for the design system (Storybook-style previews)
 - Pundit policies, Active Record Encryption for provider credentials
 - RSpec, FactoryBot, WebMock, Shoulda Matchers
 - Docker Compose for development, Kamal 2 for production
@@ -30,24 +32,28 @@ base layout, the Docker Compose development stack and the Kamal production confi
 
 ```bash
 cp .env.example .env
-docker compose up -d db
+docker compose up -d db kafka
 docker compose run --rm web bin/rails db:prepare
+bin/kafka_create_topics
 docker compose up -d
 ```
 
 - Store panel (tenant subdomain): http://demo.localhost:3001/login
 - Public link-in-bio storefront: http://localhost:3001/s/demo
 - Platform landing page: http://localhost:3001
+- Design system (Lookbook): http://localhost:3001/lookbook
 - WuzAPI admin: http://localhost:8081 (internal token in `WUZAPI_ADMIN_TOKEN`)
 - PostgreSQL: `127.0.0.1:55432` (user `omni_moda_app`, password `omni_moda_app`)
+- Kafka (KRaft): `127.0.0.1:29093` (internal listener `kafka:9092`); `consumer`
+  service runs Karafka consumers.
 
 The `web` container runs `db:prepare` on boot, creating the primary database, the
 Solid Queue/Cache/Cable databases and the seed data. Seeds create the tenant `demo`
 and the owner `owner@omnimoda.test` with password `password123`.
 
-Ports 55432 (Postgres), 3001 (web) and 8081 (WuzAPI) are used by default to avoid
-clashing with other local stacks; override `DB_HOST_PORT`, `WEB_PORT` and
-`WUZAPI_HOST_PORT` in `.env` if needed.
+Ports 55432 (Postgres), 3001 (web), 8081 (WuzAPI) and 29093 (Kafka) are used by
+default to avoid clashing with other local stacks; override `DB_HOST_PORT`,
+`WEB_PORT`, `WUZAPI_HOST_PORT` and `KAFKA_HOST_PORT` in `.env` if needed.
 
 Asset builds (`npm run build` and `npm run build:css`) are not watched by the
 `web` container. For front-end work run the watchers on the host (`bin/dev` uses
@@ -75,10 +81,12 @@ The suite always forces `RAILS_ENV=test`; test specs do not need extra flags.
   helpers and `write_transaction`) and `OmniModa::TenantRlsPolicies` (central policy
   generator with `ensure!`, `enable!`, `disable!` and `tenant_table_policies_for`).
 - Every business table (`memberships`, `products`, `product_variants`,
-  `social_posts` and future tenant tables) gets `tenant_id`, a foreign key, `ENABLE`
-  and `FORCE ROW LEVEL SECURITY`, and the `tenant_isolation` policy:
+  `social_posts`, `domain_events`, `outbox_messages` and future tenant tables) gets
+  `tenant_id`, a foreign key, `ENABLE` and `FORCE ROW LEVEL SECURITY`, and the
+  `tenant_isolation` policy:
   `USING` and `WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)`.
-  Only `tenants` and `users` are global without RLS. New tenant-table migrations call
+  Only `tenants` and `users` are global without RLS; `kafka_processed_events` is
+  global consumer idempotency storage. New tenant-table migrations call
   `OmniModa::TenantRlsPolicies.enable!(table)` in `up` (or add a refresh migration
   calling `ensure!`); `20261225000001_refresh_tenant_rls_policies` centralizes the
   existing tables.
@@ -159,6 +167,51 @@ truth (no Event Sourcing replay).
   `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
   `AdminProductCatalog`.
 
+## Apache Kafka eventing and transactional outbox
+
+Kafka (KRaft mode) carries CQRS **domain events**; Solid Queue keeps background jobs
+(image processing, embeddings, Instagram polling and outbox publishing).
+
+- Local stack: `compose.yaml` runs `apache/kafka:4.3.1` on host port `29093`
+  (container `29092`, internal listener `kafka:9092`) plus a `consumer` service
+  running `bundle exec karafka server`. Create topics with `bin/kafka_create_topics`.
+- Contract: `lib/omni_moda/kafka_topics.rb` (hyphen-separated topic names, the same
+  string as `event_type`) and `lib/omni_moda/event_envelope.rb` (`event_id`,
+  `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`,
+  `occurred_at`).
+- Outbox: commands dispatch `RecordDomainEvent` inside `write_transaction`, which
+  appends an immutable `DomainEvent` with a per-aggregate version and creates an
+  `OutboxMessage`. `OutboxPublisher` sweeps tenants under RLS, claims with
+  `FOR UPDATE SKIP LOCKED` and produces synchronously with Karafka, tracking
+  `publishing_claimed_at`/`kafka_sent_at`, stale reclaim, retries and permanent
+  failures. `PublishOutboxMessagesJob` runs every minute from
+  `config/recurring.yml`; `rake outbox:publish` and `rake outbox:retry_failed` are
+  also available.
+- Consumers: `ApplicationConsumer` parses the envelope, opens
+  `OmniModa::TenantContext` for `tenant_id`, takes an advisory lock and records
+  `KafkaProcessedEvent` (unique on `event_id`, `topic`, `consumer_group`) in the
+  handler transaction. `DomainOutboxConsumer` and `DomainEventConsumer` are routed
+  in `karafka.rb`.
+- Published events: `product-created`, `product-updated`, `product-destroyed`,
+  `product-variant-stock-adjusted`, `product-embedding-generated`,
+  `social-post-created`, `social-post-retry-requested`, `social-highlight-pinned`,
+  `social-post-published` and `social-post-failed`.
+
+## Design system: ViewComponent, DaisyUI and Lookbook
+
+- Reusable components live in `app/components/ui/` (`Ui::ButtonComponent`,
+  `Ui::BadgeComponent`, `Ui::AlertComponent`, `Ui::CardComponent`, shared
+  `Ui::HtmlOptions`) and use DaisyUI 5 classes. Views render these components
+  instead of duplicating markup.
+- `view_component` previews live in `spec/components/previews/ui/` and render with
+  the `lookbook_preview` layout. Lookbook 2.3 (the Storybook-style browser used by
+  the reference setup) is mounted at `/lookbook` in development only.
+- Component specs live in `spec/components/ui/` (`type: :component`, `render_inline`).
+  Tailwind scans `app/components` and the previews so DaisyUI classes stay in the
+  compiled CSS.
+- New components, previews and specs must be created with
+  `bin/rails generate view_component:component ... --preview --preview-path spec/components/previews`.
+
 ## Catalog, embeddings and storefront
 
 - `products` and `product_variants` carry `tenant_id` and the same `tenant_isolation`
@@ -236,9 +289,22 @@ truth (no Event Sourcing replay).
 
 ## Coding standards and gates
 
+- **Generators first:** any project file a Rails generator supports (models,
+  migrations, jobs, controllers, scaffolds, specs, ViewComponent components and
+  previews) must be created with `bin/rails generate`, never written by hand or a
+  custom script. Edit the generated files afterwards.
 - All code, identifiers, migrations, routes, tests, commits and internal docs are in
-  English; Portuguese is reserved for comments, user-facing copy through
-  `config/locales/pt-BR.yml` and proper domain terms (Pix, CNPJ, NF-e, SKU).
+  English; all UI copy and validation messages are in Portuguese through I18n only
+  (`config/locales/pt-BR.yml` and `config/locales/models/*_pt-BR.yml`), never
+  hardcoded in views, controllers, helpers, models or components.
+- Follow RuboCop Rails Omakase; never disable a rule with `# rubocop:disable`.
+  Comments explain *why* (lock, divisor, excluded clause, RLS constraint), not what
+  the code does.
+- Views must use `form_with` and `FormBuilder`; `form_tag`, loose `*_tag` helpers
+  (`hidden_field_tag`, `check_box_tag`, `radio_button_tag`, ...), raw `<form>` and
+  `button_to` in model flows are forbidden.
+- Build reusable UI with ViewComponent + DaisyUI 5 and document it with previews in
+  Lookbook.
 - Never embed planning identifiers (`EPIC-*`, `STORY-*`, `TASK-*`) in executable
   code, config consumed by the app, locales, fixtures or comments; keep them in
   documentation/planning files only.
@@ -261,7 +327,9 @@ See `.env.example` for the documented list. Main ones:
 | Variable | Purpose |
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection (defaults target Compose) |
-| `DB_HOST_PORT`, `WEB_PORT`, `WUZAPI_HOST_PORT` | Host port mapping used by Compose |
+| `DB_HOST_PORT`, `WEB_PORT`, `WUZAPI_HOST_PORT`, `KAFKA_HOST_PORT` | Host port mapping used by Compose |
+| `KAFKA_BOOTSTRAP_SERVERS` | Kafka bootstrap servers (`kafka:9092` in Compose, `localhost:29093` from host) |
+| `OUTBOX_STALE_PUBLISHING_AFTER_SECONDS`, `OUTBOX_FAILED_RETRY_AFTER_SECONDS`, `OUTBOX_MAX_PUBLISH_ATTEMPTS` | Outbox publication/reclaim/retry tuning (loaded at boot) |
 | `TLD_LENGTH` | Subdomain suffix length (0 localhost, 1 `.com`, 2 `.com.br`) |
 | `ACTIVE_RECORD_ENCRYPTION_*` | Encryption keys for tenant credentials (required in production; dev/test fall back to local keys) |
 | `EMBEDDING_DIMENSIONS` | Catalog embedding size (default 768; must match the `products.embedding` column) |
@@ -279,10 +347,11 @@ See `.env.example` for the documented list. Main ones:
 ## Production and Kamal
 
 `config/deploy.yml` defines the `web` role, the `job` role (`bin/jobs` for Solid
-Queue) and `db`/`wuzapi` accessories. The database accessory mounts the same init
-scripts used in development, so production also runs Rails as the non-superuser
-`omni_moda_app` role with RLS enforced. Update the placeholder server addresses,
-registry and secrets before deploying.
+Queue), the `consumer` role (`bundle exec karafka server`) and `db`/`kafka`/`wuzapi`
+accessories. The database accessory mounts the same init scripts used in
+development, so production also runs Rails as the non-superuser `omni_moda_app` role
+with RLS enforced. Set `KAFKA_BOOTSTRAP_SERVERS` to the production Kafka broker.
+Update the placeholder server addresses, registry and secrets before deploying.
 
 Secrets are read from the deploy environment through `.kamal/secrets`:
 `RAILS_MASTER_KEY`, `POSTGRES_PASSWORD`, `OMNI_MODA_DATABASE_PASSWORD`,
@@ -296,8 +365,8 @@ final production image served by Thruster.
 
 `.github/workflows/ci.yml` runs Brakeman, bundler-audit, RuboCop and RSpec against a
 `pgvector/pgvector:pg18` service, including the same role/extension setup as
-`docker/postgres/init`. `bin/ci` runs setup, RSpec, RuboCop, bundler-audit,
-`npm audit` and Brakeman locally.
+`docker/postgres/init`. `bin/ci` runs setup, `bin/ci_controller_writes`, RSpec,
+RuboCop, bundler-audit, `npm audit` and Brakeman locally.
 
 ## Roadmap (next epics)
 
