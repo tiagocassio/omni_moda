@@ -1,0 +1,196 @@
+# frozen_string_literal: true
+
+module Checkout
+  module Commands
+    class CreateOrderWithPix < ApplicationCommand
+      Result = Data.define(:success, :order, :pix_payment, :reservation, :error) do
+        def payment
+          pix_payment
+        end
+      end
+
+      def initialize(product_variant: nil, variant: nil, tenant: nil, branch: nil, conversation: nil,
+                     stock_reservation: nil, reservation: nil, quantity: 1, customer_name: nil,
+                     customer_contact: nil, channel: "storefront", metadata: {}, pix_provider: nil)
+        @product_variant = product_variant || variant
+        @tenant = tenant || conversation&.tenant || @product_variant&.tenant || Current.tenant
+        @branch = branch || conversation&.branch || @product_variant&.branch || Current.branch
+        @conversation = conversation
+        @reservation = stock_reservation || reservation
+        @quantity = Integer(quantity, exception: false) || 1
+        @customer_name = customer_name.to_s.strip.presence
+        @customer_contact = customer_contact.to_s.strip.presence
+        @channel = channel.to_s.presence || "storefront"
+        @metadata = metadata.to_h.deep_stringify_keys
+        @pix_provider = pix_provider
+      end
+
+      def call
+        return failure("tenant is required") if @tenant.nil?
+
+        result = nil
+        write_transaction do
+          result = create_order
+        end
+        result
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
+        Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: e.message)
+      end
+
+      private
+
+      def create_order
+        reservation, variant = resolve_reservation_and_variant
+        return failure(reservation) if reservation.is_a?(String)
+
+        @branch ||= variant.branch
+        customer_name = @customer_name || @conversation&.display_name
+        customer_contact = @customer_contact || @conversation&.external_user_id || customer_name
+        return failure("customer name and contact are required") if customer_name.blank? || customer_contact.blank?
+
+        quantity = reservation ? reservation.quantity : @quantity
+        return failure("quantity must be greater than zero") if quantity <= 0
+
+        if reservation.nil?
+          reservation_result = create_reservation(variant, customer_contact, quantity)
+          return failure(reservation_result.error) unless reservation_result.success
+
+          reservation = reservation_result.reservation
+        end
+
+        unit_price = variant.price_cents.to_i
+        total_cents = unit_price * quantity
+        order = build_order(reservation, customer_name, customer_contact, total_cents)
+        order.save!
+
+        OrderItem.create!(
+          tenant: @tenant, branch: variant.branch, order: order, product_variant: variant,
+          sku_snapshot: variant.sku, title_snapshot: variant.product.name, quantity: quantity,
+          unit_price_cents: unit_price, total_price_cents: total_cents
+        )
+
+        convert_reservation(reservation, order)
+        payment_result = create_pix_payment(order)
+        return failure(payment_result) if payment_result.is_a?(String)
+
+        order.update!(metadata: order.metadata.merge("pix_payment_id" => payment_result.id))
+        record_created_event(order, payment_result)
+        Result.new(success: true, order: order, pix_payment: payment_result, reservation: reservation, error: nil)
+      end
+
+      def resolve_reservation_and_variant
+        if @reservation
+          reservation = StockReservation.lock.find_by(id: @reservation.id)
+          return [ "stock reservation not found", nil ] if reservation.nil?
+          return [ "stock reservation is not active", nil ] unless reservation.active?
+          return [ "stock reservation expired", nil ] if reservation.expires_at <= Time.current
+
+          variant = reservation.product_variant
+          if @product_variant && @product_variant.id != variant.id
+            return [ "product variant does not match reservation", nil ]
+          end
+
+          [ reservation, variant ]
+        else
+          return [ "product variant is required", nil ] if @product_variant.nil?
+
+          variant = ProductVariant.lock.find_by(id: @product_variant.id)
+          return [ "product variant not found", nil ] if variant.nil? || variant.tenant_id != @tenant.id
+
+          [ nil, variant ]
+        end
+      end
+
+      def create_reservation(variant, customer_contact, quantity)
+        CommandBus.dispatch(
+          Inventory::Commands::CreateReservation,
+          product_variant: variant,
+          tenant: @tenant,
+          branch: @branch,
+          conversation: @conversation,
+          external_customer_ref: customer_contact,
+          quantity: quantity,
+          metadata: @metadata
+        )
+      end
+
+      def build_order(reservation, customer_name, customer_contact, total_cents)
+        Order.new(
+          tenant: @tenant,
+          branch: @branch,
+          conversation: @conversation,
+          stock_reservation: reservation,
+          code: "ORD-#{SecureRandom.hex(4).upcase}",
+          customer_name: customer_name,
+          customer_contact: customer_contact,
+          channel: @channel,
+          status: "pending_payment",
+          subtotal_cents: total_cents,
+          total_cents: total_cents,
+          metadata: @metadata
+        )
+      end
+
+      def convert_reservation(reservation, order)
+        return unless reservation
+
+        reservation.update!(
+          status: "converted",
+          metadata: reservation.metadata.merge("order_id" => order.id)
+        )
+      end
+
+      def create_pix_payment(order)
+        provider = Payments::PixProvider.for(tenant: @tenant, branch: @branch, provider: @pix_provider)
+        expires_at = order.stock_reservation&.expires_at
+        result = provider.create_payment(order: order, expires_at: expires_at)
+        return result.error.presence || "pix provider failed" unless result.success
+
+        payment = PixPayment.create!(
+          tenant: @tenant,
+          branch: @branch,
+          order: order,
+          provider: result.provider,
+          external_reference: result.external_reference,
+          txid: result.txid,
+          qr_code_payload: result.qr_code_payload,
+          status: "pending",
+          amount_cents: order.total_cents,
+          expires_at: result.expires_at,
+          raw_payload: result.raw_payload
+        )
+        payment
+      rescue Payments::PixProvider::Error => e
+        e.message
+      end
+
+      def failure(message)
+        Result.new(success: false, order: nil, pix_payment: nil, reservation: @reservation, error: message)
+      end
+
+      def record_created_event(order, payment)
+        CommandBus.dispatch(
+          RecordDomainEvent,
+          event_type: OmniModa::KafkaTopics::ORDER_CREATED_EVENT,
+          aggregate_type: "Order",
+          aggregate_id: order.id,
+          payload: {
+            order_id: order.id,
+            branch_id: order.branch_id,
+            conversation_id: order.conversation_id,
+            stock_reservation_id: order.stock_reservation_id,
+            code: order.code,
+            channel: order.channel,
+            status: order.status,
+            customer_name: order.customer_name,
+            subtotal_cents: order.subtotal_cents,
+            total_cents: order.total_cents,
+            pix_payment_id: payment.id,
+            external_reference: payment.external_reference
+          }.compact,
+          branch_id: order.branch_id
+        )
+      end
+    end
+  end
+end

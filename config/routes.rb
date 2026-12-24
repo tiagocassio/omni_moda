@@ -11,6 +11,14 @@ Rails.application.routes.draw do
   get "dashboard", to: "dashboard#show", as: :dashboard
 
   namespace :admin do
+    resources :reservations, only: %i[index]
+    resources :orders, only: %i[index show] do
+      member do
+        patch :confirm_payment
+        patch :cancel
+      end
+    end
+
     resources :products do
       resources :variants, only: [] do
         member do
@@ -37,6 +45,8 @@ Rails.application.routes.draw do
   end
 
   namespace :webhooks do
+    post "payments/pix/:store_slug", to: "payments/pix#create", as: :pix_payment
+
     get "instagram", to: "instagram#verify"
     post "instagram", to: "instagram#create"
 
@@ -49,6 +59,10 @@ Rails.application.routes.draw do
 
   # Public link-in-bio storefront, accessible on the root domain.
   get "s/:store_slug", to: "storefronts#show", as: :storefront
+  post "s/:store_slug/reservations", to: "storefronts#reserve", as: :storefront_reservations
+  post "s/:store_slug/reserve", to: "storefronts#reserve", as: :storefront_reserve
+  post "s/:store_slug/checkout", to: "storefronts#checkout", as: :storefront_checkout
+  get "s/:store_slug/orders/:code", to: "storefronts#order", as: :storefront_order
 
   root "home#show"
 end

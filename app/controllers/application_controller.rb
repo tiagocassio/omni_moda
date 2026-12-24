@@ -15,6 +15,7 @@ class ApplicationController < ActionController::Base
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+  rescue_from ActionDispatch::Http::Parameters::ParseError, with: :render_bad_request
 
   helper_method :current_user, :current_tenant, :current_membership, :current_branch
 
@@ -98,6 +99,10 @@ class ApplicationController < ActionController::Base
 
   def render_not_found
     render "errors/not_found", status: :not_found
+  end
+
+  def render_bad_request
+    head :bad_request
   end
 
   def user_not_authorized

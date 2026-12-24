@@ -15,6 +15,11 @@ development:
     queue: default
     schedule: every minute
 
+  expire_reservations:
+    class: Inventory::ExpireReservationsJob
+    queue: default
+    schedule: every minute
+
 production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
@@ -22,5 +27,10 @@ production:
 
   publish_outbox_messages:
     class: PublishOutboxMessagesJob
+    queue: default
+    schedule: every minute
+
+  expire_reservations:
+    class: Inventory::ExpireReservationsJob
     queue: default
     schedule: every minute
