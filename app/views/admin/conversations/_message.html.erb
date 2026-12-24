@@ -20,8 +20,16 @@
   </div>
 <% else %>
   <div id="message_<%= message.id %>" class="chat chat-end">
-    <div class="chat-header text-xs opacity-60">
+    <div class="chat-header flex flex-wrap items-center gap-1 text-xs opacity-60">
       <%= t("admin.conversations.messages.team") %>
+      <% if message.ai_authored? %>
+        <%= render Ui::BadgeComponent.new(
+              text: t("admin.conversations.badges.ai_authored"),
+              variant: :secondary,
+              style: :soft,
+              size: :xs
+            ) %>
+      <% end %>
       <time class="ml-1 text-xs opacity-60" datetime="<%= message.created_at.iso8601 %>">
         <%= l(message.created_at, format: :short) %>
       </time>

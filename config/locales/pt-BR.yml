@@ -57,6 +57,7 @@ pt-BR:
       inventory: "Estoque das variações."
       social_posts: "Publicações no Instagram."
       conversations: "Conversas com clientes."
+      agent_runs: "Execuções do agente de IA."
       orders: "Pedidos e reservas."
       branches: "Filiais da loja."
       memberships: "Membros e papéis da loja."
@@ -76,6 +77,7 @@ pt-BR:
     products: "Catálogo"
     social_posts: "Publicações"
     conversations: "Conversas"
+    agent_runs: "Agente IA"
     logout: "Sair"
     signed_in_as: "Conectado como %{email}"
 
@@ -117,6 +119,22 @@ pt-BR:
         agent: "Agente de IA consultando catálogo e estoque em tempo real"
         payments: "Reservas com prazo e pagamento Pix"
         try_on: "Provador virtual com IA"
+
+  ai:
+    sender_name: "Assistente OmniModa"
+    handoff:
+      default_reason: "Cliente precisa de atendimento humano."
+    responses:
+      greeting: "Olá! Como posso ajudar você hoje?"
+      fallback: "Posso ajudar com produtos, preços, estoque e links da loja."
+      product_found: "%{product} (SKU %{sku}) custa %{price} e tem %{stock} unidade(s) disponível(is). Loja: %{storefront}"
+      product_unavailable: "%{product} (SKU %{sku}) custa %{price}, mas está esgotado no momento. Loja: %{storefront}"
+      product_not_found: "Não encontrei o produto com SKU %{sku}."
+      catalog_empty: "Não encontrei produtos para \"%{query}\"."
+      stock_empty: "Não encontrei saldo em estoque para este produto."
+      stock_summary: "Produto %{product}: SKU %{sku}, tamanho %{size}, cor %{color}, %{stock} unidade(s) disponível(is), preço %{price}."
+      links: "%{product}: vitrine %{storefront}, WhatsApp %{whatsapp}, Instagram Direct %{instagram}."
+      handoff: "Vou chamar um atendente humano para continuar o atendimento."
 
   errors:
     not_found:
@@ -232,6 +250,12 @@ pt-BR:
         sku: "SKU %{sku}"
         ig_media_id: "Instagram %{id}"
         unread: "%{count} nova(s)"
+        ai_authored: "Gerado por IA"
+        ai_enabled: "IA ativa"
+        ai_disabled: "IA desativada"
+      actions:
+        handoff: "Atender manualmente"
+        resume: "Retomar atendimento automático"
       messages:
         customer: "Cliente"
         team: "Equipe"
@@ -247,6 +271,68 @@ pt-BR:
         submit: "Enviar resposta"
       flash:
         replied: "Resposta enviada."
+        handoff_updated: "Status de atendimento atualizado."
+        handoff_reason: "Atendimento alternado manualmente no painel."
+    agent_runs:
+      statuses:
+        queued: "Na fila"
+        running: "Em execução"
+        completed: "Concluída"
+        handoff: "Atendimento humano"
+        failed: "Falhou"
+      tool_statuses:
+        ok: "OK"
+        error: "Erro"
+      index:
+        title: "Execuções do agente de IA"
+        subtitle: "Auditoria das respostas automáticas: status, latência, tokens e ferramentas consultadas."
+        search_label: "Buscar"
+        search_placeholder: "Cliente, contato, resposta ou erro"
+        status_label: "Status"
+        all_statuses: "Todos os status"
+        filter: "Filtrar"
+        clear: "Limpar"
+        results_count: "%{count} execução(ões)"
+        empty_title: "Nenhuma execução encontrada"
+        empty: "As execuções aparecerão aqui depois que uma mensagem recebida for processada pelo agente."
+        empty_filtered: "Nenhuma execução atende aos filtros selecionados. Ajuste a busca ou limpe os filtros."
+        latency_ms: "%{ms} ms"
+        tokens: "%{prompt} + %{completion}"
+        tool_calls_count: "%{count}"
+        tool_calls_summary: "%{count} ferramenta(s) consultada(s)"
+        columns:
+          status: "Status"
+          customer: "Conversa"
+          branch: "Filial"
+          model: "Modelo"
+          latency: "Latência"
+          tokens: "Tokens (entrada + saída)"
+          tools: "Ferramentas"
+          created_at: "Quando"
+          actions: "Ações"
+      show:
+        title: "Execução do agente"
+        subtitle: "Execução %{id}"
+        back: "Voltar para execuções"
+        open_conversation: "Abrir conversa"
+        no_conversation: "Conversa removida"
+        details_title: "Detalhes da execução"
+        latency: "Latência"
+        total_tokens: "Tokens totais"
+        token_breakdown: "Entrada %{prompt} + saída %{completion}"
+        tool_calls: "Chamadas de ferramenta"
+        model: "Modelo"
+        branch: "Filial"
+        conversation: "Conversa"
+        created_at: "Criada em"
+        error_label: "Erro"
+        response_label: "Resposta enviada"
+        no_response: "Nenhuma resposta registrada."
+        tool_calls_title: "Ferramentas consultadas"
+        no_tool_calls: "Nenhuma ferramenta foi chamada."
+        arguments: "Argumentos"
+        result: "Resultado"
+        sku: "SKU %{sku}"
     products:
       index:
         title: "Catálogo"

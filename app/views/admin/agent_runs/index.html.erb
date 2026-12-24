@@ -1,0 +1,153 @@
+<% content_for :title, "#{t("admin.agent_runs.index.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("admin.agent_runs.index.title"),
+        subtitle: t("admin.agent_runs.index.subtitle")
+      ) do %>
+    <%= render Ui::LinkButtonComponent.new(
+          label: t("navigation.conversations"),
+          href: admin_conversations_path,
+          variant: :ghost
+        ) %>
+  <% end %>
+
+  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.statuses.completed") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("completed", 0) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.statuses.handoff") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("handoff", 0) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.statuses.failed") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("failed", 0) %></div>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <%= form_with url: admin_agent_runs_path, method: :get do |form| %>
+      <div class="card-body gap-3 p-4">
+      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)]">
+        <%= render Ui::TextFieldComponent.new(
+              form: form,
+              attribute: :q,
+              label: t("admin.agent_runs.index.search_label"),
+              input_type: :search_field,
+              input_html: {
+                value: params[:q],
+                placeholder: t("admin.agent_runs.index.search_placeholder"),
+                id: "q"
+              }
+            ) %>
+
+        <%= render Ui::SelectFieldComponent.new(
+              form: form,
+              attribute: :status,
+              label: t("admin.agent_runs.index.status_label"),
+              choices: [
+                [ t("admin.agent_runs.index.all_statuses"), "" ],
+                [ t("admin.agent_runs.statuses.queued"), "queued" ],
+                [ t("admin.agent_runs.statuses.running"), "running" ],
+                [ t("admin.agent_runs.statuses.completed"), "completed" ],
+                [ t("admin.agent_runs.statuses.handoff"), "handoff" ],
+                [ t("admin.agent_runs.statuses.failed"), "failed" ]
+              ],
+              input_html: { selected: params[:status], id: "status" }
+            ) %>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <%= form.button type: :submit, name: nil, class: "btn btn-primary btn-sm" do %>
+          <i data-lucide="filter" aria-hidden="true" class="size-4"></i>
+          <%= t("admin.agent_runs.index.filter") %>
+        <% end %>
+        <% if params[:q].present? || params[:status].present? %>
+          <%= render Ui::LinkButtonComponent.new(
+                label: t("admin.agent_runs.index.clear"),
+                href: admin_agent_runs_path,
+                variant: :ghost
+              ) %>
+        <% end %>
+        <span class="ml-auto text-xs opacity-60"><%= t("admin.agent_runs.index.results_count", count: @agent_runs.size) %></span>
+      </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @agent_runs.empty? %>
+    <%= render Ui::EmptyStateComponent.new(
+          title: t("admin.agent_runs.index.empty_title"),
+          description: params[:q].present? || params[:status].present? ? t("admin.agent_runs.index.empty_filtered") : t("admin.agent_runs.index.empty"),
+          icon: "inbox"
+        ) %>
+  <% else %>
+    <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+      <table class="table table-sm table-zebra">
+        <thead>
+          <tr>
+            <th><%= t("admin.agent_runs.index.columns.status") %></th>
+            <th><%= t("admin.agent_runs.index.columns.customer") %></th>
+            <th class="max-md:hidden"><%= t("admin.agent_runs.index.columns.branch") %></th>
+            <th class="max-lg:hidden"><%= t("admin.agent_runs.index.columns.model") %></th>
+            <th class="text-right"><%= t("admin.agent_runs.index.columns.latency") %></th>
+            <th class="max-sm:hidden text-right"><%= t("admin.agent_runs.index.columns.tokens") %></th>
+            <th class="text-right"><%= t("admin.agent_runs.index.columns.tools") %></th>
+            <th class="max-md:hidden"><%= t("admin.agent_runs.index.columns.created_at") %></th>
+            <th><span class="sr-only"><%= t("admin.agent_runs.index.columns.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @agent_runs.each do |run| %>
+            <tr>
+              <td>
+                <%= render Ui::BadgeComponent.new(
+                      text: t("admin.agent_runs.statuses.#{run.status}"),
+                      variant: agent_run_status_variant(run.status),
+                      style: :soft
+                    ) %>
+              </td>
+              <td class="max-w-52">
+                <p class="truncate font-medium"><%= run.conversation&.display_name || t("admin.agent_runs.show.no_conversation") %></p>
+                <p class="truncate text-xs opacity-60"><%= run.conversation&.external_user_id %></p>
+              </td>
+              <td class="max-md:hidden whitespace-nowrap text-xs"><%= run.branch&.name %></td>
+              <td class="max-lg:hidden whitespace-nowrap font-mono text-xs"><%= run.model_name %></td>
+              <td class="whitespace-nowrap text-right tabular-nums"><%= t("admin.agent_runs.index.latency_ms", ms: run.latency_ms) %></td>
+              <td class="max-sm:hidden whitespace-nowrap text-right tabular-nums">
+                <%= t("admin.agent_runs.index.tokens", prompt: run.prompt_tokens, completion: run.completion_tokens) %>
+              </td>
+              <td class="whitespace-nowrap text-right tabular-nums"><%= t("admin.agent_runs.index.tool_calls_count", count: run.tool_calls_count) %></td>
+              <td class="max-md:hidden whitespace-nowrap text-xs"><%= l(run.created_at, format: :short) %></td>
+              <td class="text-right">
+                <%= render Ui::LinkButtonComponent.new(
+                      label: t("admin.shared.view"),
+                      href: admin_agent_run_path(run),
+                      variant: :ghost
+                    ) %>
+              </td>
+            </tr>
+            <% if run.tool_calls.any? %>
+              <tr>
+                <td colspan="9" class="bg-base-200/40">
+                  <details class="collapse collapse-arrow border border-base-300 bg-base-100">
+                    <summary class="collapse-title py-2 text-xs font-medium">
+                      <%= t("admin.agent_runs.index.tool_calls_summary", count: run.tool_calls.size) %>
+                    </summary>
+                    <div class="collapse-content space-y-2 px-4 pb-3">
+                      <% run.tool_calls.each do |tool_call| %>
+                        <%= render "admin/agent_runs/tool_call", tool_call: tool_call %>
+                      <% end %>
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

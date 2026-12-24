@@ -1,0 +1,33 @@
+<% arguments = tool_call.arguments_json.presence || {} %>
+<% result = tool_call.result_json.presence || {} %>
+<% sku = arguments["sku"].presence || result["sku"].presence %>
+<details class="collapse collapse-arrow border border-base-300 bg-base-100" data-tool-status="<%= tool_call.status %>">
+  <summary class="collapse-title flex min-w-0 flex-wrap items-center gap-2 py-2 text-sm font-medium">
+    <i data-lucide="package-open" aria-hidden="true" class="size-4 shrink-0 opacity-70"></i>
+    <span class="font-mono text-xs"><%= tool_call.tool_name %></span>
+    <%= render Ui::BadgeComponent.new(
+          text: t("admin.agent_runs.tool_statuses.#{tool_call.status}", default: tool_call.status),
+          variant: tool_call.status == "ok" ? :success : :error,
+          style: :soft,
+          size: :xs
+        ) %>
+    <span class="text-xs tabular-nums opacity-70"><%= t("admin.agent_runs.index.latency_ms", ms: tool_call.duration_ms) %></span>
+    <% if sku.present? %>
+      <%= render Ui::BadgeComponent.new(
+            text: t("admin.agent_runs.show.sku", sku: sku),
+            variant: :ghost,
+            size: :xs
+          ) %>
+    <% end %>
+  </summary>
+  <div class="collapse-content space-y-3 px-4 pb-4 text-xs">
+    <div>
+      <p class="mb-1 font-semibold"><%= t("admin.agent_runs.show.arguments") %></p>
+      <pre class="max-w-full overflow-x-auto rounded-box bg-base-200 p-2 font-mono text-xs"><%= JSON.pretty_generate(arguments) %></pre>
+    </div>
+    <div>
+      <p class="mb-1 font-semibold"><%= t("admin.agent_runs.show.result") %></p>
+      <pre class="max-w-full overflow-x-auto rounded-box bg-base-200 p-2 font-mono text-xs"><%= JSON.pretty_generate(result) %></pre>
+    </div>
+  </div>
+</details>

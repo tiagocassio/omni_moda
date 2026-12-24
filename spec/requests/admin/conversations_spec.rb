@@ -43,6 +43,22 @@ RSpec.describe "Admin conversations", type: :request do
       expect(response.body).to include('name="status"')
       expect(response.body).to include("btn-sm")
       expect(response.body).to include('data-lucide="camera"')
+      expect(response.body).to include(toggle_handoff_admin_conversation_path(conversation))
+      expect(response.body).to include("IA ativa")
+    end
+
+    it "shows the AI-authored badge on outbound messages created by the agent" do
+      conversation = create(:conversation, tenant: tenant, branch: hq, customer_name: "Ana IA",
+                            external_user_id: "ig-ai-badge")
+      create(:message, :outbound, tenant: tenant, conversation: conversation, branch: hq,
+             content: "Resposta gerada", metadata: { "authored_by" => "ai" })
+      sign_in(owner)
+
+      get admin_conversation_path(conversation)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Gerado por IA")
+      expect(response.body).to include("Resposta gerada")
     end
 
     it "filters conversations by channel, status and search term" do
@@ -142,6 +158,27 @@ RSpec.describe "Admin conversations", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("não pode ficar em branco")
+    end
+  end
+
+  describe "PATCH /admin/conversations/:id/toggle_handoff" do
+    it "toggles between human handoff and open through the command bus" do
+      conversation = create(:conversation, tenant: tenant, branch: hq, status: "open",
+                            customer_name: "Ana Toggle", external_user_id: "user-toggle")
+      sign_in(owner)
+
+      patch toggle_handoff_admin_conversation_path(conversation)
+
+      expect(response).to redirect_to(admin_conversation_path(conversation))
+      within_tenant(tenant, branch: hq) do
+        expect(conversation.reload.status).to eq("handoff")
+        expect(DomainEvent.where(event_type: "conversation.handoff_requested").count).to eq(1)
+      end
+
+      patch toggle_handoff_admin_conversation_path(conversation)
+
+      expect(response).to redirect_to(admin_conversation_path(conversation))
+      within_tenant(tenant, branch: hq) { expect(conversation.reload.status).to eq("open") }
     end
   end
 end

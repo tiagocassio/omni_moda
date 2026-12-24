@@ -29,8 +29,11 @@ Rails.application.routes.draw do
     resources :conversations, only: %i[index show] do
       member do
         post :reply
+        patch :toggle_handoff
       end
     end
+
+    resources :agent_runs, only: %i[index show]
   end
 
   namespace :webhooks do

@@ -102,7 +102,7 @@
                 </div>
               </div>
 
-              <div class="flex flex-wrap justify-end gap-1">
+              <div class="flex flex-wrap items-center justify-end gap-1">
                 <%= render Ui::BadgeComponent.new(
                       text: t("admin.conversations.channels.#{@selected_conversation.channel}"),
                       variant: @selected_conversation.instagram? ? :secondary : :success,
@@ -111,6 +111,11 @@
                 <%= render Ui::BadgeComponent.new(
                       text: t("admin.conversations.statuses.#{@selected_conversation.status}"),
                       variant: conversation_status_variant(@selected_conversation.status),
+                      style: :soft
+                    ) %>
+                <%= render Ui::BadgeComponent.new(
+                      text: current_tenant.ai_agent_enabled? ? t("admin.conversations.badges.ai_enabled") : t("admin.conversations.badges.ai_disabled"),
+                      variant: current_tenant.ai_agent_enabled? ? :success : :ghost,
                       style: :soft
                     ) %>
                 <% if @selected_conversation.sku.present? %>
@@ -123,6 +128,12 @@
                   <%= render Ui::BadgeComponent.new(
                         text: t("admin.conversations.badges.ig_media_id", id: @selected_conversation.ig_media_id),
                         variant: :ghost
+                      ) %>
+                <% end %>
+                <%= form_with url: toggle_handoff_admin_conversation_path(@selected_conversation), method: :patch, class: "inline" do |form| %>
+                  <%= form.submit(
+                        @selected_conversation.handoff? ? t("admin.conversations.actions.resume") : t("admin.conversations.actions.handoff"),
+                        class: "btn btn-outline btn-sm"
                       ) %>
                 <% end %>
               </div>

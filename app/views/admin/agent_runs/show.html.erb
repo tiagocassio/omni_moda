@@ -1,0 +1,108 @@
+<% content_for :title, "#{t("admin.agent_runs.show.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to "← #{t("admin.agent_runs.show.back")}", admin_agent_runs_path, class: "btn btn-ghost btn-sm px-2" %>
+    <% if @agent_run.conversation.present? %>
+      <%= render Ui::LinkButtonComponent.new(
+            label: t("admin.agent_runs.show.open_conversation"),
+            href: admin_conversation_path(@agent_run.conversation),
+            variant: :ghost
+          ) %>
+    <% end %>
+  </div>
+
+  <%= render Ui::PageHeaderComponent.new(
+        title: @agent_run.conversation&.display_name || t("admin.agent_runs.show.no_conversation"),
+        subtitle: t("admin.agent_runs.show.subtitle", id: @agent_run.id)
+      ) do %>
+    <%= render Ui::BadgeComponent.new(
+          text: t("admin.agent_runs.statuses.#{@agent_run.status}"),
+          variant: agent_run_status_variant(@agent_run.status),
+          style: :soft
+        ) %>
+  <% end %>
+
+  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.show.latency") %></div>
+      <div class="stat-value text-2xl tabular-nums"><%= t("admin.agent_runs.index.latency_ms", ms: @agent_run.latency_ms) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.show.total_tokens") %></div>
+      <div class="stat-value text-2xl tabular-nums"><%= @agent_run.total_tokens %></div>
+      <div class="stat-desc tabular-nums">
+        <%= t("admin.agent_runs.show.token_breakdown", prompt: @agent_run.prompt_tokens, completion: @agent_run.completion_tokens) %>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.agent_runs.show.tool_calls") %></div>
+      <div class="stat-value text-2xl tabular-nums"><%= @agent_run.tool_calls_count %></div>
+    </div>
+  </div>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4">
+      <h2 class="card-title text-base"><%= t("admin.agent_runs.show.details_title") %></h2>
+      <dl class="grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-xs font-semibold opacity-60"><%= t("admin.agent_runs.show.model") %></dt>
+          <dd class="mt-1 font-mono text-xs"><%= @agent_run.model_name.presence || "—" %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold opacity-60"><%= t("admin.agent_runs.show.branch") %></dt>
+          <dd class="mt-1"><%= @agent_run.branch&.name.presence || "—" %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold opacity-60"><%= t("admin.agent_runs.show.conversation") %></dt>
+          <dd class="mt-1">
+            <% if @agent_run.conversation.present? %>
+              <%= link_to @agent_run.conversation.display_name, admin_conversation_path(@agent_run.conversation), class: "link link-primary" %>
+              <span class="opacity-60">· <%= @agent_run.conversation.external_user_id %></span>
+            <% else %>
+              <%= t("admin.agent_runs.show.no_conversation") %>
+            <% end %>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold opacity-60"><%= t("admin.agent_runs.show.created_at") %></dt>
+          <dd class="mt-1"><%= l(@agent_run.created_at, format: :short) %></dd>
+        </div>
+      </dl>
+
+      <% if @agent_run.error_message.present? %>
+        <div role="alert" class="alert alert-error alert-soft">
+          <i data-lucide="triangle-alert" aria-hidden="true" class="size-5 shrink-0"></i>
+          <div>
+            <h3 class="font-semibold"><%= t("admin.agent_runs.show.error_label") %></h3>
+            <p class="text-sm break-words"><%= @agent_run.error_message %></p>
+          </div>
+        </div>
+      <% end %>
+
+      <div>
+        <h2 class="text-sm font-semibold"><%= t("admin.agent_runs.show.response_label") %></h2>
+        <% if @agent_run.response_text.present? %>
+          <p class="mt-1 whitespace-pre-line rounded-box bg-base-200 p-3 text-sm"><%= @agent_run.response_text %></p>
+        <% else %>
+          <p class="mt-1 text-sm opacity-70"><%= t("admin.agent_runs.show.no_response") %></p>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-3">
+      <h2 class="card-title text-base"><%= t("admin.agent_runs.show.tool_calls_title") %></h2>
+      <% if @agent_run.tool_calls.empty? %>
+        <p class="text-sm opacity-70"><%= t("admin.agent_runs.show.no_tool_calls") %></p>
+      <% else %>
+        <div class="space-y-2">
+          <% @agent_run.tool_calls.each do |tool_call| %>
+            <%= render "admin/agent_runs/tool_call", tool_call: tool_call %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

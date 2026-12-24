@@ -2,7 +2,7 @@
 
 module Admin
   class ConversationsController < BaseController
-    before_action :set_conversation, only: %i[show reply]
+    before_action :set_conversation, only: %i[show reply toggle_handoff]
 
     def index
       authorize Conversation
@@ -49,6 +49,18 @@ module Admin
           end
         end
       end
+    end
+
+    def toggle_handoff
+      authorize @conversation, :manage?
+
+      CommandBus.dispatch(
+        Messaging::Commands::UpdateHandoff,
+        conversation: @conversation,
+        handoff: !@conversation.handoff?,
+        reason: t("admin.conversations.flash.handoff_reason")
+      )
+      redirect_to admin_conversation_path(@conversation), notice: t("admin.conversations.flash.handoff_updated")
     end
 
     private
