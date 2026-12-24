@@ -3,6 +3,9 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
+  step "Assets: JavaScript build", "npm run build"
+  step "Assets: CSS build", "npm run build:css"
+
   step "Architecture: Controller writes", "bin/ci_controller_writes"
   step "Architecture: Audit", "bin/ci_architecture_audit"
 

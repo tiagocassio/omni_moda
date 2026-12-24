@@ -129,6 +129,9 @@ jobs:
       - name: Prepare test database
         run: bin/rails db:test:prepare
 
+      - name: Verify database role, forced RLS and pg_dump compatibility
+        run: bin/rails ops:verify_database
+
       - name: Run RSpec
         run: bundle exec rspec
 
