@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // selected variant and updates the WhatsApp/Instagram CTAs with the SKU.
 export default class extends Controller {
   static targets = [
-    "dialog", "price", "stock", "sku", "whatsapp", "instagram", "copyPrefix"
+    "dialog", "price", "stock", "sku", "whatsapp", "instagram", "copyPrefix", "checkoutVariant"
   ]
 
   connect() {
@@ -60,6 +60,7 @@ export default class extends Controller {
 
     if (this.hasPriceTarget) this.priceTarget.textContent = option.dataset.price
     if (this.hasSkuTarget) this.skuTarget.textContent = option.dataset.sku
+    if (this.hasCheckoutVariantTarget) this.checkoutVariantTarget.value = option.value
 
     if (this.hasStockTarget) {
       this.stockTarget.textContent = inStock ? option.dataset.stockAvailableLabel : option.dataset.stockSoldOutLabel

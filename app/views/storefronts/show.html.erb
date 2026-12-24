@@ -262,6 +262,58 @@
                     <span class="font-mono" data-product-drawer-target="sku"><%= selected_variant&.sku %></span>
                   </button>
                 </div>
+
+                <section class="card bg-base-200">
+                  <div class="card-body gap-3 p-4">
+                    <div>
+                      <h3 class="text-sm font-semibold"><%= t("storefront.checkout.checkout_title") %></h3>
+                      <p class="text-xs opacity-70"><%= t("storefront.checkout.checkout_subtitle") %></p>
+                    </div>
+
+                    <%= form_with url: storefront_checkout_path(@tenant.slug), method: :post, local: true, class: "space-y-3" do |checkout_form| %>
+                      <%= checkout_form.hidden_field :product_variant_id,
+                            value: selected_variant&.id,
+                            data: { product_drawer_target: "checkoutVariant" } %>
+                      <%= checkout_form.hidden_field :quantity, value: 1 %>
+
+                      <div class="grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <%= checkout_form.label :customer_name, t("storefront.checkout.customer_name"),
+                                class: "label", for: "checkout_customer_name_#{product.id}" %>
+                          <%= checkout_form.text_field :customer_name,
+                                id: "checkout_customer_name_#{product.id}",
+                                class: "input input-sm w-full",
+                                placeholder: t("storefront.checkout.customer_name_placeholder"),
+                                autocomplete: "name" %>
+                        </div>
+                        <div>
+                          <%= checkout_form.label :customer_contact, t("storefront.checkout.customer_contact"),
+                                class: "label", for: "checkout_customer_contact_#{product.id}" %>
+                          <%= checkout_form.text_field :customer_contact,
+                                id: "checkout_customer_contact_#{product.id}",
+                                class: "input input-sm w-full",
+                                placeholder: t("storefront.checkout.customer_contact_placeholder"),
+                                autocomplete: "tel" %>
+                        </div>
+                      </div>
+
+                      <div class="grid gap-2 sm:grid-cols-2">
+                        <%= checkout_form.button type: :submit, name: nil, class: "btn btn-primary btn-sm w-full" do %>
+                          <i data-lucide="qr-code" aria-hidden="true" class="size-4"></i>
+                          <%= t("storefront.checkout.pix_cta") %>
+                        <% end %>
+                        <%= checkout_form.button type: :submit,
+                              name: nil,
+                              class: "btn btn-outline btn-sm w-full",
+                              formaction: storefront_reservations_path(@tenant.slug),
+                              formmethod: :post do %>
+                          <i data-lucide="clock" aria-hidden="true" class="size-4"></i>
+                          <%= t("storefront.checkout.reserve_cta") %>
+                        <% end %>
+                      </div>
+                    <% end %>
+                  </div>
+                </section>
               </div>
             </div>
           </dialog>

@@ -7,6 +7,9 @@ import { application } from "./application"
 import CategoryFilterController from "./category_filter_controller"
 application.register("category-filter", CategoryFilterController)
 
+import CountdownController from "./countdown_controller"
+application.register("countdown", CountdownController)
+
 import ModalController from "./modal_controller"
 application.register("modal", ModalController)
 

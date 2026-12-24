@@ -1,0 +1,220 @@
+<% content_for :title, "#{t("admin.orders.index.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("admin.orders.index.title"),
+        subtitle: t("admin.orders.index.subtitle")
+      ) do %>
+    <%= render Ui::LinkButtonComponent.new(
+          label: t("admin.orders.index.reservations_title"),
+          href: admin_reservations_path,
+          variant: :ghost
+        ) %>
+  <% end %>
+
+  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.orders.index.total_orders") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.values.sum %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.orders.index.total_pending") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("pending_payment", 0) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.orders.index.total_paid") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("paid", 0) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-title"><%= t("admin.orders.index.revenue") %></div>
+      <div class="stat-value text-2xl tabular-nums"><%= order_cents_brl(@total_cents) %></div>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <%= form_with url: admin_orders_path, method: :get do |form| %>
+      <div class="card-body gap-4 p-4">
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :q,
+                label: t("admin.orders.index.filter"),
+                input_type: :search_field,
+                input_html: {
+                  value: params[:q],
+                  placeholder: t("admin.orders.index.search_placeholder"),
+                  id: "orders_q"
+                }
+              ) %>
+
+          <%= render Ui::SelectFieldComponent.new(
+                form: form,
+                attribute: :status,
+                label: t("admin.orders.index.columns.status"),
+                choices: [
+                  [ t("admin.orders.index.all_statuses"), "" ],
+                  *Order::STATUSES.map { |status| [ t("admin.orders.index.statuses.#{status}"), status ] }
+                ],
+                input_html: { selected: params[:status], id: "orders_status" }
+              ) %>
+
+          <%= render Ui::SelectFieldComponent.new(
+                form: form,
+                attribute: :reservation_status,
+                label: t("admin.orders.index.reservation_status_label"),
+                choices: [
+                  [ t("admin.orders.index.all_reservations"), "" ],
+                  *StockReservation::STATUSES.map { |status| [ t("admin.orders.index.reservation_statuses.#{status}"), status ] }
+                ],
+                input_html: { selected: params[:reservation_status], id: "orders_reservation_status" }
+              ) %>
+
+          <%= render Ui::SelectFieldComponent.new(
+                form: form,
+                attribute: :branch_id,
+                label: t("admin.orders.index.columns.branch"),
+                choices: [
+                  [ t("admin.orders.index.all_branches"), "" ],
+                  *@branches.map { |branch| [ branch.name, branch.id ] }
+                ],
+                input_html: { selected: params[:branch_id], id: "orders_branch_id" }
+              ) %>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <%= form.button type: :submit, name: nil, class: "btn btn-primary btn-sm" do %>
+            <i data-lucide="filter" aria-hidden="true" class="size-4"></i>
+            <%= t("admin.orders.index.filter") %>
+          <% end %>
+          <% if params[:q].present? || params[:status].present? || params[:reservation_status].present? || params[:branch_id].present? %>
+            <%= render Ui::LinkButtonComponent.new(
+                  label: t("admin.orders.index.clear_filters"),
+                  href: admin_orders_path,
+                  variant: :ghost
+                ) %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <section class="card min-w-0 bg-base-100 shadow-sm">
+    <div class="card-body gap-3 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-lg"><%= t("admin.orders.index.orders_title") %></h2>
+        <span class="text-xs tabular-nums opacity-60"><%= @orders.size %></span>
+      </div>
+
+      <% if @orders.empty? %>
+        <%= render Ui::EmptyStateComponent.new(
+              title: t("admin.orders.index.empty"),
+              description: t("admin.orders.index.subtitle"),
+              icon: "inbox"
+            ) %>
+      <% else %>
+        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+          <table class="table table-sm table-zebra">
+            <thead>
+              <tr>
+                <th><%= t("admin.orders.index.columns.code") %></th>
+                <th><%= t("admin.orders.index.columns.customer") %></th>
+                <th class="max-lg:hidden"><%= t("admin.orders.index.columns.channel") %></th>
+                <th><%= t("admin.orders.index.columns.status") %></th>
+                <th class="text-right"><%= t("admin.orders.index.columns.total") %></th>
+                <th class="max-md:hidden"><%= t("admin.orders.index.columns.branch") %></th>
+                <th class="max-lg:hidden"><%= t("admin.orders.index.columns.created_at") %></th>
+                <th><span class="sr-only"><%= t("admin.shared.actions") %></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @orders.each do |order| %>
+                <tr>
+                  <td class="whitespace-nowrap font-mono text-xs font-semibold"><%= order.code %></td>
+                  <td class="max-w-56">
+                    <p class="truncate font-medium"><%= order.customer_name %></p>
+                    <p class="truncate text-xs opacity-60"><%= order.customer_contact %></p>
+                  </td>
+                  <td class="max-lg:hidden whitespace-nowrap text-xs"><%= t("admin.orders.index.channels.#{order.channel}") %></td>
+                  <td>
+                    <%= render Ui::BadgeComponent.new(
+                          text: t("admin.orders.index.statuses.#{order.status}"),
+                          variant: order_status_variant(order.status),
+                          style: :soft
+                        ) %>
+                  </td>
+                  <td class="whitespace-nowrap text-right tabular-nums"><%= order_cents_brl(order.total_cents) %></td>
+                  <td class="max-md:hidden whitespace-nowrap text-xs"><%= order.branch&.name %></td>
+                  <td class="max-lg:hidden whitespace-nowrap text-xs"><%= l(order.created_at, format: :short) %></td>
+                  <td class="text-right">
+                    <%= render Ui::LinkButtonComponent.new(
+                          label: t("admin.orders.index.show"),
+                          href: admin_order_path(order),
+                          variant: :ghost
+                        ) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="card min-w-0 bg-base-100 shadow-sm" id="reservations">
+    <div class="card-body gap-3 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-lg"><%= t("admin.orders.index.reservations_title") %></h2>
+        <span class="text-xs tabular-nums opacity-60"><%= @reservations.size %></span>
+      </div>
+
+      <% if @reservations.empty? %>
+        <%= render Ui::EmptyStateComponent.new(
+              title: t("admin.orders.index.reservations_empty"),
+              description: t("admin.orders.index.subtitle"),
+              icon: "clock"
+            ) %>
+      <% else %>
+        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+          <table class="table table-sm table-zebra">
+            <thead>
+              <tr>
+                <th><%= t("admin.orders.index.columns.status") %></th>
+                <th><%= t("admin.orders.index.columns.sku") %></th>
+                <th class="text-right"><%= t("admin.orders.index.columns.quantity") %></th>
+                <th class="max-lg:hidden"><%= t("admin.orders.index.columns.customer") %></th>
+                <th class="max-md:hidden"><%= t("admin.orders.index.columns.branch") %></th>
+                <th><%= t("admin.orders.index.columns.expires_at") %></th>
+                <th class="max-lg:hidden"><%= t("admin.orders.index.columns.released_at") %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @reservations.each do |reservation| %>
+                <tr>
+                  <td>
+                    <%= render Ui::BadgeComponent.new(
+                          text: t("admin.orders.index.reservation_statuses.#{reservation.status}"),
+                          variant: reservation_status_variant(reservation.status),
+                          style: :soft
+                        ) %>
+                  </td>
+                  <td class="max-w-56">
+                    <p class="truncate font-mono text-xs font-semibold"><%= reservation.product_variant&.sku %></p>
+                    <p class="truncate text-xs opacity-60"><%= reservation.product_variant&.product&.name %></p>
+                  </td>
+                  <td class="whitespace-nowrap text-right tabular-nums"><%= reservation.quantity %></td>
+                  <td class="max-lg:hidden max-w-44 truncate text-xs"><%= reservation.external_customer_ref %></td>
+                  <td class="max-md:hidden whitespace-nowrap text-xs"><%= reservation.branch&.name %></td>
+                  <td class="whitespace-nowrap text-xs tabular-nums"><%= l(reservation.expires_at, format: :short) %></td>
+                  <td class="max-lg:hidden whitespace-nowrap text-xs tabular-nums">
+                    <%= reservation.released_at ? l(reservation.released_at, format: :short) : "—" %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>
