@@ -178,10 +178,10 @@ CREATE POLICY tenant_isolation ON <table>
 - New tenant table migrations (created with `bin/rails generate model` or
   `bin/rails generate migration`) must call `OmniModa::TenantRlsPolicies.enable!(table)`
   inside `up` (or add a refresh migration calling `OmniModa::TenantRlsPolicies.ensure!`),
-  never hand-write divergent policy SQL. The MVP domain schema is consolidated in
-  the single migration `20261225000005_create_omni_moda_domain_schema.rb` (plus
-  pgvector and Active Storage); do not pile up incremental add-column migrations
-  while the project has no production data.
+  never hand-write divergent policy SQL. The MVP domain schema is split into
+  atomic, single-responsibility migrations (plus pgvector and Active Storage);
+  do not pile up incremental add-column migrations while the project has no
+  production data.
 - Request integration: `TenantScopeMiddleware` resolves the tenant from the request
   subdomain via `Tenants::Resolver` before the controller and wraps the request in
   `OmniModa::TenantContext.with(tenant)`. `ApplicationController` includes
@@ -293,10 +293,11 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
 
 - `schema_format = :sql`; `db/structure.sql` is the source for test DB loads. RLS
   policies, pgvector columns and the `next_domain_event_version` SECURITY DEFINER
-  function do not round-trip through `schema.rb`. The MVP schema is consolidated
-  into one domain migration (`20261225000005_create_omni_moda_domain_schema.rb`).
-  For a clean bootstrap run `bin/rails db:drop db:create db:migrate db:seed` in the
-  container and regenerate `db/structure.sql` with `bin/rails db:schema:dump`.
+  function do not round-trip through `schema.rb`. The MVP schema is built by
+  atomic migrations — one table/function/policy batch per file — in strict
+  dependency order (plus pgvector and Active Storage). For a clean bootstrap run
+  `bin/rails db:drop db:create db:migrate db:seed` in the container and
+  regenerate `db/structure.sql` with `bin/rails db:schema:dump`.
 - **Generators first**: create every table/model/job/controller/component/spec with
   `bin/rails generate` (`model`, `migration`, `job`, `view_component:component`,
   `rspec:*`) before editing; do not hand-write files a generator supports.
