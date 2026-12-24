@@ -1,0 +1,67 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Fails CI when the CQRS write contract, eventing allowlist or topic catalog drift.
+require "pathname"
+
+ROOT = Pathname.new(__dir__).parent
+violations = []
+
+def files_under(root, *globs)
+  globs.flat_map { |glob| Dir[root.join(glob)] }.uniq.sort
+end
+
+# 1. Controllers must dispatch commands instead of mutating records directly.
+controller_pattern = /\.(create|update|save|destroy)!\(|\.(create|update|save|destroy)!(?:\s|$)/
+files_under(ROOT, "app/controllers/**/*.rb").each do |path|
+  File.readlines(path, chomp: true).each_with_index do |line, index|
+    next if line.strip.start_with?("#")
+    next unless line.match?(controller_pattern)
+
+    violations << "controller write: #{path.delete_prefix("#{ROOT}/")}:#{index + 1}: #{line.strip}"
+  end
+end
+
+# 2. Commands must record a domain or platform event in the same transaction.
+command_files = files_under(ROOT, "lib/*/commands/**/*.rb", "app/commands/*.rb")
+command_files.each do |path|
+  relative = path.delete_prefix("#{ROOT}/")
+  next if relative == "app/commands/application_command.rb"
+
+  content = File.read(path)
+  next if content.include?("RecordDomainEvent") || content.include?("RecordGlobalPlatformEvent")
+
+  violations << "command without domain/platform event: #{relative}"
+end
+
+# 3. Event types must be declared in OmniModa::KafkaTopics.
+topics_file = ROOT.join("lib/omni_moda/kafka_topics.rb")
+allowed_topics = File.read(topics_file).scan(/^\s*[A-Z_]+\s*=\s*"([a-z0-9-]+)"/).flatten.uniq
+scan_files = files_under(ROOT, "app/**/*.rb", "lib/**/*.rb", "config/initializers/**/*.rb", "karafka.rb")
+scan_files.each do |path|
+  relative = path.delete_prefix("#{ROOT}/")
+  next if relative == "lib/omni_moda/kafka_topics.rb"
+  next if relative.start_with?("spec/", "db/")
+
+  File.read(path).scan(/event_type:\s*["']([^"']+)["']/).flatten.each do |event_type|
+    next if allowed_topics.include?(event_type)
+
+    violations << "unmapped event_type #{event_type.inspect}: #{relative}"
+  end
+end
+
+# 4. bin/kafka_create_topics must create every canonical topic.
+topics_script = File.read(ROOT.join("bin/kafka_create_topics"))
+topics_block = topics_script[/TOPICS=\((.*?)\)/m, 1].to_s
+script_topics = topics_block.scan(/^\s*([a-z0-9-]+)\s*$/).flatten
+missing_topics = allowed_topics - script_topics
+missing_topics.each { |topic| violations << "topic missing from bin/kafka_create_topics: #{topic}" }
+
+if violations.any?
+  puts "Architecture audit failed:"
+  puts
+  violations.each { |violation| puts "  - #{violation}" }
+  exit 1
+end
+
+puts "Architecture audit: OK"

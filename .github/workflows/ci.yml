@@ -50,6 +50,24 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
+  architecture_gates:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Controller write gate
+        run: bin/ci_controller_writes
+
+      - name: Architecture audit
+        run: bin/ci_architecture_audit
+
   test:
     runs-on: ubuntu-latest
 

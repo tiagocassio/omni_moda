@@ -60,8 +60,15 @@
 ## Conventions
 
 - `users.admin` is a **platform-wide OmniModa super admin** flag, not a tenant role.
-  Never name it after the company. Tenant roles are `owner` and `staff` in
-  `memberships.role`.
+  Never name it after the company.
+- Tenant access is relational RBAC: `memberships.role_id` points to `roles` (global
+  system templates such as `tenant_owner`, `branch_manager`, `sales_attendant` and
+  `stock_operator`, or tenant-scoped custom roles), grants live in
+  `role_permissions` → `permission_actions` → `permissions`, and branch-scoped roles
+  are restricted through `membership_branches`. `ApplicationPolicy#allowed?`
+  authorizes permission actions and branch access; `RbacSeeder.seed_system!` seeds
+  the system templates. Never return to a string membership role enum. See
+  `docs/adr/0005-rbac-roles-permissions.md`.
 - Front-end packages use npm (no yarn). After changing Tailwind classes run
   `npm run build:css` on the host; JS uses `npm run build`. Tailwind scans views,
   helpers, JavaScript, components and component previews (`@source` entries in
@@ -73,6 +80,12 @@
 - Controller write gate: `bin/ci_controller_writes` fails if `app/controllers`
   contains `create!`, `update!`, `save!` or `destroy!`. Controllers dispatch
   commands instead. Run the gate in CI and before commits (`config/ci.rb`).
+- Architecture audit gate: `bin/ci_architecture_audit` checks controllers for
+  direct writes, commands for a missing `RecordDomainEvent` /
+  `RecordGlobalPlatformEvent` call and event types outside the `KafkaTopics`
+  allowlist, and `bin/kafka_create_topics` for missing canonical topics. Wire both
+  gates into CI and `config/ci.rb`; see `docs/performance-standards.md` for the
+  performance contract and `docs/adr/` for architecture decisions.
 - Planning IDs: do **not** embed backlog identifiers (`EPIC-*`, `STORY-*`,
   `TASK-*`, including variants like `EPIC-05b`) in executable code or config
   consumed by the app: Ruby, Stimulus/JS, ERB, Rake tasks, `bin/*`, CI workflows,
@@ -95,29 +108,40 @@
 The RLS stack lives in `lib/omni_moda/` (folder `omni_moda` because Zeitwerk
 camelizes it to `OmniModa`):
 
-- `OmniModa::TenantScope` — `Data.define(:tenant_id)` with
-  `TenantScope.from_tenant(tenant)` (accepts a `Tenant`, scope or id).
+- `OmniModa::TenantScope` — `Data.define(:tenant_id, :branch_ids, :scope)` with
+  `TenantScope.from_tenant(tenant, branches:, scope:)` (accepts a `Tenant`, scope or
+  id). `scope` is `tenant` or `branch`; branch IDs are normalized, sorted, unique
+  integers; an empty branch list in branch scope fails closed.
 - `OmniModa::TenantContext` — `thread_mattr_accessor :current` holding the scope.
-  `OmniModa::TenantContext.with(tenant)` (alias `.with_tenant`) sets
-  `Current.tenant` when given a `Tenant`, applies the session GUC through
-  `TenantScopeConnection.apply!`, and restores the previous scope or clears on
-  exit (including on exceptions). `current_or_raise!` raises
-  `OmniModa::Errors::MissingTenantScope`; missing/invalid tenant raises
-  `ArgumentError`. Direct calls in app code use `.with`.
-- `OmniModa::TenantScopeConnection` — owns `TENANT_SETTINGS` (`app.current_tenant_id`),
-  `apply!` (session `SET`, idempotent via a fingerprint stored on the raw Postgres
+  `OmniModa::TenantContext.with(tenant, branch: ..., branches: ..., scope: ...)`
+  (alias `.with_tenant`) sets `Current.tenant`/`Current.branch` when given records,
+  applies the session GUCs through `TenantScopeConnection.apply!`, and restores the
+  previous scope or clears on exit (including on exceptions). `narrow!(tenant, ...)`
+  tightens the active request scope after membership resolution without clearing it.
+  Helpers: `current_or_raise!` (raises `OmniModa::Errors::MissingTenantScope`),
+  `current_tenant_id`, `current_branch_ids`, `current_scope`, `branch_scope?`,
+  `current_branch_id`. Direct calls in app code use `.with`.
+- `OmniModa::TenantScopeConnection` — owns `TENANT_SETTINGS`
+  (`app.current_tenant_id`, `app.current_branch_ids`, `app.current_scope`), `apply!`
+  (session `SET`, idempotent via a fingerprint stored on the raw Postgres
   connection), `apply_local!` (`SET LOCAL` for writes), `clear!` (`RESET` + forget
   fingerprint, rescuing `ActiveRecord::StatementInvalid` on aborted transactions),
   `fingerprint_for` and `forget_applied!`.
 - `OmniModa::TenantRls` — `apply_read_scope!`, `apply_write_scope!` and
   `write_transaction(tenant:, **options)`, which opens an AR connection
-  transaction and applies `SET LOCAL app.current_tenant_id`.
+  transaction and applies `SET LOCAL` for the tenant/branch settings.
 - `OmniModa::TenantRlsPolicies` — central policy standard. `ensure!` enables and
   forces RLS with the `tenant_isolation` policy on `TENANT_TABLES` plus any table
   discovered with a `tenant_id` column (excluding `tenants`); `enable!(table)` and
   `disable!(table)` are migration helpers; `tenant_table_policies_for(table)`
-  generates the SQL. `TENANT_TABLES` includes `memberships`, `products`,
+  generates the SQL. `TENANT_TABLES` includes `branches`, `roles`,
+  `role_permissions`, `memberships`, `membership_branches`, `products`,
   `product_variants`, `social_posts`, `domain_events` and `outbox_messages`.
+  `BRANCH_SCOPED_TABLES` (`branches`, `membership_branches`, `product_variants`,
+  `social_posts`) use composite policies combining tenant isolation with
+  `app.current_scope = 'tenant'` or branch membership in `app.current_branch_ids`.
+  `roles` exposes global system templates (`tenant_id IS NULL`) plus tenant rows;
+  `role_permissions` checks the parent role's tenant.
 
 Policy standard — every business table gets `tenant_id`, a foreign key and:
 
@@ -131,15 +155,17 @@ CREATE POLICY tenant_isolation ON <table>
   WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint);
 ```
 
-- Only `tenants` and `users` are global without RLS; Active Storage tables are
-  global and polymorphic without RLS. `kafka_processed_events` is global (consumer
-  idempotency keyed by event UUID, topic and consumer group) and has no RLS.
+- Only `tenants`, `users`, `permissions`, `permission_actions`,
+  `kafka_processed_events`, `platform_events`, `platform_outbox_messages` and Active
+  Storage tables are global without RLS. `kafka_processed_events` is global
+  (consumer idempotency keyed by event UUID, topic and consumer group).
 - New tenant table migrations (created with `bin/rails generate model` or
   `bin/rails generate migration`) must call `OmniModa::TenantRlsPolicies.enable!(table)`
   inside `up` (or add a refresh migration calling `OmniModa::TenantRlsPolicies.ensure!`),
-  never hand-write divergent policy SQL. The refresh migration
-  `20261225000001_refresh_tenant_rls_policies` centralizes existing policies;
-  `CreateDomainEvents` and `CreateOutboxMessages` enable RLS in their own `up`.
+  never hand-write divergent policy SQL. The MVP domain schema is consolidated in
+  the single migration `20261225000005_create_omni_moda_domain_schema.rb` (plus
+  pgvector and Active Storage); do not pile up incremental add-column migrations
+  while the project has no production data.
 - Request integration: `TenantScopeMiddleware` resolves the tenant from the request
   subdomain via `Tenants::Resolver` before the controller and wraps the request in
   `OmniModa::TenantContext.with(tenant)`. `ApplicationController` includes
@@ -148,7 +174,12 @@ CREATE POLICY tenant_isolation ON <table>
   after nested write transactions). Unknown store subdomains render 404; bare domain
   and reserved subdomains (`www`, `app`, `api`) run without a tenant. The public
   storefront `/s/:store_slug` on the root domain opens its own
-  `OmniModa::TenantContext.with(tenant)`.
+  `OmniModa::TenantContext.with(tenant)`. `ApplicationController#require_membership`
+  narrows the active scope to the membership's assigned branches with
+  `OmniModa::TenantContext.narrow!` (`scope: "branch"` for branch-scoped roles,
+  `scope: "tenant"` for tenant-wide roles and platform super admins); `current_branch`
+  exposes the selected branch. Every tenant starts with a headquarters branch created
+  by `Tenant#create_headquarters_branch!`.
 - Transaction integration: `config/initializers/tenant_rls_transaction.rb` prepends
   `ActiveRecord::Base.transaction`; whenever a tenant context is active it applies
   `SET LOCAL app.current_tenant_id` inside the transaction (opt out with
@@ -181,15 +212,23 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   used by other local stacks. `consumer` service runs `bundle exec karafka server`.
   Topics are created with `bin/kafka_create_topics`.
 - Topics: `OmniModa::KafkaTopics` in `lib/omni_moda/kafka_topics.rb` is the canonical
-  list (hyphen-separated ASCII only, same string for `event_type` and Kafka topic):
-  `domain-outbox`, `product-created`, `product-updated`, `product-destroyed`,
-  `product-variant-stock-adjusted`, `product-embedding-generated`,
-  `social-post-created`, `social-post-retry-requested`, `social-highlight-pinned`,
-  `social-post-published`, `social-post-failed`.
+  contract with explicit `EVENT_TO_TOPIC`, `ROUTED`, `PUBLISH_ONLY` and `ALL`
+  allowlists (hyphen-separated ASCII only, same string for `event_type` and Kafka
+  topic): `domain-outbox`, `platform-event`, `product-created`, `product-updated`,
+  `product-destroyed`, `product-variant-stock-adjusted`,
+  `product-embedding-generated`, `social-post-created`,
+  `social-post-retry-requested`, `social-highlight-pinned`,
+  `social-post-published`, `social-post-failed`, `branch-created`, `branch-updated`,
+  `membership-role-assigned`. Branch and membership events are publish-only for now.
+  `topic_for` raises `OmniModa::Errors::UnknownEventType` for unmapped types;
+  `RecordDomainEvent`, `RecordGlobalPlatformEvent`, `OutboxPublisher` and
+  `PlatformOutboxPublisher` validate before enqueue/publish. `bin/kafka_create_topics`
+  creates every canonical topic and `bin/ci_architecture_audit` compares the list.
 - Envelope: `OmniModa::EventEnvelope` (`Data.define`) with `event_id` (UUID v4 from
-  `domain_events.id`), `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`,
-  `payload`, `occurred_at` (ISO8601). Payloads must never contain credentials,
-  tokens or secrets.
+  `domain_events.id` or `platform_events.id`), `tenant_id` (nil for platform events),
+  `branch_id` (optional traceability), `aggregate_type`, `aggregate_id`, `event_type`,
+  `payload`, `occurred_at` (ISO8601). `EventEnvelope.from_platform_event` builds the
+  non-tenant envelope. Payloads must never contain credentials, tokens or secrets.
 - Transactional outbox (at-least-once, consumer dedupes):
   - Domain commands dispatch the infrastructure command `RecordDomainEvent` inside
     the same `write_transaction` as the mutation. It computes the per-aggregate
@@ -205,26 +244,43 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
     fails invalid payloads. A crash after produce may duplicate; consumers dedupe by
     `event_id`.
   - `PublishOutboxMessagesJob` runs from Solid Queue recurring tasks every minute
-    (`config/recurring.yml`); `rake outbox:publish` and `rake outbox:retry_failed`
-    are operational entry points (`OUTBOX_RETRY_FAILED_FORCE=true` resets attempts).
+    (`config/recurring.yml`); it publishes the platform pipeline
+    (`PlatformOutboxPublisher.publish_pending!`) before the tenant pipeline. `rake
+    outbox:publish` and `rake outbox:retry_failed` are operational entry points
+    (`OUTBOX_RETRY_FAILED_FORCE=true` resets attempts).
+  - Platform-scoped outbox (ADR-0004): `platform_events` and
+    `platform_outbox_messages` are global (no tenant, no RLS). Commands dispatch
+    `RecordGlobalPlatformEvent` in a plain transaction; `PlatformOutboxPublisher`
+    claims/retries/permanently fails with the same semantics and publishes with
+    `Karafka.producer.produce_sync`; unmapped event types fail fast.
   - `config/initializers/outbox_notifications.rb` logs `outbox.publish_failed`
     instrumentation events. Outbox env vars are read at boot: restart web/worker
     after changing `OUTBOX_*` values.
-- Consumers: `ApplicationConsumer` parses the envelope (poison envelopes are logged
-  and marked consumed), opens `OmniModa::TenantContext` for `tenant_id`, takes a
-  per-event `pg_advisory_xact_lock`, skips already-seen events and records
+- Consumers: `ApplicationConsumer` parses `message.raw_payload` (poison envelopes are
+  logged and marked consumed), opens `OmniModa::TenantContext` for `tenant_id` and
+  branch scope when `branch_id` is present, takes a per-event
+  `pg_advisory_xact_lock`, skips already-seen events and records
   `KafkaProcessedEvent` (unique on `event_id`, `topic`, `consumer_group`) in the
   same transaction as the handler. `DomainOutboxConsumer` handles `domain-outbox`;
-  `DomainEventConsumer` handles the domain event topics; routes live in
-  `karafka.rb` and use `KarafkaApp.config.client_id`.
+  `DomainEventConsumer` handles the domain event topics; `PlatformEventConsumer` is
+  the non-tenant consumer base for `platform-event` (opens no tenant context);
+  routes live in `karafka.rb` and use `KarafkaApp.config.client_id`.
 - `karafka.rb` at the project root configures `KarafkaApp` (`KAFKA_BOOTSTRAP_SERVERS`,
   client id `omni_moda`); do not create a second Karafka app. `config/initializers/karafka.rb`
-  only prewarms the producer in development/test.
+  only prewarms the producer in development/test. `karafka-web` is installed in the
+  development group and configured in `karafka.rb` with `Karafka::Web.setup` /
+  `enable!` in development; rebuild web/worker/consumer after changing
+  `Gemfile.lock`. See `docs/adr/0003-kafka-topics-and-outbox.md` and
+  `docs/adr/0004-platform-outbox.md`.
 
 ## Database
 
 - `schema_format = :sql`; `db/structure.sql` is the source for test DB loads. RLS
-  policies and pgvector columns do not round-trip through `schema.rb`.
+  policies, pgvector columns and the `next_domain_event_version` SECURITY DEFINER
+  function do not round-trip through `schema.rb`. The MVP schema is consolidated
+  into one domain migration (`20261225000005_create_omni_moda_domain_schema.rb`).
+  For a clean bootstrap run `bin/rails db:drop db:create db:migrate db:seed` in the
+  container and regenerate `db/structure.sql` with `bin/rails db:schema:dump`.
 - **Generators first**: create every table/model/job/controller/component/spec with
   `bin/rails generate` (`model`, `migration`, `job`, `view_component:component`,
   `rspec:*`) before editing; do not hand-write files a generator supports.
@@ -292,8 +348,12 @@ Folder layout:
   `write_transaction`).
 - `app/queries/application_query.rb` — base query (`self.call(**kwargs)`,
   `sanitize_with_fragments`).
-- `app/commands/<infra_command>.rb` — infrastructure commands (for example
-  `RecordDomainEvent`; `PublishOutboxMessagesJob` lives in `app/jobs/`).
+- `app/commands/<infra_command>.rb` — infrastructure commands (`RecordDomainEvent`,
+  `RecordGlobalPlatformEvent`; `PublishOutboxMessagesJob` lives in `app/jobs/`).
+- `lib/branches/commands/` — `Branches::Commands::CreateBranch` and `UpdateBranch`
+  (emit `branch.created`/`branch.updated` with `metadata.branch_id`);
+  `lib/memberships/commands/assign_role.rb` — `Memberships::Commands::AssignRole`
+  (replaces branch assignments and emits `membership.role_assigned`).
 - `lib/<context>/commands/<verb>_<noun>.rb` — domain commands
   (`Catalog::Commands`, `Social::Commands`, future `Messaging::Commands`,
   `Reservations::Commands`, `Payments::Commands`, `TryOn::Commands`).
@@ -360,10 +420,13 @@ Reads:
 Current reference implementations: `Catalog::Commands::CreateProduct`,
 `UpdateProduct`, `DestroyProduct`, `AdjustVariantStock`,
 `GenerateProductEmbedding`; `Social::Commands::CreatePost`, `PinHighlight`,
-`RetryPublish`, `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
-`AdminProductCatalog` with CTE queries; `RecordDomainEvent`, `OutboxPublisher`,
-`ApplicationConsumer`, `DomainOutboxConsumer` and `DomainEventConsumer` for
-Kafka/outbox.
+`RetryPublish`, `PublishProduct`, `MarkPostFailed`;
+`Branches::Commands::CreateBranch`, `UpdateBranch`;
+`Memberships::Commands::AssignRole`; `StorefrontCatalog` and
+`AdminProductCatalog` with CTE queries and `spec/queries/query_budget_spec.rb`;
+`RecordDomainEvent`, `RecordGlobalPlatformEvent`, `OutboxPublisher`,
+`PlatformOutboxPublisher`, `ApplicationConsumer`, `PlatformEventConsumer`,
+`DomainOutboxConsumer` and `DomainEventConsumer` for Kafka/outbox.
 
 ## Performance and testing standards
 
@@ -409,7 +472,14 @@ Kafka/outbox.
   or wait for the recurring `PublishOutboxMessagesJob`; run consumers with
   `docker compose up -d consumer`.
 - Before committing run: `docker compose exec -T web bundle exec rspec`,
-  `bin/ci_controller_writes`, `bundle exec rubocop`,
-  `bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error`,
-  `bin/bundler-audit check --update`, `npm audit --audit-level=high`,
-  `npm run build` and `npm run build:css` (host).
+  `bin/ci_controller_writes`, `bin/ci_architecture_audit`,
+  `bundle exec rubocop`, `bundle exec brakeman --quiet --no-pager --exit-on-warn
+  --exit-on-error`, `bin/bundler-audit check --update`,
+  `npm audit --audit-level=high`, `npm run build` and `npm run build:css` (host).
+  RSpec includes hierarchical RLS cross-tenant/cross-branch isolation
+  (`spec/models/hierarchical_branch_rls_spec.rb`), RBAC policy specs,
+  `DomainEventVersionFunction`, platform outbox, topic allowlist, query budgets,
+  component specs and `spec/lint/button_size_spec.rb`.
+- Operations: see `docs/ops/production-runbook.md` for outbox recovery, stuck
+  claims, Kafka lag, RLS role verification and `pg_dump --no-comments`; decide
+  architecture changes through `docs/adr/`.

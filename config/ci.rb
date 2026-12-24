@@ -4,6 +4,7 @@ CI.run do
   step "Setup", "bin/setup --skip-server"
 
   step "Architecture: Controller writes", "bin/ci_controller_writes"
+  step "Architecture: Audit", "bin/ci_architecture_audit"
 
   step "Tests: RSpec", "bundle exec rspec"
 
