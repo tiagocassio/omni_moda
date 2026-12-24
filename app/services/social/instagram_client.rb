@@ -187,12 +187,12 @@ module Social
       raise NetworkError, redact("Instagram request failed: #{e.class}: #{e.message}", access_token)
     end
 
+    def request_class(method)
+      method == :post ? Net::HTTP::Post : Net::HTTP::Get
+    end
+
     def build_request(method, uri, body, access_token)
-      request = if method == :post
-                  Net::HTTP::Post.new(uri.request_uri)
-                else
-                  Net::HTTP::Get.new(uri.request_uri)
-                end
+      request = request_class(method).new(uri.request_uri)
 
       request["Accept"] = "application/json"
       request["Authorization"] = "Bearer #{access_token}"
