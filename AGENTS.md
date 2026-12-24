@@ -80,6 +80,82 @@
   rebuild both (`docker compose build web worker`) and restart the worker after adding
   job classes.
 
+## Architecture: CQRS, Command Bus and CTE queries (mandatory)
+
+EPIC-04+ (messaging, Hybrid RAG agent, reservations, payments, virtual try-on)
+must follow this architecture from the first commit. It is cloned from the
+cidadaobr platform write contract: operational tables are the source of truth,
+commands own writes, queries own complex reads, and there is no Event Sourcing
+replay.
+
+Folder layout (same as cidadaobr):
+
+- `app/services/command_bus.rb`, `app/services/query_bus.rb` — dispatchers
+  (`CommandBus.dispatch(Klass, **kwargs)`, `QueryBus.ask(Klass, **kwargs)`).
+- `app/commands/application_command.rb` — base command (`self.call(**kwargs)`,
+  `write_transaction`).
+- `app/queries/application_query.rb` — base query (`self.call(**kwargs)`,
+  `sanitize_with_fragments`).
+- `app/commands/<infra_command>.rb` — infrastructure commands.
+- `lib/<context>/commands/<verb>_<noun>.rb` — domain commands
+  (`Catalog::Commands`, `Social::Commands`, future `Messaging::Commands`,
+  `Reservations::Commands`, `Payments::Commands`, `TryOn::Commands`).
+- `lib/<context>/errors.rb` — typed errors (`CODES`, `attr_reader :code`,
+  `self.raise!(code)`).
+- `app/queries/<read_model>.rb` — flat read model classes
+  (`StorefrontCatalog`, `AdminProductCatalog`, future dashboards/projections).
+- Specs: `spec/commands/<context>/<command>_spec.rb`,
+  `spec/queries/<query>_spec.rb`, plus `spec/commands/application_command_spec.rb`
+  and `spec/queries/application_query_spec.rb`.
+
+Writes:
+
+1. Controllers, APIs, jobs and webhooks dispatch a command through
+   `CommandBus.dispatch(CommandClass, **kwargs)`; never `Model.create!`,
+   `update!`, `destroy!` or multi-step mutations in controllers/jobs.
+2. Commands inherit `ApplicationCommand`, take keyword arguments (existing
+   records, tenant, attributes) and keep the write in `write_transaction`.
+   `write_transaction` runs a savepoint and reapplies
+   `SET LOCAL app.current_tenant_id`; without `Current.tenant` it falls back to a
+   plain transaction and RLS fails closed. Requests/jobs still open
+   `TenantContext.with_tenant(tenant)` around the dispatch.
+3. Return a `Result = Data.define(...)` value object for expected outcomes
+   (`success:`, entity). Validation failures return `success: false` with Active
+   Record errors so forms can re-render. Invalid state transitions raise a typed
+   error from `lib/<context>/errors.rb` and callers rescue it and map the `code`
+   to a flash message.
+4. Commands validate tenant ownership through scoped lookups/associations
+   (`Current.tenant.products.find`, `tenant.social_posts.find`); never trust IDs
+   from params across tenants.
+5. Side effects stay explicit in the command (for example enqueueing the publish
+   job after a successful save). Cross-context integration events go through an
+   infrastructure command in `app/commands/` called inside the transaction.
+6. A command called directly in specs must run inside `within_tenant(tenant)`.
+
+Reads:
+
+1. Simple reads (show pages, lookups) may use ActiveRecord scopes in
+   controllers, always inside the tenant context.
+2. Dashboards, filtered/searchable lists and read models live in `app/queries/`
+   and are called through `QueryBus.ask`. Queries inherit `ApplicationQuery`,
+   normalize params, and return a `Result = Data.define(...)` DTO — never raw
+   hashes to views.
+3. CTE SQL style (PostgreSQL 18): heredoc `SQL` constants with `WITH ...`, named
+   binds passed through `ActiveRecord::Base.sanitize_sql_array` (via
+   `sanitize_with_fragments`), and prebuilt SQL fragments (for example
+   `relation.select(:id).to_sql`) only through `{{name}}` placeholders of
+   `ApplicationQuery.sanitize_with_fragments`. Never interpolate user input.
+4. Every query touching tenant tables runs inside
+   `TenantContext.with_tenant(tenant)`; outside it RLS returns zero rows. Query
+   specs must prove cross-tenant isolation and that the query fails closed
+   without tenant context.
+
+Current reference implementations: `Catalog::Commands::CreateProduct`,
+`UpdateProduct`, `DestroyProduct`, `AdjustVariantStock`,
+`GenerateProductEmbedding`; `Social::Commands::CreatePost`, `PinHighlight`,
+`RetryPublish`, `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
+`AdminProductCatalog` with CTE queries.
+
 ## Development and verification
 
 - Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080 (chosen to
