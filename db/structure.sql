@@ -108,7 +108,7 @@ CREATE TABLE public.agent_runs (
     CONSTRAINT agent_runs_completion_tokens_non_negative CHECK ((completion_tokens >= 0)),
     CONSTRAINT agent_runs_latency_ms_non_negative CHECK ((latency_ms >= 0)),
     CONSTRAINT agent_runs_prompt_tokens_non_negative CHECK ((prompt_tokens >= 0)),
-    CONSTRAINT agent_runs_status_valid CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'completed'::character varying, 'handoff'::character varying, 'failed'::character varying])::text[]))),
+    CONSTRAINT agent_runs_status_valid CHECK (((status)::text = ANY (ARRAY[('queued'::character varying)::text, ('running'::character varying)::text, ('completed'::character varying)::text, ('handoff'::character varying)::text, ('failed'::character varying)::text]))),
     CONSTRAINT agent_runs_tool_calls_count_non_negative CHECK ((tool_calls_count >= 0))
 );
 
@@ -350,8 +350,8 @@ CREATE TABLE public.orders (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT orders_channel_valid CHECK (((channel)::text = ANY ((ARRAY['storefront'::character varying, 'whatsapp'::character varying, 'instagram'::character varying, 'admin'::character varying])::text[]))),
-    CONSTRAINT orders_status_valid CHECK (((status)::text = ANY ((ARRAY['pending_payment'::character varying, 'paid'::character varying, 'fulfilled'::character varying, 'cancelled'::character varying, 'expired'::character varying])::text[]))),
+    CONSTRAINT orders_channel_valid CHECK (((channel)::text = ANY (ARRAY[('storefront'::character varying)::text, ('whatsapp'::character varying)::text, ('instagram'::character varying)::text, ('admin'::character varying)::text]))),
+    CONSTRAINT orders_status_valid CHECK (((status)::text = ANY (ARRAY[('pending_payment'::character varying)::text, ('paid'::character varying)::text, ('fulfilled'::character varying)::text, ('cancelled'::character varying)::text, ('expired'::character varying)::text]))),
     CONSTRAINT orders_subtotal_cents_non_negative CHECK ((subtotal_cents >= 0)),
     CONSTRAINT orders_total_cents_non_negative CHECK ((total_cents >= 0))
 );
@@ -432,7 +432,7 @@ CREATE TABLE public.pix_payments (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT pix_payments_amount_cents_non_negative CHECK ((amount_cents >= 0)),
-    CONSTRAINT pix_payments_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'expired'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT pix_payments_status_valid CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('paid'::character varying)::text, ('expired'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.pix_payments FORCE ROW LEVEL SECURITY;
@@ -617,7 +617,7 @@ CREATE TABLE public.stock_reservations (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT stock_reservations_quantity_positive CHECK ((quantity > 0)),
-    CONSTRAINT stock_reservations_status_valid CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'converted'::character varying, 'expired'::character varying, 'cancelled'::character varying])::text[])))
+    CONSTRAINT stock_reservations_status_valid CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('converted'::character varying)::text, ('expired'::character varying)::text, ('cancelled'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.stock_reservations FORCE ROW LEVEL SECURITY;
@@ -652,7 +652,11 @@ CREATE TABLE public.tenants (
     whatsapp_business_account_id character varying,
     ai_agent_enabled boolean DEFAULT true NOT NULL,
     ai_handoff_on_low_confidence boolean DEFAULT true NOT NULL,
-    ai_system_prompt_override text
+    ai_system_prompt_override text,
+    payment_provider character varying,
+    validapay_client_id text,
+    validapay_client_secret text,
+    validapay_webhook_secret text
 );
 
 
@@ -676,7 +680,7 @@ CREATE TABLE public.try_on_consents (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT try_on_consents_channel_valid CHECK (((channel)::text = ANY ((ARRAY['instagram'::character varying, 'whatsapp'::character varying, 'storefront'::character varying])::text[])))
+    CONSTRAINT try_on_consents_channel_valid CHECK (((channel)::text = ANY (ARRAY[('instagram'::character varying)::text, ('whatsapp'::character varying)::text, ('storefront'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.try_on_consents FORCE ROW LEVEL SECURITY;
@@ -704,7 +708,7 @@ CREATE TABLE public.try_on_jobs (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT try_on_jobs_status_valid CHECK (((status)::text = ANY ((ARRAY['pending_consent'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying, 'expired'::character varying, 'deleted'::character varying])::text[])))
+    CONSTRAINT try_on_jobs_status_valid CHECK (((status)::text = ANY (ARRAY[('pending_consent'::character varying)::text, ('queued'::character varying)::text, ('processing'::character varying)::text, ('completed'::character varying)::text, ('failed'::character varying)::text, ('expired'::character varying)::text, ('deleted'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.try_on_jobs FORCE ROW LEVEL SECURITY;
@@ -2719,6 +2723,7 @@ ALTER TABLE public.try_on_jobs ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000049'),
 ('20261225000048'),
 ('20261225000047'),
 ('20261225000046'),
