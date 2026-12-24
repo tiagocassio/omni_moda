@@ -88,10 +88,10 @@ group :development do
   gem "web-console"
 
   # Kafka consumer/topic observability UI in development [https://karafka.io/docs/Web-UI]
-  gem "karafka-web", "~> 0.10"
+  gem "karafka-web", "~> 1.0"
 end
 
-gem "karafka", "~> 2.5.0"
+gem "karafka", "~> 2.6.1"
 
 gem "view_component", "~> 4.12"
 
