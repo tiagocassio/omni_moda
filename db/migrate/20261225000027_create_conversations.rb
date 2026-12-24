@@ -1,10 +1,10 @@
 class CreateConversations < ActiveRecord::Migration[8.1]
   def change
-    create_table :conversations do |t|
-      t.references :tenant, null: false, foreign_key: true
-      t.references :branch, null: false, foreign_key: true
-      t.references :product, null: true, foreign_key: true
-      t.references :product_variant, null: true, foreign_key: true
+    create_table :conversations, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
+      t.references :branch, type: :uuid, null: false, foreign_key: true
+      t.references :product, type: :uuid, null: true, foreign_key: true
+      t.references :product_variant, type: :uuid, null: true, foreign_key: true
       t.string :channel, null: false, default: "whatsapp"
       t.string :status, null: false, default: "open"
       t.string :external_thread_id, null: false

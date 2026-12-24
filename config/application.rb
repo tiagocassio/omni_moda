@@ -59,7 +59,7 @@ module OmniModa
     config.active_record.schema_format = :sql
 
     config.generators do |g|
-      g.orm :active_record, migration: true
+      g.orm :active_record, primary_key_type: :uuid, migration: true
       g.test_framework :rspec, fixture: false, view_specs: false, helper_specs: false,
                        routing_specs: false, request_specs: true
       g.fixture_replacement :factory_bot, dir: "spec/factories"

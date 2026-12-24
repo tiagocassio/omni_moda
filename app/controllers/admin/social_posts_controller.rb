@@ -73,7 +73,7 @@ module Admin
 
     def social_post_params
       attributes = params.require(:social_post).permit(:media_type, :caption, :video_url, photo_attachment_ids: [])
-      attributes[:photo_attachment_ids] = Array(attributes[:photo_attachment_ids]).reject(&:blank?).map(&:to_i).uniq
+      attributes[:photo_attachment_ids] = Array(attributes[:photo_attachment_ids]).reject(&:blank?).map(&:to_s).uniq
       attributes
     end
   end

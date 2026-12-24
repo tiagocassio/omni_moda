@@ -42,7 +42,7 @@ class StorefrontCatalog < ApplicationQuery
   end
 
   def call
-    ids = select_all(PRODUCTS_SQL, { tenant_id: @tenant.id }).map { |row| row["id"].to_i }
+    ids = select_all(PRODUCTS_SQL, { tenant_id: @tenant.id }).map { |row| row["id"] }
     products = hydrate_products(ids)
     categories = select_all(CATEGORIES_SQL, { tenant_id: @tenant.id }).map { |row| row["category"] }
 

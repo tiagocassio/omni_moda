@@ -1,8 +1,8 @@
 class CreatePlatformEvents < ActiveRecord::Migration[8.1]
   def change
-    create_table :platform_events, id: :uuid, default: -> { "gen_random_uuid()" } do |t|
+    create_table :platform_events, id: :uuid, default: -> { "uuidv7()" } do |t|
       t.string :aggregate_type, null: false
-      t.bigint :aggregate_id, null: false
+      t.uuid :aggregate_id, null: false
       t.string :event_type, null: false
       t.jsonb :payload, null: false, default: {}
       t.jsonb :metadata, null: false, default: {}

@@ -34,8 +34,8 @@ RSpec.describe OmniModa::TenantRlsPolicies do
     expect(sql).to include("ALTER TABLE products FORCE ROW LEVEL SECURITY")
     expect(sql).to include("DROP POLICY IF EXISTS tenant_isolation ON products")
     expect(sql).to include("CREATE POLICY tenant_isolation ON products")
-    expect(sql).to include("USING (products.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)")
-    expect(sql).to include("WITH CHECK (products.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)")
+    expect(sql).to include("USING (products.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)")
+    expect(sql).to include("WITH CHECK (products.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)")
   end
 
   it "generates branch-scoped policies for branch tables" do
@@ -44,13 +44,14 @@ RSpec.describe OmniModa::TenantRlsPolicies do
     expect(sql).to include("app.current_scope")
     expect(sql).to include("app.current_branch_ids")
     expect(sql).to include("product_variants.branch_id = ANY")
-    expect(sql).to include("product_variants.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint")
+    expect(sql).to include("product_variants.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid")
+    expect(sql).to include(")::uuid[]")
   end
 
   it "allows global role templates but keeps tenant roles isolated" do
     sql = described_class.tenant_table_policies_for(:roles)
 
     expect(sql).to include("roles.tenant_id IS NULL")
-    expect(sql).to include("roles.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint")
+    expect(sql).to include("roles.tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid")
   end
 end

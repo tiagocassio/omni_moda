@@ -84,7 +84,7 @@ The suite always forces `RAILS_ENV=test`; test specs do not need extra flags.
   `social_posts`, `domain_events`, `outbox_messages` and future tenant tables) gets
   `tenant_id`, a foreign key, `ENABLE` and `FORCE ROW LEVEL SECURITY`, and the
   `tenant_isolation` policy:
-  `USING` and `WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)`.
+  `USING` and `WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)`.
   Only `tenants` and `users` are global without RLS; `kafka_processed_events` is
   global consumer idempotency storage. New tenant-table migrations call
   `OmniModa::TenantRlsPolicies.enable!(table)` in `up` (or add a refresh migration

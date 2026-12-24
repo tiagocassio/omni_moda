@@ -6,13 +6,14 @@ RSpec.describe RecordDomainEvent do
   let(:tenant) { create(:tenant) }
 
   it "appends a versioned domain event and outbox message inside the tenant transaction" do
+    aggregate_id = SecureRandom.uuid
     event = within_tenant(tenant) do
       CommandBus.dispatch(
         described_class,
         event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
         aggregate_type: "Product",
-        aggregate_id: 42,
-        payload: { product_id: 42, name: "Dress" }
+        aggregate_id: aggregate_id,
+        payload: { product_id: aggregate_id, name: "Dress" }
       )
     end
 
@@ -20,7 +21,7 @@ RSpec.describe RecordDomainEvent do
       expect(DomainEvent.where(event_type: OmniModa::KafkaTopics::PRODUCT_CREATED).count).to eq(1)
       expect(event.tenant_id).to eq(tenant.id)
       expect(event.version).to eq(1)
-      expect(event.payload).to include("product_id" => 42, "name" => "Dress")
+      expect(event.payload).to include("product_id" => aggregate_id, "name" => "Dress")
 
       outbox = OutboxMessage.find_by!(domain_event_id: event.id)
       expect(outbox.status).to eq("pending")
@@ -34,18 +35,20 @@ RSpec.describe RecordDomainEvent do
   end
 
   it "increments the aggregate version per event" do
+    aggregate_id = SecureRandom.uuid
+
     within_tenant(tenant) do
       2.times do
         CommandBus.dispatch(
           described_class,
           event_type: OmniModa::KafkaTopics::PRODUCT_UPDATED,
           aggregate_type: "Product",
-          aggregate_id: 7,
-          payload: { product_id: 7 }
+          aggregate_id: aggregate_id,
+          payload: { product_id: aggregate_id }
         )
       end
 
-      expect(DomainEvent.where(aggregate_type: "Product", aggregate_id: 7).pluck(:version)).to eq([ 1, 2 ])
+      expect(DomainEvent.where(aggregate_type: "Product", aggregate_id: aggregate_id).pluck(:version)).to eq([ 1, 2 ])
     end
   end
 
@@ -54,7 +57,7 @@ RSpec.describe RecordDomainEvent do
       described_class.call(
         event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
         aggregate_type: "Product",
-        aggregate_id: 1,
+        aggregate_id: SecureRandom.uuid,
         payload: {}
       )
     end.to raise_error(OmniModa::Errors::MissingTenantScope)

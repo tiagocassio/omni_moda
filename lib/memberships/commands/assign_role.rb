@@ -48,7 +48,7 @@ module Memberships
       def normalize_branch_ids(tenant, membership, role)
         return nil if @branch_ids.nil?
 
-        ids = Array(@branch_ids).map(&:to_i).uniq
+        ids = Array(@branch_ids).map(&:to_s).reject(&:blank?).uniq
         if ids.empty?
           return [] if role.scope_type == "tenant"
 

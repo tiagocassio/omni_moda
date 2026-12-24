@@ -23,8 +23,8 @@ module OmniModa
       normalized_scope = scope.to_s
       raise ArgumentError, "unknown tenant scope: #{scope}" unless SCOPES.include?(normalized_scope)
 
-      normalized_branch_ids = Array(branch_ids).map(&:to_i).uniq.sort
-      super(tenant_id: tenant_id, branch_ids: normalized_branch_ids.freeze, scope: normalized_scope)
+      normalized_branch_ids = Array(branch_ids).map(&:to_s).reject(&:blank?).uniq.sort
+      super(tenant_id: tenant_id.to_s, branch_ids: normalized_branch_ids.freeze, scope: normalized_scope)
     end
 
     def tenant_wide?

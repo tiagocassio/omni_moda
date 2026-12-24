@@ -18,10 +18,10 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 
 
 --
--- Name: next_domain_event_version(text, bigint); Type: FUNCTION; Schema: public; Owner: -
+-- Name: next_domain_event_version(text, uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.next_domain_event_version(p_aggregate_type text, p_aggregate_id bigint) RETURNS bigint
+CREATE FUNCTION public.next_domain_event_version(p_aggregate_type text, p_aggregate_id uuid) RETURNS bigint
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -47,32 +47,13 @@ SET default_table_access_method = heap;
 --
 
 CREATE TABLE public.active_storage_attachments (
-    id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     name character varying NOT NULL,
     record_type character varying NOT NULL,
-    record_id bigint NOT NULL,
-    blob_id bigint NOT NULL,
+    record_id uuid NOT NULL,
+    blob_id uuid NOT NULL,
     created_at timestamp(6) without time zone NOT NULL
 );
-
-
---
--- Name: active_storage_attachments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.active_storage_attachments_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: active_storage_attachments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.active_storage_attachments_id_seq OWNED BY public.active_storage_attachments.id;
 
 
 --
@@ -80,7 +61,7 @@ ALTER SEQUENCE public.active_storage_attachments_id_seq OWNED BY public.active_s
 --
 
 CREATE TABLE public.active_storage_blobs (
-    id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     key character varying NOT NULL,
     filename character varying NOT NULL,
     content_type character varying,
@@ -93,52 +74,14 @@ CREATE TABLE public.active_storage_blobs (
 
 
 --
--- Name: active_storage_blobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.active_storage_blobs_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: active_storage_blobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.active_storage_blobs_id_seq OWNED BY public.active_storage_blobs.id;
-
-
---
 -- Name: active_storage_variant_records; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.active_storage_variant_records (
-    id bigint NOT NULL,
-    blob_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    blob_id uuid NOT NULL,
     variation_digest character varying NOT NULL
 );
-
-
---
--- Name: active_storage_variant_records_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.active_storage_variant_records_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: active_storage_variant_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.active_storage_variant_records_id_seq OWNED BY public.active_storage_variant_records.id;
 
 
 --
@@ -158,8 +101,8 @@ CREATE TABLE public.ar_internal_metadata (
 --
 
 CREATE TABLE public.branches (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
     name character varying NOT NULL,
     slug character varying NOT NULL,
     code character varying,
@@ -182,34 +125,15 @@ ALTER TABLE ONLY public.branches FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: branches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.branches_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: branches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.branches_id_seq OWNED BY public.branches.id;
-
-
---
 -- Name: conversations; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.conversations (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
-    product_id bigint,
-    product_variant_id bigint,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    product_id uuid,
+    product_variant_id uuid,
     channel character varying DEFAULT 'whatsapp'::character varying NOT NULL,
     status character varying DEFAULT 'open'::character varying NOT NULL,
     external_thread_id character varying NOT NULL,
@@ -229,33 +153,14 @@ ALTER TABLE ONLY public.conversations FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: conversations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.conversations_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: conversations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.conversations_id_seq OWNED BY public.conversations.id;
-
-
---
 -- Name: domain_events; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.domain_events (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
     aggregate_type character varying NOT NULL,
-    aggregate_id bigint NOT NULL,
+    aggregate_id uuid NOT NULL,
     event_type character varying NOT NULL,
     payload jsonb DEFAULT '{}'::jsonb NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -273,7 +178,7 @@ ALTER TABLE ONLY public.domain_events FORCE ROW LEVEL SECURITY;
 --
 
 CREATE TABLE public.kafka_processed_events (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     event_id uuid NOT NULL,
     topic character varying NOT NULL,
     consumer_group character varying NOT NULL,
@@ -288,10 +193,10 @@ CREATE TABLE public.kafka_processed_events (
 --
 
 CREATE TABLE public.membership_branches (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    membership_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    membership_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -300,33 +205,14 @@ ALTER TABLE ONLY public.membership_branches FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: membership_branches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.membership_branches_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: membership_branches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.membership_branches_id_seq OWNED BY public.membership_branches.id;
-
-
---
 -- Name: memberships; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.memberships (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    user_id bigint NOT NULL,
-    role_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    role_id uuid NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -335,33 +221,14 @@ ALTER TABLE ONLY public.memberships FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: memberships_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.memberships_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: memberships_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.memberships_id_seq OWNED BY public.memberships.id;
-
-
---
 -- Name: messages; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.messages (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
-    conversation_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    conversation_id uuid NOT NULL,
     direction character varying NOT NULL,
     status character varying DEFAULT 'received'::character varying NOT NULL,
     body text NOT NULL,
@@ -381,32 +248,13 @@ ALTER TABLE ONLY public.messages FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: messages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.messages_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: messages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.messages_id_seq OWNED BY public.messages.id;
-
-
---
 -- Name: outbox_messages; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.outbox_messages (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     domain_event_id uuid NOT NULL,
-    tenant_id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
     topic character varying NOT NULL,
     event_type character varying NOT NULL,
     payload jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -429,8 +277,8 @@ ALTER TABLE ONLY public.outbox_messages FORCE ROW LEVEL SECURITY;
 --
 
 CREATE TABLE public.permission_actions (
-    id bigint NOT NULL,
-    permission_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    permission_id uuid NOT NULL,
     action character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
@@ -438,30 +286,11 @@ CREATE TABLE public.permission_actions (
 
 
 --
--- Name: permission_actions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.permission_actions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: permission_actions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.permission_actions_id_seq OWNED BY public.permission_actions.id;
-
-
---
 -- Name: permissions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.permissions (
-    id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     key character varying NOT NULL,
     resource character varying NOT NULL,
     description character varying,
@@ -471,32 +300,13 @@ CREATE TABLE public.permissions (
 
 
 --
--- Name: permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.permissions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.permissions_id_seq OWNED BY public.permissions.id;
-
-
---
 -- Name: platform_events; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.platform_events (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     aggregate_type character varying NOT NULL,
-    aggregate_id bigint NOT NULL,
+    aggregate_id uuid NOT NULL,
     event_type character varying NOT NULL,
     payload jsonb DEFAULT '{}'::jsonb NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -512,7 +322,7 @@ CREATE TABLE public.platform_events (
 --
 
 CREATE TABLE public.platform_outbox_messages (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     platform_event_id uuid NOT NULL,
     topic character varying NOT NULL,
     event_type character varying NOT NULL,
@@ -534,10 +344,10 @@ CREATE TABLE public.platform_outbox_messages (
 --
 
 CREATE TABLE public.product_variants (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    product_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
     sku character varying NOT NULL,
     color character varying,
     size character varying,
@@ -556,31 +366,12 @@ ALTER TABLE ONLY public.product_variants FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: product_variants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.product_variants_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: product_variants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.product_variants_id_seq OWNED BY public.product_variants.id;
-
-
---
 -- Name: products; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.products (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
     name character varying NOT NULL,
     slug character varying NOT NULL,
     description text,
@@ -596,32 +387,13 @@ ALTER TABLE ONLY public.products FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.products_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
-
-
---
 -- Name: role_permissions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.role_permissions (
-    id bigint NOT NULL,
-    role_id bigint NOT NULL,
-    permission_action_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    role_id uuid NOT NULL,
+    permission_action_id uuid NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -630,31 +402,12 @@ ALTER TABLE ONLY public.role_permissions FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: role_permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.role_permissions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: role_permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.role_permissions_id_seq OWNED BY public.role_permissions.id;
-
-
---
 -- Name: roles; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.roles (
-    id bigint NOT NULL,
-    tenant_id bigint,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid,
     name character varying NOT NULL,
     key character varying NOT NULL,
     description character varying,
@@ -665,25 +418,6 @@ CREATE TABLE public.roles (
 );
 
 ALTER TABLE ONLY public.roles FORCE ROW LEVEL SECURITY;
-
-
---
--- Name: roles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.roles_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.roles_id_seq OWNED BY public.roles.id;
 
 
 --
@@ -700,10 +434,10 @@ CREATE TABLE public.schema_migrations (
 --
 
 CREATE TABLE public.social_posts (
-    id bigint NOT NULL,
-    tenant_id bigint NOT NULL,
-    product_id bigint NOT NULL,
-    branch_id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
     ig_media_id character varying,
     ig_container_id character varying,
     media_type character varying DEFAULT 'image'::character varying NOT NULL,
@@ -714,7 +448,7 @@ CREATE TABLE public.social_posts (
     published_at timestamp(6) without time zone,
     highlight_pinned_at timestamp(6) without time zone,
     highlight_category character varying,
-    photo_attachment_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    photo_attachment_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
     video_url character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
@@ -726,30 +460,11 @@ ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
 
 
 --
--- Name: social_posts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.social_posts_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: social_posts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.social_posts_id_seq OWNED BY public.social_posts.id;
-
-
---
 -- Name: tenants; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.tenants (
-    id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     name character varying NOT NULL,
     slug character varying NOT NULL,
     whatsapp_driver character varying DEFAULT 'wuzapi'::character varying NOT NULL,
@@ -772,30 +487,11 @@ CREATE TABLE public.tenants (
 
 
 --
--- Name: tenants_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.tenants_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: tenants_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.tenants_id_seq OWNED BY public.tenants.id;
-
-
---
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.users (
-    id bigint NOT NULL,
+    id uuid DEFAULT uuidv7() NOT NULL,
     email character varying NOT NULL,
     name character varying NOT NULL,
     password_digest character varying NOT NULL,
@@ -803,144 +499,6 @@ CREATE TABLE public.users (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
-
-
---
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.users_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
-
-
---
--- Name: active_storage_attachments id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.active_storage_attachments ALTER COLUMN id SET DEFAULT nextval('public.active_storage_attachments_id_seq'::regclass);
-
-
---
--- Name: active_storage_blobs id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.active_storage_blobs ALTER COLUMN id SET DEFAULT nextval('public.active_storage_blobs_id_seq'::regclass);
-
-
---
--- Name: active_storage_variant_records id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAULT nextval('public.active_storage_variant_records_id_seq'::regclass);
-
-
---
--- Name: branches id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.branches ALTER COLUMN id SET DEFAULT nextval('public.branches_id_seq'::regclass);
-
-
---
--- Name: conversations id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.conversations ALTER COLUMN id SET DEFAULT nextval('public.conversations_id_seq'::regclass);
-
-
---
--- Name: membership_branches id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.membership_branches ALTER COLUMN id SET DEFAULT nextval('public.membership_branches_id_seq'::regclass);
-
-
---
--- Name: memberships id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.memberships ALTER COLUMN id SET DEFAULT nextval('public.memberships_id_seq'::regclass);
-
-
---
--- Name: messages id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.messages ALTER COLUMN id SET DEFAULT nextval('public.messages_id_seq'::regclass);
-
-
---
--- Name: permission_actions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.permission_actions ALTER COLUMN id SET DEFAULT nextval('public.permission_actions_id_seq'::regclass);
-
-
---
--- Name: permissions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.permissions ALTER COLUMN id SET DEFAULT nextval('public.permissions_id_seq'::regclass);
-
-
---
--- Name: product_variants id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.product_variants ALTER COLUMN id SET DEFAULT nextval('public.product_variants_id_seq'::regclass);
-
-
---
--- Name: products id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.products_id_seq'::regclass);
-
-
---
--- Name: role_permissions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.role_permissions ALTER COLUMN id SET DEFAULT nextval('public.role_permissions_id_seq'::regclass);
-
-
---
--- Name: roles id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.roles ALTER COLUMN id SET DEFAULT nextval('public.roles_id_seq'::regclass);
-
-
---
--- Name: social_posts id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.social_posts ALTER COLUMN id SET DEFAULT nextval('public.social_posts_id_seq'::regclass);
-
-
---
--- Name: tenants id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenants ALTER COLUMN id SET DEFAULT nextval('public.tenants_id_seq'::regclass);
-
-
---
--- Name: users id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
 
 --
@@ -2010,63 +1568,63 @@ ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
 -- Name: branches tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
 -- Name: conversations tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.conversations USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.conversations USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
 -- Name: domain_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.domain_events USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.domain_events USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid));
 
 
 --
 -- Name: membership_branches tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.membership_branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.membership_branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
 -- Name: memberships tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.memberships USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.memberships USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid));
 
 
 --
 -- Name: messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.messages USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.messages USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
 -- Name: outbox_messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid));
 
 
 --
 -- Name: product_variants tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.product_variants USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.product_variants USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
 -- Name: products tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid));
 
 
 --
@@ -2075,23 +1633,23 @@ CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = (NULLIF(cu
 
 CREATE POLICY tenant_isolation ON public.role_permissions USING ((EXISTS ( SELECT 1
    FROM public.roles
-  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)))))) WITH CHECK ((EXISTS ( SELECT 1
+  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)))))) WITH CHECK ((EXISTS ( SELECT 1
    FROM public.roles
-  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint))))));
+  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid))))));
 
 
 --
 -- Name: roles tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.roles USING (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint))) WITH CHECK (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)));
+CREATE POLICY tenant_isolation ON public.roles USING (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid))) WITH CHECK (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)));
 
 
 --
 -- Name: social_posts tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
@@ -2101,6 +1659,7 @@ CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULL
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000031'),
 ('20261225000030'),
 ('20261225000029'),
 ('20261225000028'),
@@ -2126,6 +1685,5 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261225000008'),
 ('20261225000007'),
 ('20261225000006'),
-('20261223224847'),
 ('20261223000002');
 

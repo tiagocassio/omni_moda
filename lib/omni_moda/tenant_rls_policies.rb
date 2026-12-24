@@ -89,7 +89,7 @@ module OmniModa
             string_to_array(
               NULLIF(current_setting('app.current_branch_ids', true), ''),
               ','
-            )::bigint[]
+            )::uuid[]
           )
         )
       SQL
@@ -154,7 +154,7 @@ module OmniModa
     end
 
     def current_tenant_expression
-      "NULLIF(current_setting('app.current_tenant_id', true), '')::bigint"
+      "NULLIF(current_setting('app.current_tenant_id', true), '')::uuid"
     end
 
     def discovered_tenant_tables(connection)

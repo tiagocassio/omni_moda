@@ -60,7 +60,7 @@ class AdminProductCatalog < ApplicationQuery
   end
 
   def call
-    ids = select_all(PRODUCTS_SQL, product_binds).map { |row| row["id"].to_i }
+    ids = select_all(PRODUCTS_SQL, product_binds).map { |row| row["id"] }
     categories = select_all(CATEGORIES_SQL, { tenant_id: @tenant.id }).map { |row| row["category"] }
 
     Result.new(products: hydrate_products(ids), categories: categories)

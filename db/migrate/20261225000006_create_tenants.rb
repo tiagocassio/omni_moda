@@ -1,6 +1,6 @@
 class CreateTenants < ActiveRecord::Migration[8.1]
   def change
-    create_table :tenants do |t|
+    create_table :tenants, id: :uuid, default: -> { "uuidv7()" } do |t|
       t.string :name, null: false
       t.string :slug, null: false
       t.string :whatsapp_driver, null: false, default: "wuzapi"

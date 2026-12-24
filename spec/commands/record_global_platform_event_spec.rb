@@ -8,7 +8,7 @@ RSpec.describe RecordGlobalPlatformEvent do
       described_class,
       event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
       aggregate_type: "Platform",
-      aggregate_id: 10,
+      aggregate_id: SecureRandom.uuid,
       payload: { status: "enabled" },
       metadata: { source: "spec" }
     )
@@ -27,17 +27,18 @@ RSpec.describe RecordGlobalPlatformEvent do
   end
 
   it "increments the platform aggregate version" do
+    aggregate_id = SecureRandom.uuid
     2.times do
       CommandBus.dispatch(
         described_class,
         event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
         aggregate_type: "Platform",
-        aggregate_id: 11,
+        aggregate_id: aggregate_id,
         payload: {}
       )
     end
 
-    expect(PlatformEvent.where(aggregate_type: "Platform", aggregate_id: 11).pluck(:version)).to eq([ 1, 2 ])
+    expect(PlatformEvent.where(aggregate_type: "Platform", aggregate_id: aggregate_id).pluck(:version)).to eq([ 1, 2 ])
   end
 
   it "rejects unmapped event types" do
@@ -45,7 +46,7 @@ RSpec.describe RecordGlobalPlatformEvent do
       described_class.call(
         event_type: "unknown-events",
         aggregate_type: "Platform",
-        aggregate_id: 12,
+        aggregate_id: SecureRandom.uuid,
         payload: {}
       )
     end.to raise_error(OmniModa::Errors::UnknownEventType)

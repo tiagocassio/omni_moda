@@ -11,7 +11,7 @@ RSpec.describe PlatformOutboxPublisher do
       RecordGlobalPlatformEvent,
       event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
       aggregate_type: "Platform",
-      aggregate_id: 21,
+      aggregate_id: SecureRandom.uuid,
       payload: { status: "ready" }
     )
 
@@ -26,7 +26,7 @@ RSpec.describe PlatformOutboxPublisher do
 
   it "permanently fails and raises on an unmapped event type" do
     event = PlatformEvent.append!(
-      aggregate_type: "Platform", aggregate_id: 22, event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
+      aggregate_type: "Platform", aggregate_id: SecureRandom.uuid, event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
       payload: {}, metadata: {}, occurred_at: Time.current, version: 1
     )
     message = PlatformOutboxMessage.create!(
@@ -52,7 +52,7 @@ RSpec.describe PlatformOutboxPublisher do
       RecordGlobalPlatformEvent,
       event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
       aggregate_type: "Platform",
-      aggregate_id: 23,
+      aggregate_id: SecureRandom.uuid,
       payload: {}
     )
     outbox = PlatformOutboxMessage.find_by!(platform_event_id: event.id)

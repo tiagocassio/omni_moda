@@ -44,12 +44,12 @@ class SocialPost < ApplicationRecord
     attachments = product.photos.attachments.sort_by(&:id)
     return attachments if photo_attachment_ids.blank?
 
-    ids = photo_attachment_ids.map(&:to_i)
-    attachments.select { |attachment| ids.include?(attachment.id) }
+    ids = photo_attachment_ids.map(&:to_s)
+    attachments.select { |attachment| ids.include?(attachment.id.to_s) }
   end
 
   def photo_attachment_ids=(value)
-    super(Array(value).reject(&:blank?).map(&:to_i).uniq)
+    super(Array(value).reject(&:blank?).map(&:to_s).uniq)
   end
 
   private

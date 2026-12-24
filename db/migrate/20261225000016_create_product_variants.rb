@@ -1,9 +1,9 @@
 class CreateProductVariants < ActiveRecord::Migration[8.1]
   def change
-    create_table :product_variants do |t|
-      t.references :tenant, null: false, foreign_key: true
-      t.references :product, null: false, foreign_key: true
-      t.references :branch, null: false, foreign_key: true
+    create_table :product_variants, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
+      t.references :product, type: :uuid, null: false, foreign_key: true
+      t.references :branch, type: :uuid, null: false, foreign_key: true
       t.string :sku, null: false
       t.string :color
       t.string :size

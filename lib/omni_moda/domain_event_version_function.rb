@@ -15,7 +15,7 @@ module OmniModa
 
     def install(connection)
       connection.execute <<~SQL
-        CREATE OR REPLACE FUNCTION #{NAME}(p_aggregate_type text, p_aggregate_id bigint)
+        CREATE OR REPLACE FUNCTION #{NAME}(p_aggregate_type text, p_aggregate_id uuid)
         RETURNS bigint
         LANGUAGE plpgsql
         VOLATILE
@@ -34,12 +34,12 @@ module OmniModa
         END
         $$
       SQL
-      connection.execute "REVOKE ALL ON FUNCTION #{NAME}(text, bigint) FROM PUBLIC"
+      connection.execute "REVOKE ALL ON FUNCTION #{NAME}(text, uuid) FROM PUBLIC"
       connection.execute <<~SQL
         DO $$
         BEGIN
           IF EXISTS (SELECT FROM pg_roles WHERE rolname = '#{APP_ROLE}') THEN
-            GRANT EXECUTE ON FUNCTION #{NAME}(text, bigint) TO #{APP_ROLE};
+            GRANT EXECUTE ON FUNCTION #{NAME}(text, uuid) TO #{APP_ROLE};
           END IF;
         END
         $$
@@ -47,14 +47,14 @@ module OmniModa
     end
 
     def drop(connection)
-      connection.execute "DROP FUNCTION IF EXISTS #{NAME}(text, bigint)"
+      connection.execute "DROP FUNCTION IF EXISTS #{NAME}(text, uuid)"
     end
 
     def next_version(aggregate_type:, aggregate_id:)
       connection = ActiveRecord::Base.connection
       connection.select_value(
         ActiveRecord::Base.sanitize_sql_array(
-          [ "SELECT #{NAME}(?, ?::bigint)", aggregate_type.to_s, aggregate_id.to_s ]
+          [ "SELECT #{NAME}(?, ?::uuid)", aggregate_type.to_s, aggregate_id.to_s ]
         )
       ).to_i
     end

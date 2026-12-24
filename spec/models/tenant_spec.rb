@@ -34,7 +34,7 @@ RSpec.describe Tenant, type: :model do
   it "encrypts provider credentials at rest" do
     tenant = create(:tenant, instagram_access_token: "secret-token-123")
     raw_value = Tenant.connection.select_value(
-      "SELECT instagram_access_token FROM tenants WHERE id = #{tenant.id}"
+      "SELECT instagram_access_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
     )
 
     expect(raw_value).not_to include("secret-token-123")

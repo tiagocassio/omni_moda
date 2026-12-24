@@ -34,7 +34,7 @@ RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
   it "ignores unknown tenants" do
     expect do
       described_class.perform_now(
-        tenant_id: 0, branch_id: 0, channel: "whatsapp", payload: {}, driver: "wuzapi"
+        tenant_id: SecureRandom.uuid, branch_id: SecureRandom.uuid, channel: "whatsapp", payload: {}, driver: "wuzapi"
       )
     end.not_to raise_error
   end

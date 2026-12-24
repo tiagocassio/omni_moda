@@ -1,8 +1,8 @@
 class CreateOutboxMessages < ActiveRecord::Migration[8.1]
   def change
-    create_table :outbox_messages, id: :uuid, default: -> { "gen_random_uuid()" } do |t|
+    create_table :outbox_messages, id: :uuid, default: -> { "uuidv7()" } do |t|
       t.uuid :domain_event_id, null: false
-      t.references :tenant, null: false, foreign_key: true
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
       t.string :topic, null: false
       t.string :event_type, null: false
       t.jsonb :payload, null: false, default: {}

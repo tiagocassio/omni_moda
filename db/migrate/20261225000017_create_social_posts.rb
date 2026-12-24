@@ -1,9 +1,9 @@
 class CreateSocialPosts < ActiveRecord::Migration[8.1]
   def change
-    create_table :social_posts do |t|
-      t.references :tenant, null: false, foreign_key: true
-      t.references :product, null: false, foreign_key: true
-      t.references :branch, null: false, foreign_key: true
+    create_table :social_posts, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
+      t.references :product, type: :uuid, null: false, foreign_key: true
+      t.references :branch, type: :uuid, null: false, foreign_key: true
       t.string :ig_media_id
       t.string :ig_container_id
       t.string :media_type, null: false, default: "image"
@@ -14,7 +14,7 @@ class CreateSocialPosts < ActiveRecord::Migration[8.1]
       t.datetime :published_at
       t.datetime :highlight_pinned_at
       t.string :highlight_category
-      t.bigint :photo_attachment_ids, array: true, null: false, default: []
+      t.uuid :photo_attachment_ids, array: true, null: false, default: []
       t.string :video_url
       t.timestamps
     end

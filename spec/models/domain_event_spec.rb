@@ -13,12 +13,13 @@ RSpec.describe DomainEvent, type: :model do
   end
 
   it "is append-only once persisted" do
+    aggregate_id = SecureRandom.uuid
     event = within_tenant(tenant) do
       described_class.append!(
         aggregate_type: "Product",
-        aggregate_id: 1,
+        aggregate_id: aggregate_id,
         event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
-        payload: { product_id: 1 },
+        payload: { product_id: aggregate_id },
         occurred_at: Time.current,
         version: 1
       )
@@ -35,7 +36,7 @@ RSpec.describe DomainEvent, type: :model do
     expect do
       described_class.append!(
         aggregate_type: "Product",
-        aggregate_id: 1,
+        aggregate_id: SecureRandom.uuid,
         event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
         payload: {},
         occurred_at: Time.current,

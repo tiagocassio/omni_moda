@@ -1,7 +1,7 @@
 class CreateRoles < ActiveRecord::Migration[8.1]
   def change
-    create_table :roles do |t|
-      t.references :tenant, null: true, foreign_key: true
+    create_table :roles, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: true, foreign_key: true
       t.string :name, null: false
       t.string :key, null: false
       t.string :description

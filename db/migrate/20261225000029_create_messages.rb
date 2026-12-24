@@ -1,9 +1,9 @@
 class CreateMessages < ActiveRecord::Migration[8.1]
   def change
-    create_table :messages do |t|
-      t.references :tenant, null: false, foreign_key: true
-      t.references :branch, null: false, foreign_key: true
-      t.references :conversation, null: false, foreign_key: true
+    create_table :messages, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
+      t.references :branch, type: :uuid, null: false, foreign_key: true
+      t.references :conversation, type: :uuid, null: false, foreign_key: true
       t.string :direction, null: false
       t.string :status, null: false, default: "received"
       t.text :body, null: false

@@ -66,7 +66,7 @@ class ApplicationController < ActionController::Base
 
     if Current.membership&.branch_scope?
       branches = Current.membership.branches.active.order(is_headquarters: :desc, id: :asc).to_a
-      selected = branches.find { |branch| branch.id == session[:branch_id].to_i } if session[:branch_id].present?
+      selected = branches.find { |branch| branch.id == session[:branch_id].to_s } if session[:branch_id].present?
       selected ||= branches.first
       OmniModa::TenantContext.narrow!(
         tenant,

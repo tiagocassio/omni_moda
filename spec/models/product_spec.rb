@@ -124,7 +124,7 @@ RSpec.describe Product, type: :model do
       expect do
         create(:product, tenant: tenant, name: "Vestido Novo")
       end.to have_enqueued_job(Catalog::GenerateProductEmbeddingJob)
-        .with(kind_of(Integer), tenant.id)
+        .with(kind_of(String), tenant.id)
     end
 
     it "enqueues when embedding source fields change" do

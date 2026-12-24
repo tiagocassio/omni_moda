@@ -1,6 +1,6 @@
 class CreatePlatformOutboxMessages < ActiveRecord::Migration[8.1]
   def change
-    create_table :platform_outbox_messages, id: :uuid, default: -> { "gen_random_uuid()" } do |t|
+    create_table :platform_outbox_messages, id: :uuid, default: -> { "uuidv7()" } do |t|
       t.uuid :platform_event_id, null: false
       t.string :topic, null: false
       t.string :event_type, null: false

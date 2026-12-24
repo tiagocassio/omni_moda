@@ -131,7 +131,7 @@ RSpec.describe "Admin social posts", type: :request do
       options = html.css("select[name='social_post[media_type]'] option").map(&:text).map(&:strip)
       expect(options).to eq([ "Feed", "Carrossel", "Reels", "Story" ])
 
-      checkbox_values = html.css("input[name='social_post[photo_attachment_ids][]'][type='checkbox']").map { |input| input["value"].to_i }
+      checkbox_values = html.css("input[name='social_post[photo_attachment_ids][]'][type='checkbox']").map { |input| input["value"].to_s }
       expect(checkbox_values).to match_array(ids)
     end
 

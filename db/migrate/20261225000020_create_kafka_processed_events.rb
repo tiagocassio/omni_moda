@@ -1,6 +1,6 @@
 class CreateKafkaProcessedEvents < ActiveRecord::Migration[8.1]
   def change
-    create_table :kafka_processed_events, id: :uuid, default: -> { "gen_random_uuid()" } do |t|
+    create_table :kafka_processed_events, id: :uuid, default: -> { "uuidv7()" } do |t|
       t.uuid :event_id, null: false
       t.string :topic, null: false
       t.string :consumer_group, null: false

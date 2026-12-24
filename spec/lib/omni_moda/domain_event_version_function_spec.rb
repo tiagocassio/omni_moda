@@ -14,16 +14,19 @@ RSpec.describe OmniModa::DomainEventVersionFunction do
   end
 
   it "returns the next version atomically per aggregate" do
+    aggregate_id = SecureRandom.uuid
+    other_aggregate_id = SecureRandom.uuid
+
     within_tenant(tenant) do
-      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: 99)).to eq(1)
+      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: aggregate_id)).to eq(1)
 
       DomainEvent.append!(
-        aggregate_type: "Product", aggregate_id: 99, event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
+        aggregate_type: "Product", aggregate_id: aggregate_id, event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
         payload: {}, metadata: {}, occurred_at: Time.current, version: 1
       )
 
-      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: 99)).to eq(2)
-      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: 100)).to eq(1)
+      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: aggregate_id)).to eq(2)
+      expect(described_class.next_version(aggregate_type: "Product", aggregate_id: other_aggregate_id)).to eq(1)
     end
   end
 end

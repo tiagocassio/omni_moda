@@ -55,7 +55,7 @@ module Messaging
       end
 
       def call
-        ids = select_all(CONVERSATIONS_SQL, conversation_binds).map { |row| row["id"].to_i }
+        ids = select_all(CONVERSATIONS_SQL, conversation_binds).map { |row| row["id"] }
         counts = select_all(COUNTS_SQL, count_binds).to_h { |row| [ row["status"], row["total"].to_i ] }
         Result.new(conversations: hydrate(ids), counts: counts)
       end

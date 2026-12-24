@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe PlatformOutboxMessage, type: :model do
   let(:event) do
     PlatformEvent.append!(
-      aggregate_type: "Platform", aggregate_id: 2, event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
+      aggregate_type: "Platform", aggregate_id: SecureRandom.uuid, event_type: OmniModa::KafkaTopics::PLATFORM_EVENT,
       payload: {}, metadata: {}, occurred_at: Time.current, version: 1
     )
   end

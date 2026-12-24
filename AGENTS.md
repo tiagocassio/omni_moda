@@ -126,8 +126,8 @@ camelizes it to `OmniModa`):
 
 - `OmniModa::TenantScope` — `Data.define(:tenant_id, :branch_ids, :scope)` with
   `TenantScope.from_tenant(tenant, branches:, scope:)` (accepts a `Tenant`, scope or
-  id). `scope` is `tenant` or `branch`; branch IDs are normalized, sorted, unique
-  integers; an empty branch list in branch scope fails closed.
+  id). `scope` is `tenant` or `branch`; IDs are UUID strings; branch IDs are
+  normalized, sorted and unique; an empty branch list in branch scope fails closed.
 - `OmniModa::TenantContext` — `thread_mattr_accessor :current` holding the scope.
   `OmniModa::TenantContext.with(tenant, branch: ..., branches: ..., scope: ...)`
   (alias `.with_tenant`) sets `Current.tenant`/`Current.branch` when given records,
@@ -167,8 +167,8 @@ ALTER TABLE <table> FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation ON <table>;
 CREATE POLICY tenant_isolation ON <table>
   FOR ALL
-  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)
-  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint);
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
 ```
 
 - Only `tenants`, `users`, `permissions`, `permission_actions`,
@@ -306,6 +306,16 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   create giant all-in-one migrations or group multiple unrelated `create_table`
   statements in the same migration; generate each migration with
   `bin/rails generate migration` and keep strict dependency order.
+- **UUID primary and foreign keys**: all domain tables and Active Storage tables use
+  UUID primary and foreign keys with PostgreSQL 18 native `uuidv7()` defaults; never
+  add sequential `bigint` IDs to domain tables. Rails generators default to
+  `primary_key_type: :uuid` (`config/application.rb`). RLS GUCs and policies cast
+  tenant/branch IDs as `::uuid` and `::uuid[]`. Solid Queue/Cache/Cable tables remain
+  gem-managed schemas with their upstream key types.
+- When reshaping migrations before production, temporarily move `db/structure.sql`
+  aside so the database is rebuilt from the migration files, then regenerate
+  `db/structure.sql` with `bin/rails db:schema:dump`; otherwise Rails can load the
+  stale SQL schema on a fresh database and skip or conflict with the new migrations.
 - `pg_dump` is version 18 from PGDG (Debian trixie) in the image. Dumps use
   `--no-comments` (`config/initializers/schema_dump.rb`) because
   `COMMENT ON EXTENSION vector` fails for the non-superuser app role.

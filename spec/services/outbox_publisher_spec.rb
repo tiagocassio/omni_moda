@@ -77,12 +77,13 @@ RSpec.describe OutboxPublisher do
       allow(Karafka).to receive(:producer).and_return(producer)
 
       within_tenant(tenant) do
+        aggregate_id = SecureRandom.uuid
         CommandBus.dispatch(
           RecordDomainEvent,
           event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
           aggregate_type: "Product",
-          aggregate_id: 1,
-          payload: { product_id: 1 }
+          aggregate_id: aggregate_id,
+          payload: { product_id: aggregate_id }
         )
         expect(OutboxMessage.pending.count).to eq(1)
       end
@@ -107,13 +108,14 @@ RSpec.describe OutboxPublisher do
       end
 
       within_tenant(tenant) do
-        2.times do |index|
+        2.times do
+          aggregate_id = SecureRandom.uuid
           CommandBus.dispatch(
             RecordDomainEvent,
             event_type: OmniModa::KafkaTopics::PRODUCT_UPDATED,
             aggregate_type: "Product",
-            aggregate_id: index + 1,
-            payload: { product_id: index + 1 }
+            aggregate_id: aggregate_id,
+            payload: { product_id: aggregate_id }
           )
         end
         expect(OutboxMessage.pending.count).to eq(2)
@@ -133,12 +135,13 @@ RSpec.describe OutboxPublisher do
       allow(Karafka).to receive(:producer).and_return(producer)
 
       within_tenant(tenant) do
+        aggregate_id = SecureRandom.uuid
         CommandBus.dispatch(
           RecordDomainEvent,
           event_type: OmniModa::KafkaTopics::PRODUCT_CREATED,
           aggregate_type: "Product",
-          aggregate_id: 1,
-          payload: { product_id: 1 }
+          aggregate_id: aggregate_id,
+          payload: { product_id: aggregate_id }
         )
         OutboxMessage.pending.sole.update_columns(
           status: "publishing",

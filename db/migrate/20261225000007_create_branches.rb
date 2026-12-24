@@ -1,7 +1,7 @@
 class CreateBranches < ActiveRecord::Migration[8.1]
   def change
-    create_table :branches do |t|
-      t.references :tenant, null: false, foreign_key: true
+    create_table :branches, id: :uuid, default: -> { "uuidv7()" } do |t|
+      t.references :tenant, type: :uuid, null: false, foreign_key: true
       t.string :name, null: false
       t.string :slug, null: false
       t.string :code
