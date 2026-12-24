@@ -7,7 +7,8 @@ module Payments
   # deterministic stub unless a real provider is explicitly configured.
   class PixProvider
     Result = Data.define(
-      :success, :provider, :external_reference, :txid, :qr_code_payload, :expires_at, :raw_payload, :error
+      :success, :provider, :external_reference, :txid, :qr_code_payload, :qr_code_url, :expires_at,
+      :raw_payload, :error
     ) do
       def amount_cents
         raw_payload.is_a?(Hash) ? raw_payload["amount_cents"] : nil
@@ -18,7 +19,19 @@ module Payments
     class ConfigurationError < Error; end
     class ProviderError < Error; end
 
-    SUPPORTED_PROVIDERS = %w[stub asaas mercadopago].freeze
+    class ApiError < ProviderError
+      attr_reader :status, :code
+
+      def initialize(message, status: nil, code: nil)
+        @status = status
+        @code = code
+        super(message)
+      end
+    end
+
+    class WebhookSignatureError < Error; end
+
+    SUPPORTED_PROVIDERS = %w[stub asaas mercadopago validapay].freeze
     DEFAULT_EXPIRY_MINUTES = 15
 
     attr_reader :tenant, :branch, :provider
@@ -39,6 +52,16 @@ module Payments
       end
 
       def webhook_authorized?(tenant:, raw_body:, headers:, params: {})
+        validapay_secret = Payments::Providers::ValidapayProvider.webhook_secret_for(tenant)
+        if validapay_secret.present?
+          return Payments::Providers::ValidapayProvider.valid_webhook_signature?(
+            raw_body: raw_body,
+            headers: headers,
+            secret: validapay_secret
+          )
+        end
+        return false if tenant&.payment_provider == "validapay"
+
         secret = tenant&.payment_webhook_secret.to_s
         return true if secret.blank? && Rails.env.local?
         return false if secret.blank?
@@ -55,8 +78,13 @@ module Payments
 
       def paid_webhook_payload?(payload)
         data = payload.is_a?(Hash) ? payload : {}
-        status = (data["status"] || data.dig("payment", "status") || data["event"]).to_s.downcase
-        return true if %w[paid approved confirmed received succeeded payment.received].include?(status)
+        event = data["event"].to_s.downcase.presence
+        if event.present?
+          return %w[payment.success payment.received payment.paid payment.approved].include?(event)
+        end
+
+        status = (data["status"] || data.dig("payment", "status")).to_s.downcase
+        return true if %w[paid approved confirmed received succeeded payment.received payment.success].include?(status)
         return true if status.include?("paid") || status.include?("approved")
 
         false
@@ -64,13 +92,23 @@ module Payments
 
       def payment_reference_from(payload)
         data = payload.is_a?(Hash) ? payload : {}
+        metadata = data["metadata"].is_a?(Hash) ? data["metadata"] : {}
         (data["external_reference"] || data["externalReference"] || data["reference"] ||
-          data.dig("payment", "external_reference") || data["pix_payment_id"]).to_s.presence
+          metadata["external_reference"] || metadata["externalReference"] || data["externalId"] ||
+          data.dig("payment", "external_reference") || data["pix_payment_id"] || metadata["pix_payment_id"]).to_s.presence
       end
 
       def payment_txid_from(payload)
         data = payload.is_a?(Hash) ? payload : {}
-        (data["txid"] || data.dig("payment", "txid") || data["endToEndId"]).to_s.presence
+        metadata = data["metadata"].is_a?(Hash) ? data["metadata"] : {}
+        (data["txid"] || data.dig("payment", "txid") || data["endToEndId"] || data["chargeId"] ||
+          data.dig("pix", "txid") || metadata["txid"] || data["paymentId"]).to_s.presence
+      end
+
+      def payment_order_id_from(payload)
+        data = payload.is_a?(Hash) ? payload : {}
+        metadata = data["metadata"].is_a?(Hash) ? data["metadata"] : {}
+        (metadata["order_id"] || metadata["orderId"] || data["order_id"] || data["orderId"]).to_s.presence
       end
 
       private
@@ -103,6 +141,7 @@ module Payments
 
     def stub?
       return true if provider == "stub"
+      return false if provider == "validapay"
       return false if Rails.env.production? && ENV["PIX_STUB"].to_s.strip.downcase != "true"
 
       missing_credentials?
@@ -123,7 +162,7 @@ module Payments
     private
 
     def resolve_provider(explicit)
-      requested = (explicit || ENV["PIX_PROVIDER"]).to_s.strip.downcase
+      requested = (explicit.presence || tenant&.payment_provider.presence || ENV["PIX_PROVIDER"]).to_s.strip.downcase
       requested = "stub" if requested.blank?
       raise ConfigurationError, "Unsupported Pix provider: #{requested}" unless SUPPORTED_PROVIDERS.include?(requested)
 
@@ -162,6 +201,7 @@ module Payments
           amount_cents: amount_cents,
           txid: txid
         ),
+        qr_code_url: nil,
         expires_at: expires_at,
         raw_payload: payload,
         error: nil
@@ -169,6 +209,15 @@ module Payments
     end
 
     def remote_payment(order:, amount_cents:, expires_at:, customer:)
+      if provider == "validapay"
+        return Payments::Providers::ValidapayProvider.new(tenant: tenant, branch: branch).create_pix_charge(
+          order: order,
+          customer: customer,
+          expires_at: expires_at,
+          amount_cents: amount_cents
+        )
+      end
+
       raise ProviderError, "Pix provider #{provider} is not available in this environment" unless remote_configured?
 
       external_reference = "PIX-#{SecureRandom.hex(8).upcase}"
@@ -183,6 +232,7 @@ module Payments
           amount_cents: amount_cents,
           txid: txid
         ),
+        qr_code_url: nil,
         expires_at: expires_at,
         raw_payload: {
           "provider" => provider,
