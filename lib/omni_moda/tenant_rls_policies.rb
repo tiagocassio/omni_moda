@@ -13,6 +13,8 @@ module OmniModa
       social_posts
       conversations
       messages
+      agent_runs
+      agent_tool_calls
       domain_events
       outbox_messages
     ].freeze
@@ -24,6 +26,8 @@ module OmniModa
       social_posts
       conversations
       messages
+      agent_runs
+      agent_tool_calls
     ].freeze
 
     module_function

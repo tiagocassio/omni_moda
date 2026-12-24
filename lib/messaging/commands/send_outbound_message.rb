@@ -6,11 +6,12 @@ module Messaging
       Result = Data.define(:success, :conversation, :message, :error)
 
       def initialize(conversation:, content: nil, body: nil, text: nil, media_url: nil,
-                     sender_name: nil, actor: nil, user: nil)
+                     sender_name: nil, metadata: nil, actor: nil, user: nil)
         @conversation = conversation
         @content = content.presence || body.presence || text.presence
         @media_url = media_url
         @sender_name = sender_name
+        @metadata = metadata.to_h.deep_stringify_keys
         @actor = actor || user
       end
 
@@ -30,7 +31,8 @@ module Messaging
             status: "queued",
             content: content,
             media_url: @media_url,
-            sender_name: @sender_name
+            sender_name: @sender_name,
+            metadata: @metadata
           )
           saved = message.save
           raise ActiveRecord::Rollback unless saved
@@ -118,7 +120,8 @@ module Messaging
               message_id: message.id,
               external_message_id: message.external_message_id,
               content: message.content,
-              media_url: message.media_url
+              media_url: message.media_url,
+              authored_by: message.metadata.to_h["authored_by"]
             }.compact,
             branch_id: @conversation.branch_id
           )

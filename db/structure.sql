@@ -85,6 +85,59 @@ CREATE TABLE public.active_storage_variant_records (
 
 
 --
+-- Name: agent_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.agent_runs (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    conversation_id uuid NOT NULL,
+    inbound_message_id uuid,
+    status character varying DEFAULT 'queued'::character varying NOT NULL,
+    model_name character varying,
+    prompt_tokens integer DEFAULT 0 NOT NULL,
+    completion_tokens integer DEFAULT 0 NOT NULL,
+    tool_calls_count integer DEFAULT 0 NOT NULL,
+    latency_ms integer DEFAULT 0 NOT NULL,
+    error_message text,
+    response_text text,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT agent_runs_completion_tokens_non_negative CHECK ((completion_tokens >= 0)),
+    CONSTRAINT agent_runs_latency_ms_non_negative CHECK ((latency_ms >= 0)),
+    CONSTRAINT agent_runs_prompt_tokens_non_negative CHECK ((prompt_tokens >= 0)),
+    CONSTRAINT agent_runs_status_valid CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'completed'::character varying, 'handoff'::character varying, 'failed'::character varying])::text[]))),
+    CONSTRAINT agent_runs_tool_calls_count_non_negative CHECK ((tool_calls_count >= 0))
+);
+
+ALTER TABLE ONLY public.agent_runs FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: agent_tool_calls; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.agent_tool_calls (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    agent_run_id uuid NOT NULL,
+    tool_name character varying NOT NULL,
+    arguments_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    result_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    duration_ms integer DEFAULT 0 NOT NULL,
+    status character varying DEFAULT 'ok'::character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT agent_tool_calls_duration_ms_non_negative CHECK ((duration_ms >= 0))
+);
+
+ALTER TABLE ONLY public.agent_tool_calls FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -148,8 +201,8 @@ CREATE TABLE public.conversations (
     ig_media_id character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY ((ARRAY['instagram'::character varying, 'whatsapp'::character varying])::text[]))),
-    CONSTRAINT conversations_status_valid CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'handoff'::character varying, 'closed'::character varying])::text[])))
+    CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY (ARRAY[('instagram'::character varying)::text, ('whatsapp'::character varying)::text]))),
+    CONSTRAINT conversations_status_valid CHECK (((status)::text = ANY (ARRAY[('open'::character varying)::text, ('handoff'::character varying)::text, ('closed'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.conversations FORCE ROW LEVEL SECURITY;
@@ -244,8 +297,8 @@ CREATE TABLE public.messages (
     error_message text,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT messages_direction_valid CHECK (((direction)::text = ANY ((ARRAY['inbound'::character varying, 'outbound'::character varying])::text[]))),
-    CONSTRAINT messages_status_valid CHECK (((status)::text = ANY ((ARRAY['received'::character varying, 'queued'::character varying, 'sent'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT messages_direction_valid CHECK (((direction)::text = ANY (ARRAY[('inbound'::character varying)::text, ('outbound'::character varying)::text]))),
+    CONSTRAINT messages_status_valid CHECK (((status)::text = ANY (ARRAY[('received'::character varying)::text, ('queued'::character varying)::text, ('sent'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.messages FORCE ROW LEVEL SECURITY;
@@ -418,7 +471,7 @@ CREATE TABLE public.roles (
     scope_type character varying DEFAULT 'tenant'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT roles_scope_type_valid CHECK (((scope_type)::text = ANY ((ARRAY['tenant'::character varying, 'branch'::character varying])::text[])))
+    CONSTRAINT roles_scope_type_valid CHECK (((scope_type)::text = ANY (ARRAY[('tenant'::character varying)::text, ('branch'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.roles FORCE ROW LEVEL SECURITY;
@@ -456,8 +509,8 @@ CREATE TABLE public.social_posts (
     video_url character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY ((ARRAY['image'::character varying, 'carousel'::character varying, 'reels'::character varying, 'stories'::character varying])::text[]))),
-    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'creating_container'::character varying, 'processing'::character varying, 'published'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY (ARRAY[('image'::character varying)::text, ('carousel'::character varying)::text, ('reels'::character varying)::text, ('stories'::character varying)::text]))),
+    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('creating_container'::character varying)::text, ('processing'::character varying)::text, ('published'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
@@ -489,7 +542,10 @@ CREATE TABLE public.tenants (
     wuzapi_token text,
     webhook_verify_token text,
     whatsapp_phone_number_id character varying,
-    whatsapp_business_account_id character varying
+    whatsapp_business_account_id character varying,
+    ai_agent_enabled boolean DEFAULT true NOT NULL,
+    ai_handoff_on_low_confidence boolean DEFAULT true NOT NULL,
+    ai_system_prompt_override text
 );
 
 
@@ -530,6 +586,22 @@ ALTER TABLE ONLY public.active_storage_blobs
 
 ALTER TABLE ONLY public.active_storage_variant_records
     ADD CONSTRAINT active_storage_variant_records_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: agent_runs agent_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_runs
+    ADD CONSTRAINT agent_runs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: agent_tool_calls agent_tool_calls_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_tool_calls
+    ADD CONSTRAINT agent_tool_calls_pkey PRIMARY KEY (id);
 
 
 --
@@ -708,6 +780,13 @@ CREATE INDEX idx_on_tenant_id_branch_id_last_message_at_9e5b2f19c2 ON public.con
 
 
 --
+-- Name: idx_on_tenant_id_conversation_id_created_at_8814404375; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_conversation_id_created_at_8814404375 ON public.agent_runs USING btree (tenant_id, conversation_id, created_at);
+
+
+--
 -- Name: index_active_storage_attachments_on_blob_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -733,6 +812,76 @@ CREATE UNIQUE INDEX index_active_storage_blobs_on_key ON public.active_storage_b
 --
 
 CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.active_storage_variant_records USING btree (blob_id, variation_digest);
+
+
+--
+-- Name: index_agent_runs_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_runs_on_branch_id ON public.agent_runs USING btree (branch_id);
+
+
+--
+-- Name: index_agent_runs_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_runs_on_conversation_id ON public.agent_runs USING btree (conversation_id);
+
+
+--
+-- Name: index_agent_runs_on_inbound_message_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_runs_on_inbound_message_id ON public.agent_runs USING btree (inbound_message_id);
+
+
+--
+-- Name: index_agent_runs_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_runs_on_tenant_id ON public.agent_runs USING btree (tenant_id);
+
+
+--
+-- Name: index_agent_runs_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_runs_on_tenant_id_and_branch_id_and_status ON public.agent_runs USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_agent_tool_calls_on_agent_run_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_tool_calls_on_agent_run_id ON public.agent_tool_calls USING btree (agent_run_id);
+
+
+--
+-- Name: index_agent_tool_calls_on_agent_run_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_tool_calls_on_agent_run_id_and_created_at ON public.agent_tool_calls USING btree (agent_run_id, created_at);
+
+
+--
+-- Name: index_agent_tool_calls_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_tool_calls_on_branch_id ON public.agent_tool_calls USING btree (branch_id);
+
+
+--
+-- Name: index_agent_tool_calls_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_tool_calls_on_tenant_id ON public.agent_tool_calls USING btree (tenant_id);
+
+
+--
+-- Name: index_agent_tool_calls_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_agent_tool_calls_on_tenant_id_and_branch_id_and_status ON public.agent_tool_calls USING btree (tenant_id, branch_id, status);
 
 
 --
@@ -1300,6 +1449,14 @@ ALTER TABLE ONLY public.outbox_messages
 
 
 --
+-- Name: agent_tool_calls fk_rails_4076509d87; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_tool_calls
+    ADD CONSTRAINT fk_rails_4076509d87 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: conversations fk_rails_48f3eb830e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1316,11 +1473,35 @@ ALTER TABLE ONLY public.domain_events
 
 
 --
+-- Name: agent_runs fk_rails_55b2ea23f4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_runs
+    ADD CONSTRAINT fk_rails_55b2ea23f4 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: role_permissions fk_rails_60126080bd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permissions
     ADD CONSTRAINT fk_rails_60126080bd FOREIGN KEY (role_id) REFERENCES public.roles(id);
+
+
+--
+-- Name: agent_tool_calls fk_rails_637ac09801; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_tool_calls
+    ADD CONSTRAINT fk_rails_637ac09801 FOREIGN KEY (agent_run_id) REFERENCES public.agent_runs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: agent_runs fk_rails_6502dce1e8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_runs
+    ADD CONSTRAINT fk_rails_6502dce1e8 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -1436,6 +1617,14 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: agent_tool_calls fk_rails_bcba310866; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_tool_calls
+    ADD CONSTRAINT fk_rails_bcba310866 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1452,11 +1641,27 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
+-- Name: agent_runs fk_rails_d04bacc101; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_runs
+    ADD CONSTRAINT fk_rails_d04bacc101 FOREIGN KEY (inbound_message_id) REFERENCES public.messages(id);
+
+
+--
 -- Name: roles fk_rails_d7321fcec4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.roles
     ADD CONSTRAINT fk_rails_d7321fcec4 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: agent_runs fk_rails_d7990b3285; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_runs
+    ADD CONSTRAINT fk_rails_d7990b3285 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
 
 
 --
@@ -1498,6 +1703,18 @@ ALTER TABLE ONLY public.products
 ALTER TABLE ONLY public.conversations
     ADD CONSTRAINT fk_rails_ff7bbf9f7d FOREIGN KEY (branch_id) REFERENCES public.branches(id);
 
+
+--
+-- Name: agent_runs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.agent_runs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: agent_tool_calls; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.agent_tool_calls ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: branches; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1570,6 +1787,20 @@ ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: agent_runs tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.agent_runs USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
+-- Name: agent_tool_calls tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.agent_tool_calls USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
 
 --
 -- Name: branches tenant_isolation; Type: POLICY; Schema: public; Owner: -
@@ -1666,6 +1897,11 @@ CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULL
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000036'),
+('20261225000035'),
+('20261225000034'),
+('20261225000033'),
+('20261225000032'),
 ('20261225000031'),
 ('20261225000030'),
 ('20261225000029'),

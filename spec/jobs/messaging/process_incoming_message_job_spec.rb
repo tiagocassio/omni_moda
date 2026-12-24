@@ -6,6 +6,10 @@ RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
   let(:tenant) { create(:tenant, slug: "demo", whatsapp_driver: "wuzapi") }
   let(:branch) { within_tenant(tenant) { tenant.headquarters_branch } }
 
+  before do
+    within_tenant(tenant) { tenant.update!(ai_agent_enabled: false) }
+  end
+
   it "parses the webhook payload inside the tenant context and persists the inbound message" do
     payload = {
       "from" => "5511999990000",

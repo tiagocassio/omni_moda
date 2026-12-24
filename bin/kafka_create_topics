@@ -26,6 +26,9 @@ TOPICS=(
   message-received
   message-sent
   conversation-handoff-requested
+  agent-run-completed
+  agent-handoff-triggered
+  agent-run-failed
 )
 
 if command -v docker >/dev/null 2>&1 && docker compose ps kafka 2>/dev/null | grep -q "running\|Up"; then

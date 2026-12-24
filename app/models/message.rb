@@ -7,6 +7,8 @@ class Message < ApplicationRecord
 
   belongs_to :branch
   belongs_to :conversation
+  has_many :agent_runs, class_name: "AgentRun", foreign_key: :inbound_message_id, dependent: :nullify,
+                        inverse_of: :inbound_message
 
   enum :direction, { inbound: "inbound", outbound: "outbound" }, validate: true
   enum :status, {
@@ -27,6 +29,10 @@ class Message < ApplicationRecord
   validate :conversation_matches_tenant_and_branch
 
   scope :chronological, -> { order(:created_at, :id) }
+
+  def ai_authored?
+    metadata.to_h.slice("authored_by", "source").value?("ai") || ActiveModel::Type::Boolean.new.cast(metadata.to_h["ai_generated"])
+  end
 
   private
 

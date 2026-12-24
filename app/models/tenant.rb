@@ -13,6 +13,8 @@ class Tenant < ApplicationRecord
   has_many :social_posts, dependent: :destroy
   has_many :conversations, dependent: :destroy
   has_many :messages, dependent: :destroy
+  has_many :agent_runs, dependent: :destroy
+  has_many :agent_tool_calls, dependent: :destroy
 
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
@@ -23,6 +25,7 @@ class Tenant < ApplicationRecord
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/ }
+  validates :ai_agent_enabled, :ai_handoff_on_low_confidence, inclusion: { in: [ true, false ] }
 
   after_create :create_headquarters_branch!
 

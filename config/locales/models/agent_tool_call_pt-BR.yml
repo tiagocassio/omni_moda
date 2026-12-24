@@ -1,0 +1,24 @@
+pt-BR:
+  activerecord:
+    models:
+      agent_tool_call:
+        one: "Chamada de ferramenta"
+        other: "Chamadas de ferramenta"
+    attributes:
+      agent_tool_call:
+        tool_name: "Ferramenta"
+        arguments_json: "Argumentos"
+        result_json: "Resultado"
+        duration_ms: "Duração (ms)"
+        status: "Status"
+        agent_run: "Execução"
+        branch: "Filial"
+    errors:
+      models:
+        agent_tool_call:
+          attributes:
+            agent_run:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            duration_ms:
+              not_a_number: "não é um número"
+              greater_than_or_equal_to: "deve ser maior ou igual a %{count}"

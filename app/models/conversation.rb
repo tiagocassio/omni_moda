@@ -9,6 +9,7 @@ class Conversation < ApplicationRecord
   belongs_to :product, optional: true
   belongs_to :product_variant, optional: true
   has_many :messages, dependent: :destroy
+  has_many :agent_runs, dependent: :destroy
 
   enum :channel, { instagram: "instagram", whatsapp: "whatsapp" },
        default: "whatsapp", validate: true

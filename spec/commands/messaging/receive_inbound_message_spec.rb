@@ -9,6 +9,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
   let!(:variant) { create(:product_variant, product: product, branch: branch, sku: "VEST-001") }
 
   before do
+    within_tenant(tenant) { tenant.update!(ai_agent_enabled: false) }
     allow(Ai::HandleIncomingMessageService).to receive(:call).and_call_original
     allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
   end
