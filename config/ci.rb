@@ -3,6 +3,8 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
+  step "Architecture: Controller writes", "bin/ci_controller_writes"
+
   step "Tests: RSpec", "bundle exec rspec"
 
   step "Style: Ruby", "bin/rubocop"
