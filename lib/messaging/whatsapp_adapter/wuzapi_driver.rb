@@ -19,7 +19,7 @@ module Messaging
         message_id = external_message_id.presence || "wuzapi-#{SecureRandom.uuid}"
         return delivery_success(message_id) if stub_delivery?(:whatsapp)
 
-        token = wuzapi_token
+        token = whatsapp_token
         return delivery_failure("WuzAPI credentials not configured") if token.blank?
 
         response = post_json(
@@ -36,7 +36,7 @@ module Messaging
         message_id = external_message_id.presence || "wuzapi-#{SecureRandom.uuid}"
         return delivery_success(message_id) if stub_delivery?(:whatsapp)
 
-        token = wuzapi_token
+        token = whatsapp_token
         return delivery_failure("WuzAPI credentials not configured") if token.blank?
 
         response = post_json(
@@ -92,12 +92,12 @@ module Messaging
         )
       end
 
-      def wuzapi_token
-        credential(:wuzapi_token).presence || credential(:whatsapp_access_token).presence
+      def whatsapp_token
+        credential(:whatsapp_access_token)
       end
 
       def base_url
-        credential(:wuzapi_base_url).presence ||
+        credential(:whatsapp_base_url).presence ||
           ENV.fetch("WUZAPI_BASE_URL", DEFAULT_BASE_URL).delete_suffix("/")
       end
     end

@@ -41,20 +41,20 @@ RSpec.describe Tenant, type: :model do
     expect(tenant.reload.instagram_access_token).to eq("secret-token-123")
   end
 
-  it "encrypts wuzapi and webhook tokens and redacts them from inspect" do
-    tenant = create(:tenant, wuzapi_token: "wuzapi-secret-123", webhook_verify_token: "verify-secret-123")
-    raw_wuzapi = Tenant.connection.select_value(
-      "SELECT wuzapi_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
+  it "encrypts WhatsApp and webhook tokens and redacts them from inspect" do
+    tenant = create(:tenant, whatsapp_access_token: "whatsapp-secret-123", webhook_verify_token: "verify-secret-123")
+    raw_whatsapp = Tenant.connection.select_value(
+      "SELECT whatsapp_access_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
     )
     raw_verify = Tenant.connection.select_value(
       "SELECT webhook_verify_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
     )
 
-    expect(raw_wuzapi).not_to include("wuzapi-secret-123")
+    expect(raw_whatsapp).not_to include("whatsapp-secret-123")
     expect(raw_verify).not_to include("verify-secret-123")
-    expect(tenant.reload.wuzapi_token).to eq("wuzapi-secret-123")
+    expect(tenant.reload.whatsapp_access_token).to eq("whatsapp-secret-123")
     expect(tenant.webhook_verify_token).to eq("verify-secret-123")
-    expect(tenant.inspect).not_to include("wuzapi-secret-123")
+    expect(tenant.inspect).not_to include("whatsapp-secret-123")
     expect(tenant.inspect).not_to include("verify-secret-123")
   end
 

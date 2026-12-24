@@ -55,7 +55,7 @@ RSpec.describe "WhatsApp webhooks", type: :request do
     end
 
     it "verifies the wuzapi token when one is configured" do
-      tenant.update!(wuzapi_token: "wuzapi-secret")
+      tenant.update!(whatsapp_access_token: "wuzapi-secret")
       payload = { event: "Message", data: { Info: { Sender: "5511999990000", ID: "wamid-wuzapi-token" },
                                             Message: { conversation: "Oi" } } }
       body = payload.to_json

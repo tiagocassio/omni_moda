@@ -9,8 +9,7 @@ class CreateBranches < ActiveRecord::Migration[8.1]
       t.string :whatsapp_phone
       t.string :instagram_handle
       t.boolean :active, null: false, default: true
-      t.string :wuzapi_base_url
-      t.text :wuzapi_token
+      t.string :whatsapp_base_url
       t.text :webhook_verify_token
       t.string :ig_user_id
       t.string :whatsapp_phone_number_id

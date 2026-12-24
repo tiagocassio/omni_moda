@@ -80,7 +80,7 @@ RSpec.describe Messaging::WhatsappAdapter do
   end
 
   it "sends WuzAPI text and media messages using tenant credentials and redacts tokens" do
-    tenant.update!(wuzapi_base_url: "https://wuzapi.test", wuzapi_token: "wuzapi-secret")
+    tenant.update!(whatsapp_base_url: "https://wuzapi.test", whatsapp_access_token: "wuzapi-secret")
     conversation = create(:conversation, tenant: tenant, branch: branch, external_user_id: "5511999990000")
     adapter = described_class.new(tenant: tenant, branch: branch, driver: "wuzapi")
     stub_request(:post, "https://wuzapi.test/chat/send/text")
@@ -136,7 +136,7 @@ RSpec.describe Messaging::WhatsappAdapter do
   end
 
   it "redacts delivery errors and honors WHATSAPP_STUB=true" do
-    tenant.update!(wuzapi_base_url: "https://wuzapi.test", wuzapi_token: "wuzapi-secret")
+    tenant.update!(whatsapp_base_url: "https://wuzapi.test", whatsapp_access_token: "wuzapi-secret")
     conversation = create(:conversation, tenant: tenant, branch: branch, external_user_id: "5511999990000")
     adapter = described_class.new(tenant: tenant, branch: branch, driver: "wuzapi")
     stub_request(:post, "https://wuzapi.test/chat/send/text")

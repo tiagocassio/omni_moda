@@ -334,6 +334,13 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   `create_*` migrations and RLS policy `enable_*` batches in `db/migrate`. Reshape
   migrations by moving `db/structure.sql` aside, rebuilding the database from
   migration files and regenerating `db/structure.sql`.
+- **Provider-agnostic schema naming**: never name database columns after external
+  tools or providers (for example `wuzapi_base_url`, `wuzapi_token`, `validapay_*`,
+  `asaas_*`). Use generic channel/domain columns (`whatsapp_base_url`,
+  `whatsapp_access_token`) or JSONB `settings`/encrypted `credentials` columns for
+  provider-specific data; integration names belong in adapter code and data rows,
+  not schema identifiers. `spec/lint/migration_conventions_spec.rb` guards this
+  and the no-incremental-migrations rule.
 - **UUID primary and foreign keys**: all domain tables and Active Storage tables use
   UUID primary and foreign keys with PostgreSQL 18 native `uuidv7()` defaults; never
   add sequential `bigint` IDs to domain tables. Rails generators default to

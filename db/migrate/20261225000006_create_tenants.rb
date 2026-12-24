@@ -9,12 +9,11 @@ class CreateTenants < ActiveRecord::Migration[8.1]
       t.text :instagram_webhook_verify_token
       t.text :whatsapp_access_token
       t.text :whatsapp_webhook_secret
+      t.string :whatsapp_base_url
       t.string :whatsapp_phone
       t.string :instagram_handle
       t.text :bio
       t.string :ig_user_id
-      t.string :wuzapi_base_url
-      t.text :wuzapi_token
       t.text :webhook_verify_token
       t.string :whatsapp_phone_number_id
       t.string :whatsapp_business_account_id

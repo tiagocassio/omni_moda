@@ -10,7 +10,7 @@ module Webhooks
       return head :bad_request unless payload.is_a?(Hash)
 
       branch = branch_for_request(tenant) || wuzapi_branch(tenant, payload)
-      return head :forbidden unless wuzapi_token_valid?(tenant, branch)
+      return head :forbidden unless whatsapp_token_valid?(tenant, branch)
 
       enqueue_incoming(tenant: tenant, branch: branch, channel: "whatsapp", payload: payload, driver: "wuzapi")
       head :ok
@@ -60,8 +60,8 @@ module Webhooks
       Tenant.find_by(slug: slug.to_s.strip.downcase)
     end
 
-    def wuzapi_token_valid?(tenant, branch)
-      token = credential_for(tenant, branch, :wuzapi_token)
+    def whatsapp_token_valid?(tenant, branch)
+      token = credential_for(tenant, branch, :whatsapp_access_token)
       return true if token.blank?
 
       provided = params[:token].presence ||

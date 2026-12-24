@@ -117,7 +117,6 @@ module Messaging
 
     def redact(message)
       tokens = [
-        credential(:wuzapi_token),
         credential(:whatsapp_access_token),
         credential(:instagram_access_token),
         credential(:webhook_verify_token)
