@@ -2,21 +2,43 @@
 
 module Ui
   class CardComponent < ViewComponent::Base
-    def initialize(title: nil, subtitle: nil, padding: :normal, html: {})
+    VARIANTS = {
+      plain: nil,
+      bordered: "card-border",
+      dashed: "card-dash"
+    }.freeze
+
+    SIZES = {
+      xs: "card-xs",
+      sm: "card-sm",
+      md: "card-md",
+      lg: "card-lg",
+      xl: "card-xl"
+    }.freeze
+
+    PADDINGS = {
+      normal: "card-body gap-4",
+      compact: "card-body gap-3 p-4"
+    }.freeze
+
+    def initialize(title: nil, subtitle: nil, padding: :normal, variant: :plain, size: nil, html: {})
       @title = title
       @subtitle = subtitle
       @padding = padding.to_sym
-      raise ArgumentError, "unknown padding: #{@padding}" unless %i[normal compact].include?(@padding)
-
+      @padding_class = PADDINGS.fetch(@padding) do
+        raise ArgumentError, "unknown padding: #{@padding}"
+      end
+      @variant_class = VARIANTS.fetch(variant.to_sym)
+      @size_class = SIZES.fetch(size.to_sym) if size
       @html = HtmlOptions.normalize(html)
     end
 
     def call
-      classes = [ "card bg-base-100 shadow-sm", @html[:class] ].compact.join(" ")
-      body_classes = @padding == :compact ? "card-body gap-3 p-4" : "card-body gap-4"
+      classes = [ "card", "bg-base-100", ("shadow-sm" unless @variant_class),
+                  @variant_class, @size_class, @html[:class] ].compact.join(" ")
 
       tag.section(class: classes, **@html.except(:class)) do
-        tag.div(class: body_classes) do
+        tag.div(class: @padding_class) do
           safe_join([ header, content ].compact)
         end
       end

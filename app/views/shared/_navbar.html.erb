@@ -6,7 +6,11 @@
         <span><%= t("navigation.brand") %></span>
       <% end %>
       <% if current_tenant %>
-        <span class="badge badge-outline hidden sm:inline-flex"><%= current_tenant.name %></span>
+        <%= render Ui::BadgeComponent.new(
+              text: current_tenant.name,
+              variant: :outline,
+              html: { class: "hidden sm:inline-flex" }
+            ) %>
       <% end %>
     </div>
 

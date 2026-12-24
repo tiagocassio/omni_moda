@@ -16,4 +16,25 @@ class Ui::AlertComponentPreview < ViewComponent::Preview
   def warning
     render Ui::AlertComponent.new(message: I18n.t("flash.membership_required"), variant: :warning)
   end
+
+  def soft
+    render Ui::AlertComponent.new(message: I18n.t("flash.signed_in"), variant: :success, style: :soft)
+  end
+
+  def outline
+    render Ui::AlertComponent.new(message: I18n.t("flash.membership_required"), variant: :warning, style: :outline)
+  end
+
+  def dash
+    render Ui::AlertComponent.new(message: I18n.t("flash.authentication_required"), variant: :info, style: :dash)
+  end
+
+  def with_title
+    render Ui::AlertComponent.new(
+      title: I18n.t("design_system.alert_title"),
+      message: I18n.t("design_system.alert_description"),
+      variant: :info,
+      direction: :responsive
+    )
+  end
 end

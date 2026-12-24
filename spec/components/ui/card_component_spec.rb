@@ -20,7 +20,20 @@ RSpec.describe Ui::CardComponent, type: :component do
     expect(html).to include("gap-3 p-4")
   end
 
-  it "raises on an unknown padding" do
+  it "supports bordered, dashed and sized cards" do
+    bordered = render_inline(described_class.new(variant: :bordered, size: :lg)) { "Conteúdo" }.to_html
+    dashed = render_inline(described_class.new(variant: :dashed, size: :sm)) { "Conteúdo" }.to_html
+
+    expect(bordered).to include("card-border")
+    expect(bordered).to include("card-lg")
+    expect(bordered).not_to include("shadow-sm")
+    expect(dashed).to include("card-dash")
+    expect(dashed).to include("card-sm")
+  end
+
+  it "raises on an unknown padding, variant or size" do
     expect { described_class.new(padding: :huge) }.to raise_error(ArgumentError, /padding/)
+    expect { described_class.new(variant: :nope) }.to raise_error(KeyError)
+    expect { described_class.new(size: :huge) }.to raise_error(KeyError)
   end
 end

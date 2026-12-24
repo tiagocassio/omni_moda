@@ -16,4 +16,24 @@ class Ui::ButtonComponentPreview < ViewComponent::Preview
   def error
     render Ui::ButtonComponent.new(label: I18n.t("admin.shared.delete"), variant: :error, type: "button")
   end
+
+  def soft
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.cancel"), variant: :soft, type: "button")
+  end
+
+  def dash
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.view"), variant: :dash, type: "button")
+  end
+
+  def loading
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.save"), loading: true, type: "button")
+  end
+
+  def disabled
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.delete"), variant: :error, disabled: true, type: "button")
+  end
+
+  def large_block
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.save"), size: :lg, block: true)
+  end
 end

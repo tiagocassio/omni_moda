@@ -4,6 +4,8 @@ pt-BR:
 
   design_system:
     title: "Sistema de design"
+    alert_title: "Aviso"
+    alert_description: "Esta é uma mensagem de exemplo."
 
   flash:
     authentication_required: "Faça login para continuar."

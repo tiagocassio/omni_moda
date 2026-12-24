@@ -19,4 +19,24 @@ class Ui::CardComponentPreview < ViewComponent::Preview
       I18n.t("admin.social_posts.index.highlights_empty")
     end
   end
+
+  def bordered
+    render Ui::CardComponent.new(
+      title: I18n.t("dashboard.show.title"),
+      variant: :bordered,
+      size: :lg
+    ) do
+      I18n.t("dashboard.show.manage_catalog")
+    end
+  end
+
+  def dashed
+    render Ui::CardComponent.new(
+      title: I18n.t("admin.social_posts.index.highlights_title"),
+      variant: :dashed,
+      size: :sm
+    ) do
+      I18n.t("admin.social_posts.index.highlights_empty")
+    end
+  end
 end

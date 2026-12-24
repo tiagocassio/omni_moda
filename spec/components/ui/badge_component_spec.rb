@@ -18,8 +18,17 @@ RSpec.describe Ui::BadgeComponent, type: :component do
     expect(html).to include("badge-outline")
   end
 
-  it "raises on an unknown variant or size" do
+  it "supports color and style together plus xl size" do
+    html = render_inline(described_class.new(text: "Destaque", variant: :accent, style: :soft, size: :xl)).to_html
+
+    expect(html).to include("badge-accent")
+    expect(html).to include("badge-soft")
+    expect(html).to include("badge-xl")
+  end
+
+  it "raises on an unknown variant, style or size" do
     expect { described_class.new(text: "X", variant: :nope) }.to raise_error(KeyError)
+    expect { described_class.new(text: "X", style: :nope) }.to raise_error(KeyError)
     expect { described_class.new(text: "X", size: :huge) }.to raise_error(ArgumentError, /badge size/)
   end
 end

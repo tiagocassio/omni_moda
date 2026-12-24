@@ -26,9 +26,10 @@
           <h1 class="text-3xl font-semibold tracking-tight"><%= @product.name %></h1>
           <p class="mt-1 text-sm opacity-60">/s/<%= current_tenant.slug %> · <%= @product.slug %></p>
         </div>
-        <span class="badge <%= @product.active? ? "badge-success" : "badge-ghost" %>">
-          <%= @product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge") %>
-        </span>
+        <%= render Ui::BadgeComponent.new(
+              text: @product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge"),
+              variant: @product.active? ? :success : :ghost
+            ) %>
       </div>
 
       <dl class="grid gap-4 text-sm sm:grid-cols-2">
@@ -41,7 +42,7 @@
           <dd class="mt-1 flex flex-wrap gap-1">
             <% if @product.tags.any? %>
               <% @product.tags.each do |tag| %>
-                <span class="badge badge-outline badge-sm"><%= tag %></span>
+                <%= render Ui::BadgeComponent.new(text: tag, variant: :outline) %>
               <% end %>
             <% else %>
               <%= t("admin.products.show.no_tags") %>
