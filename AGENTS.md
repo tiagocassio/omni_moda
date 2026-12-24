@@ -71,6 +71,25 @@
 - Keep hand-written and component buttons at `btn-sm` (or square/circle chrome
   icon buttons). `spec/lint/button_size_spec.rb` enforces the standard across views
   and component templates.
+- The design system follows the **Ateliê Editorial** identity: the default DaisyUI 5
+  theme `omnimoda` in `app/assets/stylesheets/application.tailwind.css` (warm paper
+  `base-100 #f7f4ef`, `base-200 #efeae2`, `base-300 #dfd9ce`, ink `#1a1817`, forest
+  `primary #233329`, terracotta `secondary #b45a3c`, muted `accent #5c554e`; 1px
+  borders, zero depth/noise, compact radii) and the `Fraunces`/`DM Sans`/`IBM Plex
+  Mono` font tokens loaded in the application and Lookbook preview layouts. Use
+  `font-display tracking-tight` for `h1`/page titles, `font-sans` for body copy,
+  uppercase small `tracking-wide text-accent` labels, and `font-mono tabular-nums`
+  for SKUs, prices (`R$`), stock counts, countdowns and order codes. Surfaces are
+  flat: no drop shadows, gradients or pill-shaped primary actions. Prefer
+  retail/atelier Lucide icons (`message-circle`, `tag`, `package`, `shirt`,
+  `receipt-text`, `circle-check`, `user-round`, `sliders-horizontal`, `store`) and
+  avoid AI-cliché icons (`sparkles`, `bot`, `wand-2`, `brain`). Copy stays pt-BR via
+  I18n in plain fashion-retail language with direct infinitive actions ("Salvar
+  peça", "Separar e gerar Pix", "Confirmar pagamento", "Assumir conversa"), replacing
+  AI/SaaS jargon such as "Agente de IA", "Handoff humano", "Provador Virtual com IA",
+  "Reserva TTL" and "Checkout Pix". The Admin carries the full identity; `/s/:store_slug`
+  remains neutral with white hairline surfaces so each store's brand and product
+  photography stay the hero. See `docs/adr/0006-design-system.md`.
 - See `docs/adr/0006-design-system.md` for the full design-system decision record.
 
 ## Conventions
