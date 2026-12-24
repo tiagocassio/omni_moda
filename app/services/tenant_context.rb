@@ -59,4 +59,18 @@ module TenantContext
       )
     end
   end
+
+  # Runs the block inside a savepoint with the tenant RLS setting applied, so
+  # commands own their transaction boundary while staying inside the request/
+  # job tenant context. Without a tenant it falls back to a plain transaction
+  # and RLS fails closed.
+  def write_transaction(tenant: Current.tenant, **options, &block)
+    tenant_id = tenant.respond_to?(:id) ? tenant.id : tenant
+    return ApplicationRecord.transaction(**options, &block) if tenant_id.blank?
+
+    ApplicationRecord.transaction(**{ requires_new: true }.merge(options)) do
+      write_setting(tenant_id)
+      yield
+    end
+  end
 end
