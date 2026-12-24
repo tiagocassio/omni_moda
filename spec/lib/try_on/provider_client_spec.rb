@@ -54,4 +54,16 @@ RSpec.describe TryOn::ProviderClient do
     expect(result.success).to be(false)
     expect(result.error).to include("credentials")
   end
+
+  it "defaults production to the remote provider and refuses to stub implicitly" do
+    allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new("production"))
+    allow(ENV).to receive(:[]).and_call_original
+    allow(ENV).to receive(:[]).with("TRY_ON_PROVIDER").and_return(nil)
+    allow(ENV).to receive(:[]).with("TRY_ON_STUB").and_return(nil)
+
+    client = described_class.new(tenant: tenant)
+
+    expect(client.provider).to eq("gemini_image")
+    expect(client.stub?).to be(false)
+  end
 end

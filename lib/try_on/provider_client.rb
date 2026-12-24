@@ -96,9 +96,9 @@ module TryOn
       flag = ENV["TRY_ON_STUB"].to_s.strip.downcase
       return true if flag == "true"
       return false if flag == "false"
-      return true if Rails.env.local?
+      return false if Rails.env.production?
 
-      false
+      Rails.env.local?
     end
 
     def redact(text)
@@ -116,7 +116,7 @@ module TryOn
 
     def resolve_provider(explicit)
       requested = (explicit || ENV["TRY_ON_PROVIDER"]).to_s.strip.downcase
-      requested = "stub" if requested.blank?
+      requested = Rails.env.production? ? "gemini_image" : "stub" if requested.blank?
       unless SUPPORTED_PROVIDERS.include?(requested)
         raise ConfigurationError, "Unsupported try-on provider: #{requested}"
       end

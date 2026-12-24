@@ -47,6 +47,14 @@ RSpec.describe Payments::PixProvider do
     end.to raise_error(Payments::PixProvider::ConfigurationError)
   end
 
+  it "never silently stubs a remote provider in production" do
+    allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new("production"))
+
+    expect do
+      described_class.for(tenant: tenant, provider: "asaas").create_payment(order: order)
+    end.to raise_error(Payments::PixProvider::ProviderError, /not available in this environment/)
+  end
+
   it "validates webhook tokens and HMAC signatures" do
     within_tenant(tenant) { tenant.update!(payment_webhook_secret: "pix-secret") }
     headers = ActiveSupport::HashWithIndifferentAccess.new

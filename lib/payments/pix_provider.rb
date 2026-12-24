@@ -102,7 +102,10 @@ module Payments
     end
 
     def stub?
-      provider == "stub" || missing_credentials?
+      return true if provider == "stub"
+      return false if Rails.env.production? && ENV["PIX_STUB"].to_s.strip.downcase != "true"
+
+      missing_credentials?
     end
 
     def create_payment(order: nil, expires_at: nil, amount_cents: nil, customer: nil)

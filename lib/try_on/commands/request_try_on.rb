@@ -31,7 +31,8 @@ module TryOn
         @consent_version = consent_version.to_s.strip.presence
         @retention_hours = (retention_hours || ENV.fetch("TRY_ON_RETENTION_HOURS", DEFAULT_RETENTION_HOURS)).to_f
         @expires_at = expires_at || (Time.current + @retention_hours.hours)
-        @provider = (provider.presence || ENV.fetch("TRY_ON_PROVIDER", "stub")).to_s.strip.downcase
+        @provider = (provider.presence || ENV["TRY_ON_PROVIDER"].presence ||
+          (Rails.env.production? ? "gemini_image" : "stub")).to_s.strip.downcase
         @metadata = metadata.to_h.deep_stringify_keys
         @tenant = tenant || conversation&.tenant || @product&.tenant || @product_variant&.tenant || Current.tenant
         @branch = branch || conversation&.branch || @product_variant&.branch || Current.branch
