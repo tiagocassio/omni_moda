@@ -25,6 +25,9 @@ class CreatePixPayments < ActiveRecord::Migration[8.1]
                                                                  where: "external_reference IS NOT NULL"
     add_index :pix_payments, [ :tenant_id, :branch_id, :status ]
     add_index :pix_payments, [ :tenant_id, :order_id ]
+    add_index :pix_payments, [ :tenant_id, :order_id ], unique: true,
+                                                        where: "status = 'pending'",
+                                                        name: "index_pix_payments_one_pending_per_order"
     add_index :pix_payments, [ :tenant_id, :txid ]
   end
 end

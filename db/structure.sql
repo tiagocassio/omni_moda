@@ -163,8 +163,6 @@ CREATE TABLE public.branches (
     whatsapp_phone character varying,
     instagram_handle character varying,
     active boolean DEFAULT true NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
     wuzapi_base_url character varying,
     wuzapi_token text,
     webhook_verify_token text,
@@ -175,7 +173,9 @@ CREATE TABLE public.branches (
     instagram_access_token text,
     instagram_app_secret text,
     instagram_webhook_verify_token text,
-    payment_settings text
+    payment_settings text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
 
 ALTER TABLE ONLY public.branches FORCE ROW LEVEL SECURITY;
@@ -349,9 +349,9 @@ CREATE TABLE public.orders (
     total_cents integer DEFAULT 0 NOT NULL,
     paid_at timestamp(6) without time zone,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    idempotency_key character varying(255),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    idempotency_key character varying(255),
     CONSTRAINT orders_channel_valid CHECK (((channel)::text = ANY (ARRAY[('storefront'::character varying)::text, ('whatsapp'::character varying)::text, ('instagram'::character varying)::text, ('admin'::character varying)::text]))),
     CONSTRAINT orders_status_valid CHECK (((status)::text = ANY (ARRAY[('pending_payment'::character varying)::text, ('paid'::character varying)::text, ('fulfilled'::character varying)::text, ('cancelled'::character varying)::text, ('expired'::character varying)::text]))),
     CONSTRAINT orders_subtotal_cents_non_negative CHECK ((subtotal_cents >= 0)),
@@ -411,8 +411,8 @@ CREATE TABLE public.payment_attempts (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT payment_attempts_duration_non_negative CHECK (((duration_ms IS NULL) OR (duration_ms >= 0))),
-    CONSTRAINT payment_attempts_payment_method_valid CHECK (((payment_method)::text = ANY ((ARRAY['pix'::character varying, 'boleto'::character varying, 'card'::character varying])::text[]))),
-    CONSTRAINT payment_attempts_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'unknown'::character varying])::text[])))
+    CONSTRAINT payment_attempts_payment_method_valid CHECK (((payment_method)::text = ANY (ARRAY[('pix'::character varying)::text, ('boleto'::character varying)::text, ('card'::character varying)::text]))),
+    CONSTRAINT payment_attempts_status_valid CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('succeeded'::character varying)::text, ('failed'::character varying)::text, ('unknown'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.payment_attempts FORCE ROW LEVEL SECURITY;
@@ -445,7 +445,7 @@ CREATE TABLE public.payment_routes (
     enabled boolean DEFAULT true NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT payment_routes_payment_method_valid CHECK (((payment_method)::text = ANY ((ARRAY['pix'::character varying, 'boleto'::character varying, 'card'::character varying, 'all'::character varying])::text[]))),
+    CONSTRAINT payment_routes_payment_method_valid CHECK (((payment_method)::text = ANY (ARRAY[('pix'::character varying)::text, ('boleto'::character varying)::text, ('card'::character varying)::text, ('all'::character varying)::text]))),
     CONSTRAINT payment_routes_priority_positive CHECK ((priority > 0))
 );
 
@@ -707,8 +707,6 @@ CREATE TABLE public.tenants (
     instagram_handle character varying,
     bio text,
     ig_user_id character varying,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
     wuzapi_base_url character varying,
     wuzapi_token text,
     webhook_verify_token text,
@@ -716,7 +714,9 @@ CREATE TABLE public.tenants (
     whatsapp_business_account_id character varying,
     ai_agent_enabled boolean DEFAULT true NOT NULL,
     ai_handoff_on_low_confidence boolean DEFAULT true NOT NULL,
-    ai_system_prompt_override text
+    ai_system_prompt_override text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
 
 
@@ -2959,15 +2959,10 @@ ALTER TABLE public.try_on_jobs ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
-('20261225000057'),
 ('20261225000056'),
-('20261225000055'),
 ('20261225000054'),
 ('20261225000053'),
 ('20261225000052'),
-('20261225000051'),
-('20261225000050'),
-('20261225000049'),
 ('20261225000048'),
 ('20261225000047'),
 ('20261225000046'),
@@ -2984,14 +2979,11 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261225000035'),
 ('20261225000034'),
 ('20261225000033'),
-('20261225000032'),
 ('20261225000031'),
 ('20261225000030'),
 ('20261225000029'),
 ('20261225000028'),
 ('20261225000027'),
-('20261225000026'),
-('20261225000025'),
 ('20261225000024'),
 ('20261225000023'),
 ('20261225000022'),

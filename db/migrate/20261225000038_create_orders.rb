@@ -14,6 +14,7 @@ class CreateOrders < ActiveRecord::Migration[8.1]
       t.integer :total_cents, null: false, default: 0
       t.datetime :paid_at
       t.jsonb :metadata, null: false, default: {}
+      t.string :idempotency_key, limit: 255
 
       t.timestamps
     end
@@ -30,5 +31,8 @@ class CreateOrders < ActiveRecord::Migration[8.1]
     add_index :orders, [ :tenant_id, :branch_id, :status ]
     add_index :orders, [ :tenant_id, :conversation_id ]
     add_index :orders, [ :tenant_id, :created_at ]
+    add_index :orders, [ :tenant_id, :idempotency_key ], unique: true,
+                                                         where: "idempotency_key IS NOT NULL",
+                                                         name: "index_orders_on_tenant_id_and_idempotency_key"
   end
 end
