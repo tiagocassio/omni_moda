@@ -1,6 +1,9 @@
 class AddMessagingCredentialsToBranches < ActiveRecord::Migration[8.1]
   def change
     change_table :branches, bulk: true do |t|
+      t.string :wuzapi_base_url
+      t.text :wuzapi_token
+      t.text :webhook_verify_token
       t.string :ig_user_id
       t.string :whatsapp_phone_number_id
       t.text :whatsapp_access_token

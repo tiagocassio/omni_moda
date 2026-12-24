@@ -8,7 +8,8 @@ pt-BR:
       message:
         direction: "Direção"
         status: "Status"
-        body: "Mensagem"
+        content: "Mensagem"
+        media_url: "URL da mídia"
         external_message_id: "Identificador externo"
         sender_name: "Remetente"
         sent_at: "Enviada em"
@@ -18,7 +19,7 @@ pt-BR:
       models:
         message:
           attributes:
-            body:
+            content:
               blank: "não pode ficar em branco"
             conversation:
               tenant_mismatch: "deve pertencer à mesma loja"

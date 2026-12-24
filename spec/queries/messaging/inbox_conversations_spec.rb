@@ -9,19 +9,21 @@ RSpec.describe Messaging::Queries::InboxConversations do
 
   let!(:whatsapp_conversation) do
     create(:conversation, tenant: tenant, branch: hq, channel: "whatsapp", status: "open",
-           contact_name: "Ana Silva", last_message_at: 2.hours.ago, last_message_preview: "Quero o vestido")
+           external_user_id: "5511999990000", customer_name: "Ana Silva", unread_count: 2,
+           last_message_at: 2.hours.ago, last_message_preview: "Quero o vestido")
   end
   let!(:instagram_conversation) do
-    create(:conversation, :instagram, tenant: tenant, branch: second_branch, status: "handoff_requested",
-           contact_name: "Beatriz Costa", last_message_at: 1.hour.ago,
+    create(:conversation, :instagram, tenant: tenant, branch: second_branch, status: "handoff",
+           external_user_id: "ig-user-2", customer_name: "Beatriz Costa", last_message_at: 1.hour.ago,
            last_message_preview: "Ainda tem em estoque?")
   end
   let!(:closed_conversation) do
     create(:conversation, tenant: tenant, branch: hq, channel: "whatsapp", status: "closed",
-           contact_name: "Carla", last_message_at: 3.days.ago, last_message_preview: "Obrigada!")
+           external_user_id: "5511888880000", customer_name: "Carla", last_message_at: 3.days.ago,
+           last_message_preview: "Obrigada!")
   end
   let!(:other_tenant_conversation) do
-    create(:conversation, tenant: create(:tenant), contact_name: "Outra loja", last_message_at: Time.current)
+    create(:conversation, tenant: create(:tenant), customer_name: "Outra loja", last_message_at: Time.current)
   end
 
   def query(params = {})
@@ -33,7 +35,7 @@ RSpec.describe Messaging::Queries::InboxConversations do
     )
   end
 
-  it "lists conversations ordered by most recent and returns per-status counts" do
+  it "lists conversations ordered by most recent with unread/last preview and per-status counts" do
     result = within_tenant(tenant) { query }
 
     expect(result.conversations.map(&:id)).to eq([
@@ -41,7 +43,10 @@ RSpec.describe Messaging::Queries::InboxConversations do
       whatsapp_conversation.id,
       closed_conversation.id
     ])
-    expect(result.counts).to include("open" => 1, "handoff_requested" => 1, "closed" => 1)
+    expect(result.counts).to include("open" => 1, "handoff" => 1, "closed" => 1)
+    expect(result.conversations.find { |c| c.id == whatsapp_conversation.id }.unread_count).to eq(2)
+    expect(result.conversations.find { |c| c.id == whatsapp_conversation.id }.last_message_preview)
+      .to eq("Quero o vestido")
     expect(result.conversations.map(&:id)).not_to include(other_tenant_conversation.id)
   end
 
@@ -49,7 +54,7 @@ RSpec.describe Messaging::Queries::InboxConversations do
     within_tenant(tenant) do
       expect(query(channel: "whatsapp").conversations.map(&:id))
         .to contain_exactly(whatsapp_conversation.id, closed_conversation.id)
-      expect(query(status: "handoff_requested").conversations.map(&:id)).to eq([ instagram_conversation.id ])
+      expect(query(status: "handoff").conversations.map(&:id)).to eq([ instagram_conversation.id ])
       expect(query(q: "beatriz").conversations.map(&:id)).to eq([ instagram_conversation.id ])
       expect(query(q: "estoque").conversations.map(&:id)).to eq([ instagram_conversation.id ])
     end
@@ -67,6 +72,24 @@ RSpec.describe Messaging::Queries::InboxConversations do
     end
 
     expect(result.conversations.map(&:id)).to contain_exactly(whatsapp_conversation.id, closed_conversation.id)
+  end
+
+  it "projects unread counts, last content and metadata badges from messages" do
+    conversation = create(:conversation, tenant: tenant, branch: hq, external_user_id: "user-projection",
+                          unread_count: 0, last_message_preview: nil)
+    create(:message, tenant: tenant, conversation: conversation, branch: hq,
+           content: "Primeira mensagem", metadata: { "sku" => "VEST-001", "ig_media_id" => "media-9" },
+           created_at: 2.minutes.ago)
+    create(:message, tenant: tenant, conversation: conversation, branch: hq,
+           content: "Segunda mensagem", created_at: 1.minute.ago)
+
+    result = within_tenant(tenant) { query(q: "user-projection") }
+
+    projected = result.conversations.sole
+    expect(projected.unread_count).to eq(2)
+    expect(projected.last_message_preview).to eq("Segunda mensagem")
+    expect(projected.sku).to eq("VEST-001")
+    expect(projected.ig_media_id).to eq("media-9")
   end
 
   it "fails closed without tenant context and isolates other tenants" do

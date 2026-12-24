@@ -9,20 +9,57 @@ module Messaging
 
       CONVERSATIONS_SQL = <<~SQL
         WITH filtered AS (
-          SELECT conversations.id, conversations.last_message_at, conversations.created_at
-          FROM conversations
-          WHERE conversations.id IN ({{scope}})
-            AND conversations.tenant_id = :tenant_id
-            AND (:channel = '' OR conversations.channel = :channel)
-            AND (:status = '' OR conversations.status = :status)
+          SELECT c.id,
+                 CASE WHEN projection.message_count > 0 THEN projection.unread_count ELSE c.unread_count END AS unread_count,
+                 CASE WHEN projection.message_count > 0 THEN projection.last_message_preview ELSE c.last_message_preview END AS last_message_preview,
+                 COALESCE(CASE WHEN projection.message_count > 0 THEN projection.last_message_at END, c.last_message_at) AS last_message_at,
+                 CASE WHEN projection.message_count > 0 THEN projection.sku ELSE NULL END AS projected_sku,
+                 CASE WHEN projection.message_count > 0 THEN projection.ig_media_id ELSE NULL END AS projected_ig_media_id,
+                 c.created_at
+          FROM conversations c
+          LEFT JOIN LATERAL (
+            SELECT
+              COUNT(*) AS message_count,
+              COUNT(*) FILTER (
+                WHERE m.direction = 'inbound'
+                  AND (last_out.created_at IS NULL OR m.created_at > last_out.created_at)
+              ) AS unread_count,
+              (
+                ARRAY_AGG(COALESCE(NULLIF(m.content, ''), NULLIF(m.media_url, ''))
+                  ORDER BY m.created_at DESC, m.id DESC)
+                FILTER (WHERE COALESCE(NULLIF(m.content, ''), NULLIF(m.media_url, '')) IS NOT NULL)
+              )[1] AS last_message_preview,
+              MAX(m.created_at) AS last_message_at,
+              (
+                ARRAY_AGG(m.metadata->>'sku' ORDER BY m.created_at DESC, m.id DESC)
+                FILTER (WHERE m.metadata->>'sku' IS NOT NULL)
+              )[1] AS sku,
+              (
+                ARRAY_AGG(m.metadata->>'ig_media_id' ORDER BY m.created_at DESC, m.id DESC)
+                FILTER (WHERE m.metadata->>'ig_media_id' IS NOT NULL)
+              )[1] AS ig_media_id
+            FROM messages m
+            LEFT JOIN LATERAL (
+              SELECT MAX(o.created_at) AS created_at
+              FROM messages o
+              WHERE o.conversation_id = c.id AND o.direction = 'outbound'
+            ) last_out ON TRUE
+            WHERE m.conversation_id = c.id
+          ) projection ON TRUE
+          WHERE c.id IN ({{scope}})
+            AND c.tenant_id = :tenant_id
+            AND (:channel = '' OR c.channel = :channel)
+            AND (:status = '' OR c.status = :status)
             AND (
               :q = ''
-              OR conversations.contact_name ILIKE :pattern
-              OR COALESCE(conversations.contact_external_id, '') ILIKE :pattern
-              OR COALESCE(conversations.last_message_preview, '') ILIKE :pattern
+              OR c.customer_name ILIKE :pattern
+              OR COALESCE(c.external_user_id, '') ILIKE :pattern
+              OR COALESCE(c.last_message_preview, '') ILIKE :pattern
+              OR COALESCE(projection.last_message_preview, '') ILIKE :pattern
             )
         )
-        SELECT filtered.id
+        SELECT filtered.id, filtered.unread_count, filtered.last_message_preview, filtered.last_message_at,
+               filtered.projected_sku, filtered.projected_ig_media_id
         FROM filtered
         ORDER BY filtered.last_message_at DESC NULLS LAST, filtered.id DESC
       SQL
@@ -36,8 +73,8 @@ module Messaging
             AND (:channel = '' OR conversations.channel = :channel)
             AND (
               :q = ''
-              OR conversations.contact_name ILIKE :pattern
-              OR COALESCE(conversations.contact_external_id, '') ILIKE :pattern
+              OR conversations.customer_name ILIKE :pattern
+              OR COALESCE(conversations.external_user_id, '') ILIKE :pattern
               OR COALESCE(conversations.last_message_preview, '') ILIKE :pattern
             )
         )
@@ -55,9 +92,9 @@ module Messaging
       end
 
       def call
-        ids = select_all(CONVERSATIONS_SQL, conversation_binds).map { |row| row["id"] }
+        rows = select_all(CONVERSATIONS_SQL, conversation_binds)
         counts = select_all(COUNTS_SQL, count_binds).to_h { |row| [ row["status"], row["total"].to_i ] }
-        Result.new(conversations: hydrate(ids), counts: counts)
+        Result.new(conversations: hydrate(rows), counts: counts)
       end
 
       private
@@ -81,12 +118,24 @@ module Messaging
         }
       end
 
-      def hydrate(ids)
-        return [] if ids.empty?
+      def hydrate(rows)
+        return [] if rows.empty?
 
+        ids = rows.map { |row| row["id"] }
         conversations_by_id = Conversation.includes(:branch, :product, :product_variant)
           .where(id: ids).index_by(&:id)
-        ids.filter_map { |id| conversations_by_id[id] }
+        rows.filter_map do |row|
+          conversation = conversations_by_id[row["id"]]
+          next if conversation.nil?
+
+          conversation.apply_inbox_projection!(
+            unread_count: row["unread_count"].to_i,
+            last_message_preview: row["last_message_preview"].presence,
+            last_message_at: row["last_message_at"].presence,
+            sku: row["projected_sku"].presence,
+            ig_media_id: row["projected_ig_media_id"].presence
+          )
+        end
       end
 
       def select_all(sql, binds)

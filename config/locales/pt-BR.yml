@@ -216,6 +216,7 @@ pt-BR:
         empty_title: "Nenhuma conversa encontrada"
         empty: "As conversas iniciadas pelo Instagram ou WhatsApp aparecerão aqui."
         no_preview: "Sem mensagens ainda."
+        media_preview: "[Mídia]"
       show:
         empty_title: "Selecione uma conversa"
         empty_description: "Escolha uma conversa na lista para ver o histórico e responder."
@@ -225,8 +226,7 @@ pt-BR:
         whatsapp: "WhatsApp"
       statuses:
         open: "Aberta"
-        pending: "Pendente"
-        handoff_requested: "Atendimento humano"
+        handoff: "Atendimento humano"
         closed: "Encerrada"
       badges:
         sku: "SKU %{sku}"
@@ -235,6 +235,7 @@ pt-BR:
       messages:
         customer: "Cliente"
         team: "Equipe"
+        media: "Ver mídia recebida"
         statuses:
           received: "Recebida"
           queued: "Na fila"

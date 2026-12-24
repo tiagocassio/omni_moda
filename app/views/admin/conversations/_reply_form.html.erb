@@ -2,7 +2,7 @@
               id: "reply_form", class: "space-y-2" do |form| %>
   <%= render Ui::TextFieldComponent.new(
         form: form,
-        attribute: :body,
+        attribute: :content,
         label: t("admin.conversations.reply.label"),
         input_type: :text_area,
         input_html: {
@@ -20,6 +20,9 @@
   <% end %>
 
   <div class="flex justify-end">
-    <%= form.submit t("admin.conversations.reply.submit"), class: "btn btn-primary btn-sm" %>
+    <%= form.button type: :submit, class: "btn btn-primary btn-sm" do %>
+      <i data-lucide="send" aria-hidden="true" class="size-4"></i>
+      <%= t("admin.conversations.reply.submit") %>
+    <% end %>
   </div>
 <% end %>

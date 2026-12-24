@@ -22,7 +22,7 @@ module Admin
       result = CommandBus.dispatch(
         Messaging::Commands::SendOutboundMessage,
         conversation: @conversation,
-        body: params.dig(:message, :body),
+        content: params.dig(:message, :content) || params.dig(:message, :body),
         sender_name: current_user&.name
       )
 

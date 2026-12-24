@@ -6,9 +6,8 @@ FactoryBot.define do
     branch { association :branch, tenant: tenant }
     channel { "whatsapp" }
     status { "open" }
-    sequence(:external_thread_id) { |n| "thread-#{n}" }
-    contact_external_id { "5511999990000" }
-    contact_name { "Cliente" }
+    sequence(:external_user_id) { |n| "user-#{n}" }
+    customer_name { "Cliente" }
     unread_count { 0 }
 
     to_create do |instance|
@@ -20,8 +19,8 @@ FactoryBot.define do
       sequence(:ig_media_id) { |n| "ig-media-#{n}" }
     end
 
-    trait :handoff_requested do
-      status { "handoff_requested" }
+    trait :handoff do
+      status { "handoff" }
     end
 
     trait :with_variant do

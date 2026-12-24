@@ -16,14 +16,14 @@ class Message < ApplicationRecord
     failed: "failed"
   }, default: "received", validate: true
 
-  normalizes :body, with: ->(body) { body.to_s.strip }
-  normalizes :external_message_id, :sender_name, :error_message,
+  normalizes :content, with: ->(content) { content.to_s.strip }
+  normalizes :media_url, :external_message_id, :sender_name, :error_message,
              with: ->(value) { value.to_s.strip.presence }
 
   before_validation :inherit_conversation_scope, on: :create, prepend: true
 
-  validates :body, presence: true
-  validates :external_message_id, uniqueness: { scope: %i[tenant_id branch_id] }, allow_nil: true
+  validates :content, presence: true, unless: -> { media_url.present? }
+  validates :external_message_id, uniqueness: { scope: :tenant_id }, allow_nil: true
   validate :conversation_matches_tenant_and_branch
 
   scope :chronological, -> { order(:created_at, :id) }

@@ -7,7 +7,7 @@ FactoryBot.define do
     branch { conversation.branch }
     direction { "inbound" }
     status { "received" }
-    body { "Olá, tenho interesse neste produto." }
+    content { "Olá, tenho interesse neste produto." }
     received_at { Time.current }
     sequence(:external_message_id) { |n| "msg-#{n}" }
 

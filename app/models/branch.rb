@@ -2,6 +2,7 @@
 
 class Branch < ApplicationRecord
   include TenantScoped
+  include CredentialRedaction
 
   belongs_to :tenant
   has_many :membership_branches, dependent: :destroy
@@ -16,11 +17,14 @@ class Branch < ApplicationRecord
   normalizes :code, with: ->(code) { code.to_s.strip.upcase.presence }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
   normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
-  normalizes :ig_user_id, :whatsapp_phone_number_id, with: ->(value) { value.to_s.strip.presence }
+  normalizes :ig_user_id, :whatsapp_phone_number_id, :wuzapi_base_url,
+             with: ->(value) { value.to_s.strip.presence }
 
   # Branch credentials override tenant defaults for multi-branch stores.
   encrypts :whatsapp_access_token
   encrypts :whatsapp_webhook_secret
+  encrypts :wuzapi_token
+  encrypts :webhook_verify_token
   encrypts :instagram_access_token
   encrypts :instagram_app_secret
   encrypts :instagram_webhook_verify_token

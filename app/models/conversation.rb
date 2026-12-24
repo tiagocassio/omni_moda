@@ -3,7 +3,7 @@ class Conversation < ApplicationRecord
   include BranchAssignable
 
   CHANNELS = %w[instagram whatsapp].freeze
-  STATUSES = %w[open pending handoff_requested closed].freeze
+  STATUSES = %w[open handoff closed].freeze
 
   belongs_to :branch
   belongs_to :product, optional: true
@@ -12,34 +12,55 @@ class Conversation < ApplicationRecord
 
   enum :channel, { instagram: "instagram", whatsapp: "whatsapp" },
        default: "whatsapp", validate: true
-  enum :status, {
-    open: "open",
-    pending: "pending",
-    handoff_requested: "handoff_requested",
-    closed: "closed"
-  }, default: "open", validate: true
+  enum :status, { open: "open", handoff: "handoff", closed: "closed" },
+       default: "open", validate: true
 
-  normalizes :external_thread_id, :contact_external_id, :contact_name, :ig_media_id,
+  normalizes :external_user_id, :customer_name, :ig_media_id,
              with: ->(value) { value.to_s.strip.presence }
   normalizes :last_message_preview, with: ->(value) { value.to_s.strip.presence }
 
-  validates :external_thread_id, :contact_external_id, presence: true
-  validates :external_thread_id, uniqueness: { scope: %i[tenant_id branch_id channel] }
+  validates :external_user_id, presence: true
+  validates :external_user_id, uniqueness: { scope: %i[tenant_id channel] }
   validates :unread_count, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :product_belongs_to_tenant
   validate :product_variant_belongs_to_tenant_and_branch
 
   scope :recent, -> { order(last_message_at: :desc, id: :desc) }
 
+  attr_accessor :projected_sku, :projected_ig_media_id
+
   def display_name
-    contact_name.presence || contact_external_id
+    customer_name.presence || external_user_id
   end
 
   def sku
-    product_variant&.sku
+    product_variant&.sku.presence || projected_sku.presence || metadata_fallback("sku")
+  end
+
+  def ig_media_id
+    read_attribute(:ig_media_id).presence || projected_ig_media_id.presence || metadata_fallback("ig_media_id")
+  end
+
+  def apply_inbox_projection!(unread_count:, last_message_preview:, last_message_at:, sku:, ig_media_id:)
+    @inbox_projected = true
+    assign_attributes(
+      unread_count: unread_count,
+      last_message_preview: last_message_preview,
+      last_message_at: last_message_at
+    )
+    self.projected_sku = sku
+    self.projected_ig_media_id = ig_media_id
+    self
   end
 
   private
+
+  def metadata_fallback(key)
+    return if @inbox_projected || new_record?
+
+    messages.order(created_at: :desc, id: :desc).limit(5).pluck(:metadata)
+      .filter_map { |metadata| metadata[key].presence }.first
+  end
 
   def product_belongs_to_tenant
     return if product.nil? || tenant_id.nil?

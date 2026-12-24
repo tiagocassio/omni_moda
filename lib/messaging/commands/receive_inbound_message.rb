@@ -15,6 +15,18 @@ module Messaging
         tenant = resolve_tenant
         branch = resolve_branch(tenant)
         inbound = @inbound
+
+        existing = find_existing_message(tenant, inbound)
+        if existing
+          return Result.new(
+            success: true,
+            conversation: existing.conversation,
+            message: existing,
+            created_conversation: false,
+            created_message: false
+          )
+        end
+
         success = true
         conversation = nil
         message = nil
@@ -29,33 +41,63 @@ module Messaging
               raise ActiveRecord::Rollback
             end
             created_conversation = true
-            record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_OPENED_EVENT, "Conversation",
-                         conversation.id, event_payload(conversation, nil))
+            record_event(
+              conversation,
+              OmniModa::KafkaTopics::CONVERSATION_OPENED_EVENT,
+              "Conversation",
+              conversation.id,
+              event_payload(conversation, nil)
+            )
           end
 
-          message = find_or_build_message(tenant, branch, conversation, inbound)
-          if message.new_record?
-            unless message.save
-              success = false
-              raise ActiveRecord::Rollback
-            end
-            created_message = true
-            update_conversation_after_inbound!(conversation, inbound)
-            record_event(conversation, OmniModa::KafkaTopics::MESSAGE_RECEIVED_EVENT, "Message", message.id,
-                         event_payload(conversation, message))
-            request_handoff!(conversation, inbound, message) if handoff_requested?(inbound)
+          message = build_message(tenant, conversation, inbound)
+          unless message.save
+            success = false
+            raise ActiveRecord::Rollback
           end
+          created_message = true
+          update_conversation_after_inbound!(conversation, inbound)
+          record_event(
+            conversation,
+            OmniModa::KafkaTopics::MESSAGE_RECEIVED_EVENT,
+            "Message",
+            message.id,
+            event_payload(conversation, message)
+          )
+          request_handoff!(conversation, inbound, message) if handoff_requested?(inbound)
         end
 
-        return Result.new(success: false, conversation: conversation, message: message,
-                          created_conversation: false, created_message: false) unless success
-
-        if created_message
-          Ai::HandleIncomingMessageService.call(conversation: conversation, message: message)
+        unless success
+          return Result.new(
+            success: false,
+            conversation: conversation,
+            message: message,
+            created_conversation: false,
+            created_message: false
+          )
         end
 
-        Result.new(success: true, conversation: conversation, message: message,
-                   created_conversation: created_conversation, created_message: created_message)
+        broadcast_message(conversation, message) if created_message
+        Ai::HandleIncomingMessageService.call(conversation: conversation, message: message) if created_message
+
+        Result.new(
+          success: true,
+          conversation: conversation,
+          message: message,
+          created_conversation: created_conversation,
+          created_message: created_message
+        )
+      rescue ActiveRecord::RecordNotUnique
+        existing = find_existing_message(@tenant || Current.tenant, @inbound)
+        raise unless existing
+
+        Result.new(
+          success: true,
+          conversation: existing.conversation,
+          message: existing,
+          created_conversation: false,
+          created_message: false
+        )
       end
 
       private
@@ -73,10 +115,19 @@ module Messaging
         branch
       end
 
+      def find_existing_message(tenant, inbound)
+        return if tenant.nil? || inbound.external_message_id.blank?
+
+        OmniModa::TenantContext.with(tenant) do
+          Message.find_by(tenant_id: tenant.id, external_message_id: inbound.external_message_id)
+        end
+      end
+
       def find_or_build_conversation(tenant, branch, inbound)
         conversation = Conversation.find_by(
-          tenant_id: tenant.id, branch_id: branch.id,
-          channel: inbound.channel, external_thread_id: inbound.external_thread_id
+          tenant_id: tenant.id,
+          channel: inbound.channel,
+          external_user_id: inbound.external_user_id
         )
         return conversation if conversation
 
@@ -85,12 +136,12 @@ module Messaging
           branch: branch,
           channel: inbound.channel,
           status: "open",
-          external_thread_id: inbound.external_thread_id,
-          contact_external_id: inbound.sender_id.presence || inbound.external_thread_id,
-          contact_name: inbound.sender_name,
+          external_user_id: inbound.external_user_id,
+          customer_name: inbound.customer_name,
           ig_media_id: inbound.ig_media_id,
+          opt_in_tryon_at: opt_in_tryon_at(inbound),
           last_message_at: inbound.received_at,
-          last_message_preview: preview(inbound.body),
+          last_message_preview: preview_for(inbound),
           unread_count: 0
         )
         assign_product_variant(conversation, inbound.sku, tenant, branch)
@@ -107,44 +158,78 @@ module Messaging
         conversation.product = variant.product
       end
 
-      def find_or_build_message(tenant, branch, conversation, inbound)
-        if inbound.external_message_id.present?
-          existing = Message.find_by(tenant_id: tenant.id, branch_id: branch.id,
-                                     external_message_id: inbound.external_message_id)
-          return existing if existing
-        end
-
+      def build_message(tenant, conversation, inbound)
         Message.new(
           tenant: tenant,
-          branch: branch,
+          branch: conversation.branch,
           conversation: conversation,
           direction: "inbound",
           status: "received",
-          body: inbound.body,
+          content: inbound.text.presence || "",
+          media_url: inbound.media_url,
           external_message_id: inbound.external_message_id,
-          sender_name: inbound.sender_name,
-          metadata: inbound.metadata,
+          sender_name: inbound.customer_name,
+          metadata: message_metadata(inbound),
           received_at: inbound.received_at
         )
+      end
+
+      def message_metadata(inbound)
+        metadata = inbound.metadata.to_h.deep_stringify_keys
+        metadata["ig_media_id"] ||= inbound.ig_media_id if inbound.ig_media_id.present?
+        metadata["sku"] ||= inbound.sku if inbound.sku.present?
+        metadata["comment_id"] ||= inbound.comment_id if inbound.comment_id.present?
+        metadata["raw_event_type"] ||= raw_event_type(inbound)
+        metadata.compact
+      end
+
+      def raw_event_type(inbound)
+        inbound.metadata["raw_event_type"].presence ||
+          inbound.raw_payload["object"].presence ||
+          inbound.raw_payload["event"].presence ||
+          "#{inbound.channel}_inbound"
       end
 
       def update_conversation_after_inbound!(conversation, inbound)
         conversation.update!(
           last_message_at: inbound.received_at || Time.current,
-          last_message_preview: preview(inbound.body),
+          last_message_preview: preview_for(inbound),
           unread_count: conversation.unread_count + 1,
-          ig_media_id: conversation.ig_media_id.presence || inbound.ig_media_id
+          customer_name: conversation.customer_name.presence || inbound.customer_name,
+          ig_media_id: conversation.ig_media_id.presence || inbound.ig_media_id,
+          opt_in_tryon_at: conversation.opt_in_tryon_at.presence || opt_in_tryon_at(inbound)
         )
       end
 
       def request_handoff!(conversation, inbound, message)
-        conversation.update!(status: "handoff_requested") unless conversation.handoff_requested?
-        record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_HANDOFF_REQUESTED_EVENT, "Conversation",
-                     conversation.id, event_payload(conversation, message))
+        was_handoff = conversation.handoff?
+        conversation.update!(status: "handoff") unless was_handoff
+        return if was_handoff
+
+        record_event(
+          conversation,
+          OmniModa::KafkaTopics::CONVERSATION_HANDOFF_REQUESTED_EVENT,
+          "Conversation",
+          conversation.id,
+          event_payload(conversation, message)
+        )
       end
 
       def handoff_requested?(inbound)
-        inbound.handoff_requested? || inbound.metadata["handoff_requested"] || inbound.metadata[:handoff_requested]
+        inbound.handoff_requested? ||
+          inbound.metadata["handoff_requested"] ||
+          inbound.metadata[:handoff_requested]
+      end
+
+      def opt_in_tryon_at(inbound)
+        raw = inbound.metadata["opt_in_tryon_at"] || inbound.metadata[:opt_in_tryon_at] ||
+              inbound.raw_payload["opt_in_tryon_at"]
+        return if raw.blank?
+        return raw if raw.is_a?(Time) || raw.is_a?(ActiveSupport::TimeWithZone)
+
+        Time.zone.parse(raw.to_s)
+      rescue ArgumentError
+        nil
       end
 
       def event_payload(conversation, message)
@@ -153,9 +238,14 @@ module Messaging
           branch_id: conversation.branch_id,
           channel: conversation.channel,
           status: conversation.status,
+          external_user_id: conversation.external_user_id,
+          customer_name: conversation.customer_name,
           product_variant_id: conversation.product_variant_id,
           message_id: message&.id,
-          sender_name: message&.sender_name
+          content: message&.content,
+          media_url: message&.media_url,
+          sku: message&.metadata&.dig("sku"),
+          ig_media_id: message&.metadata&.dig("ig_media_id")
         }.compact
       end
 
@@ -170,8 +260,20 @@ module Messaging
         )
       end
 
-      def preview(body)
-        body.to_s.squish.truncate(160)
+      def broadcast_message(conversation, message)
+        Turbo::StreamsChannel.broadcast_append_to(
+          conversation,
+          target: "conversation_messages",
+          partial: "admin/conversations/message",
+          locals: { message: message }
+        )
+      end
+
+      def preview_for(inbound)
+        text = inbound.text.to_s.squish
+        return text.truncate(160) if text.present?
+
+        I18n.t("admin.conversations.index.media_preview")
       end
     end
   end

@@ -7,6 +7,11 @@ require "uri"
 
 module Messaging
   class BaseAdapter
+    STUB_ENV = {
+      "instagram" => "INSTAGRAM_STUB",
+      "whatsapp" => "WHATSAPP_STUB"
+    }.freeze
+
     attr_reader :tenant, :branch
 
     def initialize(tenant:, branch: nil, driver: nil)
@@ -23,8 +28,17 @@ module Messaging
       raise NotImplementedError
     end
 
-    def send_message(conversation:, body:, external_message_id: nil)
+    def send_text(conversation:, text:, external_message_id: nil, comment_id: nil)
       raise NotImplementedError
+    end
+
+    def send_media(conversation:, media_url:, text: nil, external_message_id: nil, comment_id: nil)
+      raise NotImplementedError
+    end
+
+    # Compatibility wrapper for callers that still use the generic entry point.
+    def send_message(conversation:, body:, external_message_id: nil)
+      send_text(conversation: conversation, text: body, external_message_id: external_message_id)
     end
 
     private
@@ -37,8 +51,14 @@ module Messaging
       tenant.public_send(name)
     end
 
-    def stub_delivery?
-      ENV["MESSAGING_STUB"] == "true" || (ENV["MESSAGING_STUB"].blank? && !Rails.env.production?)
+    def stub_delivery?(channel_name = nil)
+      key = channel_name.to_s.presence || channel.to_s
+      env_name = STUB_ENV.fetch(key, "MESSAGING_STUB")
+      value = ENV[env_name].presence || ENV["MESSAGING_STUB"]
+      return true if value.to_s == "true"
+      return false if value.to_s == "false"
+
+      !Rails.env.production?
     end
 
     def delivery_success(external_message_id)
@@ -50,7 +70,7 @@ module Messaging
     end
 
     def delivery_failure(error)
-      DeliveryResult.new(success: false, external_message_id: nil, error: error.to_s)
+      DeliveryResult.new(success: false, external_message_id: nil, error: redact(error.to_s))
     end
 
     def post_json(url, body:, headers: {})
@@ -93,6 +113,17 @@ module Messaging
       numeric > 10_000_000_000 ? Time.zone.at(numeric / 1000.0) : Time.zone.at(numeric)
     rescue ArgumentError, TypeError
       Time.current
+    end
+
+    def redact(message)
+      tokens = [
+        credential(:wuzapi_token),
+        credential(:whatsapp_access_token),
+        credential(:instagram_access_token),
+        credential(:webhook_verify_token)
+      ].compact.map(&:to_s).reject(&:blank?)
+
+      tokens.reduce(message.to_s) { |result, token| result.gsub(token, "[FILTERED]") }
     end
   end
 end

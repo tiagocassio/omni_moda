@@ -39,6 +39,7 @@ Rails.application.routes.draw do
 
     post "whatsapp/wuzapi/:store_slug", to: "whatsapp#wuzapi"
 
+    get "whatsapp/meta", to: "whatsapp#meta_verify_root"
     get "whatsapp/meta/:store_slug", to: "whatsapp#meta_verify"
     post "whatsapp/meta/:store_slug", to: "whatsapp#meta_create"
   end

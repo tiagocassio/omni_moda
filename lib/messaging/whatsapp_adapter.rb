@@ -10,8 +10,23 @@ module Messaging
       driver.parse_webhook(payload)
     end
 
-    def send_message(conversation:, body:, external_message_id: nil)
-      driver.send_message(conversation: conversation, body: body, external_message_id: external_message_id)
+    def send_text(conversation:, text:, external_message_id: nil, comment_id: nil)
+      driver.send_text(
+        conversation: conversation,
+        text: text,
+        external_message_id: external_message_id,
+        comment_id: comment_id
+      )
+    end
+
+    def send_media(conversation:, media_url:, text: nil, external_message_id: nil, comment_id: nil)
+      driver.send_media(
+        conversation: conversation,
+        media_url: media_url,
+        text: text,
+        external_message_id: external_message_id,
+        comment_id: comment_id
+      )
     end
 
     def driver

@@ -6,7 +6,17 @@
         <%= l(message.created_at, format: :short) %>
       </time>
     </div>
-    <div class="chat-bubble chat-bubble-neutral whitespace-pre-line"><%= message.body %></div>
+    <div class="chat-bubble chat-bubble-neutral whitespace-pre-line">
+      <% if message.content.present? %>
+        <%= message.content %>
+      <% end %>
+      <% if message.media_url.present? %>
+        <a href="<%= message.media_url %>" target="_blank" rel="noopener noreferrer"
+           class="link link-primary mt-1 block break-all text-xs">
+          <%= t("admin.conversations.messages.media") %>
+        </a>
+      <% end %>
+    </div>
   </div>
 <% else %>
   <div id="message_<%= message.id %>" class="chat chat-end">
@@ -16,7 +26,17 @@
         <%= l(message.created_at, format: :short) %>
       </time>
     </div>
-    <div class="chat-bubble chat-bubble-primary whitespace-pre-line"><%= message.body %></div>
+    <div class="chat-bubble chat-bubble-primary whitespace-pre-line">
+      <% if message.content.present? %>
+        <%= message.content %>
+      <% end %>
+      <% if message.media_url.present? %>
+        <a href="<%= message.media_url %>" target="_blank" rel="noopener noreferrer"
+           class="link link-primary mt-1 block break-all text-xs">
+          <%= t("admin.conversations.messages.media") %>
+        </a>
+      <% end %>
+    </div>
     <div class="chat-footer text-xs opacity-60">
       <%= t("admin.conversations.messages.statuses.#{message.status}") %>
       <% if message.error_message.present? %>

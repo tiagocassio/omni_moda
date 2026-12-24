@@ -40,4 +40,29 @@ RSpec.describe Tenant, type: :model do
     expect(raw_value).not_to include("secret-token-123")
     expect(tenant.reload.instagram_access_token).to eq("secret-token-123")
   end
+
+  it "encrypts wuzapi and webhook tokens and redacts them from inspect" do
+    tenant = create(:tenant, wuzapi_token: "wuzapi-secret-123", webhook_verify_token: "verify-secret-123")
+    raw_wuzapi = Tenant.connection.select_value(
+      "SELECT wuzapi_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
+    )
+    raw_verify = Tenant.connection.select_value(
+      "SELECT webhook_verify_token FROM tenants WHERE id = #{Tenant.connection.quote(tenant.id)}"
+    )
+
+    expect(raw_wuzapi).not_to include("wuzapi-secret-123")
+    expect(raw_verify).not_to include("verify-secret-123")
+    expect(tenant.reload.wuzapi_token).to eq("wuzapi-secret-123")
+    expect(tenant.webhook_verify_token).to eq("verify-secret-123")
+    expect(tenant.inspect).not_to include("wuzapi-secret-123")
+    expect(tenant.inspect).not_to include("verify-secret-123")
+  end
+
+  it "redacts all credential columns from inspect" do
+    tenant = create(:tenant, instagram_access_token: "ig-token-secret", instagram_app_secret: "ig-app-secret",
+                    whatsapp_access_token: "wa-token-secret", whatsapp_webhook_secret: "wa-webhook-secret")
+
+    expect(tenant.inspect).not_to include("ig-token-secret", "ig-app-secret", "wa-token-secret",
+                                          "wa-webhook-secret")
+  end
 end

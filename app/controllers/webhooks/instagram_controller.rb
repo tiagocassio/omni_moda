@@ -3,7 +3,11 @@
 module Webhooks
   class InstagramController < BaseController
     def verify
-      tenant = tenant_and_branch_for_token(:instagram_webhook_verify_token, params["hub.verify_token"].to_s).first
+      token = params["hub.verify_token"].to_s
+      tenant = tenant_and_branch_for_token(
+        %i[webhook_verify_token instagram_webhook_verify_token],
+        token
+      ).first
       return head :forbidden if tenant.nil?
 
       render plain: params["hub.challenge"].to_s, status: :ok
@@ -15,6 +19,9 @@ module Webhooks
 
       tenant, branch = tenant_and_branch_for_instagram(payload)
       return head :ok if tenant.nil? || branch.nil?
+
+      secret = credential_for(tenant, branch, :instagram_app_secret)
+      return head :forbidden unless signature_valid?(secret, request.raw_post)
 
       enqueue_incoming(tenant: tenant, branch: branch, channel: "instagram", payload: payload)
       head :ok

@@ -3,32 +3,39 @@
 module Messaging
   InboundMessage = Data.define(
     :channel,
-    :external_thread_id,
+    :external_user_id,
+    :customer_name,
     :external_message_id,
-    :sender_id,
-    :sender_name,
-    :body,
-    :received_at,
+    :text,
+    :media_url,
     :ig_media_id,
+    :comment_id,
     :sku,
+    :raw_payload,
+    :received_at,
     :handoff_requested,
     :metadata
   ) do
-    def initialize(channel:, external_thread_id:, external_message_id: nil, sender_id: nil,
-                   sender_name: nil, body: "", received_at: nil, ig_media_id: nil,
-                   sku: nil, handoff_requested: false, metadata: {})
+    SKU_PATTERN = /(?:\bSKU\b[\s:#-]*|(?<![A-Z0-9])SKU(?=[0-9]))([A-Z0-9][A-Z0-9._-]*)/i
+
+    def initialize(channel:, external_user_id:, customer_name: nil, external_message_id: nil,
+                   text: "", media_url: nil, ig_media_id: nil, comment_id: nil, sku: nil,
+                   raw_payload: {}, received_at: nil, handoff_requested: false, metadata: {})
+      normalized_text = text.to_s.strip
       super(
         channel: channel.to_s,
-        external_thread_id: external_thread_id.to_s.strip,
+        external_user_id: external_user_id.to_s.strip,
+        customer_name: customer_name.to_s.strip.presence,
         external_message_id: external_message_id.to_s.strip.presence,
-        sender_id: sender_id.to_s.strip.presence,
-        sender_name: sender_name.to_s.strip.presence,
-        body: body.to_s.strip,
-        received_at: normalize_time(received_at),
+        text: normalized_text,
+        media_url: media_url.to_s.strip.presence,
         ig_media_id: ig_media_id.to_s.strip.presence,
-        sku: sku.to_s.strip.presence,
+        comment_id: comment_id.to_s.strip.presence,
+        sku: sku.to_s.strip.presence || extract_sku(normalized_text),
+        raw_payload: raw_payload.is_a?(Hash) ? raw_payload : {},
+        received_at: normalize_time(received_at),
         handoff_requested: boolean_value(handoff_requested),
-        metadata: (metadata || {}).to_h
+        metadata: (metadata || {}).to_h.deep_stringify_keys
       )
     end
 
@@ -37,6 +44,11 @@ module Messaging
     end
 
     private
+
+    def extract_sku(value)
+      match = value.to_s.match(SKU_PATTERN)
+      match && match[1].presence
+    end
 
     def normalize_time(value)
       return value if value.is_a?(Time) || value.is_a?(ActiveSupport::TimeWithZone)

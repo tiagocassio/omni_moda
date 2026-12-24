@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
+require "openssl"
 
 module Webhooks
   class BaseController < ApplicationController
@@ -40,14 +41,27 @@ module Webhooks
       end
     end
 
-    def tenant_and_branch_for_token(field, token)
-      Tenant.find_each do |tenant|
-        return [ tenant, nil ] if token_match?(tenant.public_send(field), token)
+    def branch_for_request(tenant)
+      identifier = params[:branch_id].presence ||
+                   request.headers["X-OmniModa-Branch"].presence ||
+                   request.headers["X-Branch-Id"].presence
+      return if identifier.blank?
 
-        branch = OmniModa::TenantContext.with(tenant) do
-          tenant.branches.find { |candidate| token_match?(candidate.public_send(field), token) }
+      OmniModa::TenantContext.with(tenant) do
+        tenant.branches.find_by(id: identifier) || tenant.branches.find_by(slug: identifier)
+      end
+    end
+
+    def tenant_and_branch_for_token(fields, token)
+      Array(fields).each do |field|
+        Tenant.find_each do |tenant|
+          return [ tenant, nil ] if token_match?(tenant.public_send(field), token)
+
+          branch = OmniModa::TenantContext.with(tenant) do
+            tenant.branches.find { |candidate| token_match?(candidate.public_send(field), token) }
+          end
+          return [ tenant, branch ] if branch
         end
-        return [ tenant, branch ] if branch
       end
       [ nil, nil ]
     end
@@ -59,6 +73,23 @@ module Webhooks
         Digest::SHA256.hexdigest(stored.to_s),
         Digest::SHA256.hexdigest(provided.to_s)
       )
+    end
+
+    def signature_valid?(secret, raw_body)
+      return true if secret.blank?
+
+      signature = request.headers["X-Hub-Signature-256"].to_s
+      return false if signature.blank?
+
+      expected = "sha256=#{OpenSSL::HMAC.hexdigest("SHA256", secret.to_s, raw_body.to_s)}"
+      ActiveSupport::SecurityUtils.secure_compare(expected, signature)
+    end
+
+    def credential_for(tenant, branch, name)
+      branch_value = branch.public_send(name) if branch&.respond_to?(name)
+      return branch_value if branch_value.present?
+
+      tenant.public_send(name) if tenant.respond_to?(name)
     end
 
     def tenant_and_branch_for_instagram(payload)

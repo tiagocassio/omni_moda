@@ -5,14 +5,19 @@ module Messaging
     class SendOutboundMessage < ApplicationCommand
       Result = Data.define(:success, :conversation, :message, :error)
 
-      def initialize(conversation:, body:, sender_name: nil)
+      def initialize(conversation:, content: nil, body: nil, text: nil, media_url: nil,
+                     sender_name: nil, actor: nil, user: nil)
         @conversation = conversation
-        @body = body
+        @content = content.presence || body.presence || text.presence
+        @media_url = media_url
         @sender_name = sender_name
+        @actor = actor || user
       end
 
       def call
-        body = @body.to_s.strip
+        authorize_reply!
+
+        content = @content.to_s.strip
         message = nil
         saved = false
 
@@ -23,7 +28,8 @@ module Messaging
             conversation: @conversation,
             direction: "outbound",
             status: "queued",
-            body: body,
+            content: content,
+            media_url: @media_url,
             sender_name: @sender_name
           )
           saved = message.save
@@ -31,15 +37,17 @@ module Messaging
         end
 
         unless saved
-          return Result.new(success: false, conversation: @conversation,
-                            message: message, error: message.errors.full_messages.to_sentence)
+          return Result.new(
+            success: false,
+            conversation: @conversation,
+            message: message,
+            error: message.errors.full_messages.to_sentence
+          )
         end
 
-        delivery = Messaging::AdapterFactory.for_conversation(@conversation)
-          .send_message(conversation: @conversation, body: body, external_message_id: message.external_message_id)
-
+        delivery = deliver(message, content)
         if delivery.success
-          mark_sent!(message, delivery, body)
+          mark_sent!(message, delivery, content)
           Result.new(success: true, conversation: @conversation, message: message, error: nil)
         else
           mark_failed!(message, delivery.error)
@@ -49,7 +57,43 @@ module Messaging
 
       private
 
-      def mark_sent!(message, delivery, body)
+      def authorize_reply!
+        actor = @actor || Current.user
+        return if actor.nil?
+
+        policy = ConversationPolicy.new(actor, @conversation)
+        raise Pundit::NotAuthorizedError, "not allowed to reply?" unless policy.reply?
+      end
+
+      def deliver(message, content)
+        adapter = Messaging::AdapterFactory.for_conversation(@conversation)
+        send_args = {
+          conversation: @conversation,
+          external_message_id: message.external_message_id
+        }
+        comment_id = reply_comment_id
+        send_args[:comment_id] = comment_id if comment_id.present?
+
+        if @media_url.present?
+          send_args[:media_url] = @media_url
+          send_args[:text] = content.presence
+          adapter.send_media(**send_args)
+        else
+          send_args[:text] = content
+          adapter.send_text(**send_args)
+        end
+      rescue Messaging::Errors::InvalidAdapterError => e
+        Messaging::DeliveryResult.new(success: false, external_message_id: nil, error: e.message)
+      end
+
+      def reply_comment_id
+        return unless @conversation.channel == "instagram"
+
+        @conversation.messages.inbound.where("metadata ? 'comment_id'")
+          .order(created_at: :desc).limit(1).pick(Arel.sql("metadata->>'comment_id'"))
+      end
+
+      def mark_sent!(message, delivery, content)
         write_transaction do
           message.update!(
             status: "sent",
@@ -59,7 +103,7 @@ module Messaging
           )
           @conversation.update!(
             last_message_at: message.sent_at,
-            last_message_preview: body.to_s.squish.truncate(160),
+            last_message_preview: preview(content),
             unread_count: 0
           )
           CommandBus.dispatch(
@@ -72,8 +116,10 @@ module Messaging
               branch_id: @conversation.branch_id,
               channel: @conversation.channel,
               message_id: message.id,
-              external_message_id: message.external_message_id
-            },
+              external_message_id: message.external_message_id,
+              content: message.content,
+              media_url: message.media_url
+            }.compact,
             branch_id: @conversation.branch_id
           )
         end
@@ -83,6 +129,10 @@ module Messaging
         write_transaction do
           message.update!(status: "failed", error_message: error.to_s.presence || "Delivery failed")
         end
+      end
+
+      def preview(content)
+        content.to_s.squish.truncate(160).presence || I18n.t("admin.conversations.index.media_preview")
       end
     end
   end

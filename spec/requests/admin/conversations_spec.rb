@@ -23,9 +23,10 @@ RSpec.describe "Admin conversations", type: :request do
 
   describe "GET /admin/conversations" do
     it "shows the split inbox with channel/status filters, badges and reply form" do
-      conversation = create(:conversation, :instagram, tenant: tenant, branch: hq, contact_name: "Ana Souza",
-                            product: product, product_variant: variant, ig_media_id: "media-42")
-      create(:message, tenant: tenant, conversation: conversation, branch: hq, body: "Ainda tem o vestido?")
+      conversation = create(:conversation, :instagram, tenant: tenant, branch: hq, customer_name: "Ana Souza",
+                            external_user_id: "ig-ana", product: product, product_variant: variant,
+                            ig_media_id: "media-42")
+      create(:message, tenant: tenant, conversation: conversation, branch: hq, content: "Ainda tem o vestido?")
       sign_in(owner)
 
       get admin_conversations_path
@@ -37,20 +38,21 @@ RSpec.describe "Admin conversations", type: :request do
       expect(response.body).to include("Instagram media-42")
       expect(response.body).to include("Ainda tem o vestido?")
       expect(response.body).to include(reply_admin_conversation_path(conversation))
-      expect(response.body).to include('name="message[body]"')
+      expect(response.body).to include('name="message[content]"')
       expect(response.body).to include('name="channel"')
       expect(response.body).to include('name="status"')
       expect(response.body).to include("btn-sm")
+      expect(response.body).to include('data-lucide="camera"')
     end
 
     it "filters conversations by channel, status and search term" do
-      whatsapp = create(:conversation, tenant: tenant, branch: hq, contact_name: "Carlos WhatsApp",
-                        status: "open")
-      instagram = create(:conversation, :instagram, tenant: tenant, branch: hq, contact_name: "Beatriz Instagram",
-                         status: "handoff_requested")
+      whatsapp = create(:conversation, tenant: tenant, branch: hq, customer_name: "Carlos WhatsApp",
+                        external_user_id: "5511999990000", status: "open")
+      instagram = create(:conversation, :instagram, tenant: tenant, branch: hq, customer_name: "Beatriz Instagram",
+                         external_user_id: "ig-beatriz", status: "handoff")
       sign_in(owner)
 
-      get admin_conversations_path(channel: "instagram", status: "handoff_requested", q: "beatriz")
+      get admin_conversations_path(channel: "instagram", status: "handoff", q: "beatriz")
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Beatriz Instagram")
@@ -61,8 +63,10 @@ RSpec.describe "Admin conversations", type: :request do
 
     it "hides conversations from branches not assigned to a branch-scoped membership" do
       other_branch = create(:branch, tenant: tenant, name: "Filial Oeste", slug: "filial-oeste")
-      create(:conversation, tenant: tenant, branch: other_branch, contact_name: "Cliente Outra Filial")
-      create(:conversation, tenant: tenant, branch: hq, contact_name: "Cliente CRT")
+      create(:conversation, tenant: tenant, branch: other_branch, customer_name: "Cliente Outra Filial",
+             external_user_id: "user-other")
+      create(:conversation, tenant: tenant, branch: hq, customer_name: "Cliente CRT",
+             external_user_id: "user-crt")
       sign_in(staff)
 
       get admin_conversations_path
@@ -84,8 +88,9 @@ RSpec.describe "Admin conversations", type: :request do
 
   describe "GET /admin/conversations/:id" do
     it "renders the selected conversation in the split inbox" do
-      conversation = create(:conversation, tenant: tenant, branch: hq, contact_name: "Ana Selecionada")
-      create(:message, tenant: tenant, conversation: conversation, branch: hq, body: "Mensagem no histórico")
+      conversation = create(:conversation, tenant: tenant, branch: hq, customer_name: "Ana Selecionada",
+                            external_user_id: "user-selected")
+      create(:message, tenant: tenant, conversation: conversation, branch: hq, content: "Mensagem no histórico")
       sign_in(owner)
 
       get admin_conversation_path(conversation)
@@ -98,25 +103,27 @@ RSpec.describe "Admin conversations", type: :request do
 
   describe "POST /admin/conversations/:id/reply" do
     it "sends the reply and redirects in HTML" do
-      conversation = create(:conversation, tenant: tenant, branch: hq, contact_name: "Ana")
+      conversation = create(:conversation, tenant: tenant, branch: hq, customer_name: "Ana",
+                            external_user_id: "user-reply")
       sign_in(owner)
 
-      post reply_admin_conversation_path(conversation), params: { message: { body: "Já estamos enviando!" } }
+      post reply_admin_conversation_path(conversation), params: { message: { content: "Já estamos enviando!" } }
 
       expect(response).to redirect_to(admin_conversation_path(conversation))
       within_tenant(tenant, branch: hq) do
         message = conversation.messages.find_by!(direction: "outbound")
-        expect(message.body).to eq("Já estamos enviando!")
+        expect(message.content).to eq("Já estamos enviando!")
         expect(message.status).to eq("sent")
       end
     end
 
     it "responds with Turbo Streams appending the message and replacing the form" do
-      conversation = create(:conversation, tenant: tenant, branch: hq, contact_name: "Ana")
+      conversation = create(:conversation, tenant: tenant, branch: hq, customer_name: "Ana",
+                            external_user_id: "user-turbo")
       sign_in(owner)
 
       post reply_admin_conversation_path(conversation),
-           params: { message: { body: "Resposta via Turbo" } },
+           params: { message: { content: "Resposta via Turbo" } },
            headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
       expect(response).to have_http_status(:ok)
@@ -126,11 +133,12 @@ RSpec.describe "Admin conversations", type: :request do
       expect(response.body).to include('target="reply_form"')
     end
 
-    it "re-renders with validation errors when the body is blank" do
-      conversation = create(:conversation, tenant: tenant, branch: hq, contact_name: "Ana")
+    it "re-renders with validation errors when the content is blank" do
+      conversation = create(:conversation, tenant: tenant, branch: hq, customer_name: "Ana",
+                            external_user_id: "user-blank")
       sign_in(owner)
 
-      post reply_admin_conversation_path(conversation), params: { message: { body: "" } }
+      post reply_admin_conversation_path(conversation), params: { message: { content: "" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("não pode ficar em branco")

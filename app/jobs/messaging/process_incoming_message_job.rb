@@ -12,7 +12,7 @@ module Messaging
       return if branch.nil?
 
       OmniModa::TenantContext.with(tenant, branch: branch, scope: "branch") do
-        adapter = Messaging::AdapterFactory.for_channel(channel, tenant: tenant, branch: branch, driver: driver)
+        adapter = Messaging::AdapterFactory.for(tenant: tenant, branch: branch, channel: channel, driver: driver)
         Array(adapter.parse_webhook(payload)).each do |inbound|
           CommandBus.dispatch(
             Messaging::Commands::ReceiveInboundMessage,

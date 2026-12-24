@@ -9,9 +9,9 @@ RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
   it "parses the webhook payload inside the tenant context and persists the inbound message" do
     payload = {
       "from" => "5511999990000",
-      "body" => "Oi, quero comprar",
+      "body" => "Oi, quero comprar SKU-123",
       "id" => "wamid-job-1",
-      "sender_name" => "Ana"
+      "customer_name" => "Ana"
     }
 
     described_class.perform_now(
@@ -23,10 +23,11 @@ RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
     )
 
     within_tenant(tenant, branch: branch) do
-      conversation = Conversation.find_by!(channel: "whatsapp", external_thread_id: "5511999990000")
+      conversation = Conversation.find_by!(channel: "whatsapp", external_user_id: "5511999990000")
       expect(conversation.messages.count).to eq(1)
-      expect(conversation.messages.first.body).to eq("Oi, quero comprar")
-      expect(conversation.last_message_preview).to eq("Oi, quero comprar")
+      expect(conversation.messages.first.content).to eq("Oi, quero comprar SKU-123")
+      expect(conversation.messages.first.metadata["raw_event_type"]).to eq("whatsapp_wuzapi")
+      expect(conversation.last_message_preview).to eq("Oi, quero comprar SKU-123")
       expect(DomainEvent.where(event_type: "message.received").count).to eq(1)
     end
   end

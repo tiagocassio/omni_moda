@@ -1,4 +1,6 @@
 class Tenant < ApplicationRecord
+  include CredentialRedaction
+
   # Which WhatsApp driver the tenant uses: self-hosted WuzAPI or Meta Cloud API.
   enum :whatsapp_driver, { wuzapi: "wuzapi", meta_cloud: "meta_cloud" },
        default: "wuzapi", validate: true
@@ -16,7 +18,7 @@ class Tenant < ApplicationRecord
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
   normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
   normalizes :ig_user_id, :whatsapp_phone_number_id, :whatsapp_business_account_id,
-             with: ->(value) { value.to_s.strip.presence }
+             :wuzapi_base_url, with: ->(value) { value.to_s.strip.presence }
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true,
@@ -30,6 +32,8 @@ class Tenant < ApplicationRecord
   encrypts :instagram_webhook_verify_token
   encrypts :whatsapp_access_token
   encrypts :whatsapp_webhook_secret
+  encrypts :wuzapi_token
+  encrypts :webhook_verify_token
   encrypts :payment_api_key
   encrypts :payment_webhook_secret
 

@@ -112,6 +112,9 @@ CREATE TABLE public.branches (
     active boolean DEFAULT true NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    wuzapi_base_url character varying,
+    wuzapi_token text,
+    webhook_verify_token text,
     ig_user_id character varying,
     whatsapp_phone_number_id character varying,
     whatsapp_access_token text,
@@ -135,18 +138,18 @@ CREATE TABLE public.conversations (
     product_id uuid,
     product_variant_id uuid,
     channel character varying DEFAULT 'whatsapp'::character varying NOT NULL,
+    external_user_id character varying NOT NULL,
+    customer_name character varying,
     status character varying DEFAULT 'open'::character varying NOT NULL,
-    external_thread_id character varying NOT NULL,
-    contact_external_id character varying NOT NULL,
-    contact_name character varying,
-    ig_media_id character varying,
+    opt_in_tryon_at timestamp(6) without time zone,
     last_message_at timestamp(6) without time zone,
     last_message_preview character varying,
     unread_count integer DEFAULT 0 NOT NULL,
+    ig_media_id character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY (ARRAY[('instagram'::character varying)::text, ('whatsapp'::character varying)::text]))),
-    CONSTRAINT conversations_status_valid CHECK (((status)::text = ANY (ARRAY[('open'::character varying)::text, ('pending'::character varying)::text, ('handoff_requested'::character varying)::text, ('closed'::character varying)::text])))
+    CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY ((ARRAY['instagram'::character varying, 'whatsapp'::character varying])::text[]))),
+    CONSTRAINT conversations_status_valid CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'handoff'::character varying, 'closed'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.conversations FORCE ROW LEVEL SECURITY;
@@ -231,7 +234,8 @@ CREATE TABLE public.messages (
     conversation_id uuid NOT NULL,
     direction character varying NOT NULL,
     status character varying DEFAULT 'received'::character varying NOT NULL,
-    body text NOT NULL,
+    content text DEFAULT ''::text NOT NULL,
+    media_url character varying,
     external_message_id character varying,
     sender_name character varying,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -240,8 +244,8 @@ CREATE TABLE public.messages (
     error_message text,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT messages_direction_valid CHECK (((direction)::text = ANY (ARRAY[('inbound'::character varying)::text, ('outbound'::character varying)::text]))),
-    CONSTRAINT messages_status_valid CHECK (((status)::text = ANY (ARRAY[('received'::character varying)::text, ('queued'::character varying)::text, ('sent'::character varying)::text, ('failed'::character varying)::text])))
+    CONSTRAINT messages_direction_valid CHECK (((direction)::text = ANY ((ARRAY['inbound'::character varying, 'outbound'::character varying])::text[]))),
+    CONSTRAINT messages_status_valid CHECK (((status)::text = ANY ((ARRAY['received'::character varying, 'queued'::character varying, 'sent'::character varying, 'failed'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.messages FORCE ROW LEVEL SECURITY;
@@ -414,7 +418,7 @@ CREATE TABLE public.roles (
     scope_type character varying DEFAULT 'tenant'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT roles_scope_type_valid CHECK (((scope_type)::text = ANY (ARRAY[('tenant'::character varying)::text, ('branch'::character varying)::text])))
+    CONSTRAINT roles_scope_type_valid CHECK (((scope_type)::text = ANY ((ARRAY['tenant'::character varying, 'branch'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.roles FORCE ROW LEVEL SECURITY;
@@ -452,8 +456,8 @@ CREATE TABLE public.social_posts (
     video_url character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY (ARRAY[('image'::character varying)::text, ('carousel'::character varying)::text, ('reels'::character varying)::text, ('stories'::character varying)::text]))),
-    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('creating_container'::character varying)::text, ('processing'::character varying)::text, ('published'::character varying)::text, ('failed'::character varying)::text])))
+    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY ((ARRAY['image'::character varying, 'carousel'::character varying, 'reels'::character varying, 'stories'::character varying])::text[]))),
+    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'creating_container'::character varying, 'processing'::character varying, 'published'::character varying, 'failed'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
@@ -481,6 +485,9 @@ CREATE TABLE public.tenants (
     ig_user_id character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    wuzapi_base_url character varying,
+    wuzapi_token text,
+    webhook_verify_token text,
     whatsapp_phone_number_id character varying,
     whatsapp_business_account_id character varying
 );
@@ -778,13 +785,6 @@ CREATE UNIQUE INDEX index_branches_on_tenant_single_headquarters ON public.branc
 
 
 --
--- Name: index_conversations_on_branch_channel_thread; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_conversations_on_branch_channel_thread ON public.conversations USING btree (tenant_id, branch_id, channel, external_thread_id);
-
-
---
 -- Name: index_conversations_on_branch_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -803,6 +803,13 @@ CREATE INDEX index_conversations_on_product_id ON public.conversations USING btr
 --
 
 CREATE INDEX index_conversations_on_product_variant_id ON public.conversations USING btree (product_variant_id);
+
+
+--
+-- Name: index_conversations_on_tenant_channel_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_conversations_on_tenant_channel_user ON public.conversations USING btree (tenant_id, channel, external_user_id);
 
 
 --
@@ -925,13 +932,6 @@ CREATE INDEX index_memberships_on_user_id ON public.memberships USING btree (use
 
 
 --
--- Name: index_messages_on_branch_external_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_messages_on_branch_external_id ON public.messages USING btree (tenant_id, branch_id, external_message_id) WHERE (external_message_id IS NOT NULL);
-
-
---
 -- Name: index_messages_on_branch_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -950,6 +950,13 @@ CREATE INDEX index_messages_on_conversation_id ON public.messages USING btree (c
 --
 
 CREATE INDEX index_messages_on_conversation_id_and_created_at ON public.messages USING btree (conversation_id, created_at);
+
+
+--
+-- Name: index_messages_on_tenant_external_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_messages_on_tenant_external_id ON public.messages USING btree (tenant_id, external_message_id) WHERE (external_message_id IS NOT NULL);
 
 
 --

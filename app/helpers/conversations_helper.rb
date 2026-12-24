@@ -3,8 +3,7 @@
 module ConversationsHelper
   STATUS_BADGE_VARIANTS = {
     "open" => :info,
-    "pending" => :warning,
-    "handoff_requested" => :error,
+    "handoff" => :warning,
     "closed" => :neutral
   }.freeze
 

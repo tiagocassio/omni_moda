@@ -8,9 +8,9 @@ pt-BR:
       conversation:
         channel: "Canal"
         status: "Status"
-        external_thread_id: "Identificador da conversa"
-        contact_external_id: "Contato"
-        contact_name: "Nome do contato"
+        external_user_id: "Contato"
+        customer_name: "Nome do contato"
+        opt_in_tryon_at: "Consentimento para prova virtual"
         ig_media_id: "Publicação do Instagram"
         product: "Produto"
         product_variant: "Variação"
@@ -25,5 +25,6 @@ pt-BR:
               tenant_mismatch: "deve pertencer à mesma loja"
             product_variant:
               tenant_mismatch: "deve pertencer à mesma loja e filial"
-            external_thread_id:
-              taken: "já existe nesta loja e filial"
+            external_user_id:
+              blank: "não pode ficar em branco"
+              taken: "já existe nesta loja e canal"
