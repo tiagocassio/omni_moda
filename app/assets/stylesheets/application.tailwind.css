@@ -1,10 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
+
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
+  themes: false;
 }
 
-@source "../../views";
-@source "../../helpers";
-@source "../../javascript";
-@source "../../components";
-@source "../../../spec/components/previews";
+@plugin "daisyui/theme" {
+  name: "omnimoda";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #f7f4ef;
+  --color-base-200: #efeae2;
+  --color-base-300: #dfd9ce;
+  --color-base-content: #1a1817;
+  --color-primary: #233329;
+  --color-primary-content: #f7f4ef;
+  --color-secondary: #b45a3c;
+  --color-secondary-content: #fffaf7;
+  --color-accent: #5c554e;
+  --color-accent-content: #f7f4ef;
+  --color-neutral: #1a1817;
+  --color-neutral-content: #f7f4ef;
+  --color-info: #2d5a7b;
+  --color-info-content: #f7f4ef;
+  --color-success: #2e6a4a;
+  --color-success-content: #f7f4ef;
+  --color-warning: #9a6324;
+  --color-warning-content: #fffaf7;
+  --color-error: #a6342d;
+  --color-error-content: #fffaf7;
+
+  --radius-selector: 0.25rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}

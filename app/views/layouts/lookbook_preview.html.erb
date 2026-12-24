@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR">
   <head>
     <title><%= t("app.name") %> — <%= t("design_system.title") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_include_tag "icons", type: "module" %>
   </head>
-  <body class="bg-base-200 p-8 font-sans text-base-content">
+  <body class="bg-base-100 p-8 font-sans text-base-content">
     <%= yield %>
   </body>
 </html>
