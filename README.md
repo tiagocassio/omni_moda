@@ -297,6 +297,20 @@ Kafka (KRaft mode) carries CQRS **domain events**; Solid Queue keeps background 
   English; all UI copy and validation messages are in Portuguese through I18n only
   (`config/locales/pt-BR.yml` and `config/locales/models/*_pt-BR.yml`), never
   hardcoded in views, controllers, helpers, models or components.
+- **Schema and identifier naming:** never name database columns after external tools
+  or providers (`wuzapi_*`, `validapay_*`, `asaas_*`); use generic channel/domain
+  columns (`whatsapp_base_url`, `whatsapp_access_token`) or JSONB
+  `settings`/encrypted `credentials` for provider-specific data, keeping adapter
+  names in code and data rows. Never abbreviate words in Ruby/JS identifiers,
+  database columns, routes, JSON keys or tests (`txid` -> `transaction_id`,
+  `ig_media_id` -> `instagram_media_id`, `latency_ms` -> `latency_milliseconds`,
+  `external_customer_ref` -> `external_customer_reference`, `opt_in_tryon_at` ->
+  `opt_in_try_on_at`); standard acronyms and domain terms (`id`, `url`, `json`,
+  `sku`, `pix`, `qr`, `ai`, `cnpj`) are fine. External provider payload keys (for
+  example `txid` or `chargeId`) stay as the provider sends them only at adapter
+  boundaries; internal names stay full. Migrations remain create-table/RLS batches
+  with no incremental DDL; `spec/lint/migration_conventions_spec.rb` guards both
+  migration shape and column naming.
 - Follow RuboCop Rails Omakase; never disable a rule with `# rubocop:disable`.
   Comments explain *why* (lock, divisor, excluded clause, RLS constraint), not what
   the code does.
