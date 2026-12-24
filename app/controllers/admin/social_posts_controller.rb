@@ -11,14 +11,13 @@ module Admin
 
     def create
       product = Current.tenant.products.find(params.require(:social_post)[:product_id])
-      attributes = social_post_params
-      attributes[:photo_attachment_ids] = attributes[:photo_attachment_ids] & product.photos.attachments.map(&:id)
-
-      @social_post = Current.tenant.social_posts.build(attributes.merge(product: product))
+      @social_post = Current.tenant.social_posts.build(social_post_params.merge(product: product))
       authorize @social_post
 
-      if @social_post.save
-        Social::PublishProductJob.perform_later(@social_post.id, Current.tenant.id)
+      result = CommandBus.dispatch(Social::Commands::CreatePost, social_post: @social_post)
+      @social_post = result.social_post
+
+      if result.success
         redirect_to admin_social_posts_path, notice: t("admin.social_posts.flash.queued")
       else
         redirect_to admin_product_path(product), alert: @social_post.errors.full_messages.to_sentence
@@ -28,11 +27,8 @@ module Admin
     def pin_highlight
       authorize @social_post
 
-      unless @social_post.stories?
-        return redirect_to(admin_social_posts_path, alert: t("admin.social_posts.flash.only_stories"))
-      end
-
-      @social_post.update!(highlight_pinned_at: Time.current)
+      result = CommandBus.dispatch(Social::Commands::PinHighlight, post: @social_post)
+      @social_post = result.post
 
       respond_to do |format|
         format.turbo_stream do
@@ -55,18 +51,18 @@ module Admin
                       notice: t("admin.social_posts.flash.highlight_pinned", category: @social_post.highlight_category)
         end
       end
+    rescue Social::Errors::InvalidTransitionError
+      redirect_to admin_social_posts_path, alert: t("admin.social_posts.flash.only_stories")
     end
 
     def retry_publish
       authorize @social_post
 
-      unless @social_post.failed?
-        return redirect_to(admin_social_posts_path, alert: t("admin.social_posts.flash.only_failed"))
-      end
-
-      @social_post.update!(status: :draft, error_message: nil, ig_container_id: nil)
-      Social::PublishProductJob.perform_later(@social_post.id, Current.tenant.id)
+      result = CommandBus.dispatch(Social::Commands::RetryPublish, post: @social_post)
+      @social_post = result.post
       redirect_to admin_social_posts_path, notice: t("admin.social_posts.flash.requeued")
+    rescue Social::Errors::InvalidTransitionError
+      redirect_to admin_social_posts_path, alert: t("admin.social_posts.flash.only_failed")
     end
 
     private
