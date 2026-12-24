@@ -195,6 +195,19 @@
   or metadata `order_id`, returns `200` without enqueueing when already paid, and
   otherwise enqueues `Checkout::ConfirmPixPaymentJob` (no HTTP or DB mutation in the
   controller).
+- Local order → charge idempotency lock (because ValidaPay's `POST /v1/charges/pix`
+  is not idempotent and `externalTxid` is not an idempotency key): storefront checkout
+  forms carry a per-form hidden `checkout_token` passed as the command
+  `idempotency_key`; reservation retries fall back to `reservation:<id>` and AI tool
+  checkouts use `ai-checkout:<agent_run-or-message-id>:<variant-id>:<quantity>`.
+  `orders.idempotency_key` has a unique partial index per tenant, so a repeated or
+  concurrent submission returns the existing order/Pix payment without calling
+  ValidaPay again; a second pending Pix payment for the same order is rejected by both
+  a model validation and the partial unique index
+  `index_pix_payments_one_pending_per_order`. If a provider call times out after an
+  ambiguous response and the whole transaction rolls back, the local order is gone;
+  reconcile any orphan charge by `metadata.external_reference`/`order_id` in the
+  ValidaPay panel before retrying manually.
 - Sandbox simulation: authenticate with sandbox credentials, create a charge with
   `POST /v1/charges/pix` and settle it in ValidaPay sandbox with
   `POST /v1/wallet/pay/:chargeId` (`wallet/write` scope), which triggers a
