@@ -341,32 +341,47 @@ See `.env.example` for the documented list. Main ones:
 | `INSTAGRAM_STUB` | `true` forces the fake Instagram client; `false` forces the real API; empty auto-stubs in dev/test when the tenant has no credentials |
 | `STOREFRONT_BASE_URL` / `APP_BASE_URL` | Public base URL used in storefront links and captions (required in production) |
 | `MEDIA_BASE_URL` | Public HTTPS base URL Instagram uses to download Active Storage media (defaults to `STOREFRONT_BASE_URL`) |
-| `WUZAPI_URL`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_USER_TOKEN` | WhatsApp gateway (EPIC-04) |
-| `PAYMENT_GATEWAY` | Payment provider selection (EPIC-06) |
+| `WUZAPI_URL`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_USER_TOKEN` | WhatsApp gateway (WuzAPI) |
+| `PIX_PROVIDER`, `PIX_STUB` | Pix provider (`stub`, `asaas`, `mercadopago`); remote providers require tenant `payment_api_key` and never silently stub in production |
+| `TRY_ON_PROVIDER`, `TRY_ON_STUB` | Virtual try-on provider (`gemini_image` in production, deterministic stub in dev/test unless overridden) |
+| `TRY_ON_RETENTION_HOURS`, `TRY_ON_CONSENT_VERSION`, `TRY_ON_CONSENT_DAYS` | Try-on photo TTL and consent version/expiry defaults |
+| `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_API_BASE_URL` | Gemini image model and API base URL for try-on |
+| `RESERVATION_TTL_MINUTES` | Stock reservation TTL before `Inventory::ExpireReservationsJob` |
+| `OPS_OUTBOX_STUCK_AFTER_SECONDS`, `OPS_KAFKA_FRESHNESS_SECONDS`, `OPS_HEALTH_TOKEN` | `/up/ops` and `bin/rails ops:status` thresholds and optional bearer token |
 
 ## Production and Kamal
 
-`config/deploy.yml` defines the `web` role, the `job` role (`bin/jobs` for Solid
-Queue), the `consumer` role (`bundle exec karafka server`) and `db`/`kafka`/`wuzapi`
-accessories. The database accessory mounts the same init scripts used in
-development, so production also runs Rails as the non-superuser `omni_moda_app` role
-with RLS enforced. Set `KAFKA_BOOTSTRAP_SERVERS` to the production Kafka broker.
-Update the placeholder server addresses, registry and secrets before deploying.
+`config/deploy.yml` defines the `web` role (Puma/Thruster behind kamal-proxy probing
+`/up`), the `job` role (`bin/jobs` for Solid Queue), the `consumer` role
+(`bundle exec karafka server`) and `db`/`kafka`/`wuzapi` accessories. The database
+accessory mounts the same init scripts used in development, so production also runs
+Rails as the non-superuser `omni_moda_app` role with RLS enforced. Role-specific
+`WEB_CONCURRENCY`/`JOB_CONCURRENCY` variables avoid conflicts; production assets are
+built with development and test gems excluded.
 
 Secrets are read from the deploy environment through `.kamal/secrets`:
 `RAILS_MASTER_KEY`, `POSTGRES_PASSWORD`, `OMNI_MODA_DATABASE_PASSWORD`,
-`WUZAPI_DB_PASSWORD`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_GLOBAL_ENCRYPTION_KEY` and the
-three `ACTIVE_RECORD_ENCRYPTION_*` keys.
+`WUZAPI_DB_PASSWORD`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_GLOBAL_ENCRYPTION_KEY`,
+`GEMINI_API_KEY` and the three `ACTIVE_RECORD_ENCRYPTION_*` keys. Pin the WuzAPI image
+tag before rollout; `latest` is intended for local development only. Validate the
+deployment configuration with `bin/kamal config` before rolling out.
+
+Operational probes and recovery procedures are documented in
+`docs/ops/production-runbook.md`; use `/up/ops`, `bin/rails ops:status`,
+`bin/rails ops:check` and `bin/rails ops:verify_database`.
 
 The Dockerfile has three stages: `development` (used by Compose), `build` and the
 final production image served by Thruster.
 
 ## CI
 
-`.github/workflows/ci.yml` runs Brakeman, bundler-audit, RuboCop and RSpec against a
+`.github/workflows/ci.yml` runs Brakeman, bundler-audit, RuboCop,
+`bin/ci_controller_writes`, `bin/ci_architecture_audit`, `npm run build`,
+`npm run build:css`, `npm audit --audit-level=high` and full RSpec against a
 `pgvector/pgvector:pg18` service, including the same role/extension setup as
-`docker/postgres/init`. `bin/ci` runs setup, `bin/ci_controller_writes`, RSpec,
-RuboCop, bundler-audit, `npm audit` and Brakeman locally.
+`docker/postgres/init`. `bin/ci` (`config/ci.rb`) runs setup, both asset builds,
+`bin/ci_controller_writes`, `bin/ci_architecture_audit`, RSpec, RuboCop,
+bundler-audit, `npm audit --audit-level=high` and Brakeman locally.
 
 ## Roadmap (next epics)
 
