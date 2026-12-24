@@ -1,10 +1,11 @@
 class ApplicationController < ActionController::Base
   include Pundit::Authorization
+  include TenantRlsRequestScope
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
-  around_action :with_tenant_context
+  around_action :ensure_known_tenant_subdomain
   before_action :set_current_user
   before_action :require_authentication
 
@@ -17,21 +18,18 @@ class ApplicationController < ActionController::Base
 
   private
 
-  # Resolves the store from the subdomain and opens the tenant context (Current
-  # and PostgreSQL SET LOCAL app.current_tenant_id) for the whole request.
-  # Requests on the bare domain (no subdomain) and on reserved platform
-  # subdomains (www, app, api) run without a tenant.
-  def with_tenant_context
+  # TenantScopeMiddleware opens the tenant context (Current.tenant and the
+  # PostgreSQL app.current_tenant_id setting) from the subdomain before the
+  # request reaches the controller. Unknown store subdomains render 404; bare
+  # domain and reserved platform subdomains (www, app, api) run without tenant.
+  def ensure_known_tenant_subdomain
     subdomain = request.subdomain.presence
 
-    if subdomain.present? && !Tenants::Resolver.reserved?(subdomain)
-      tenant = Tenants::Resolver.call(request)
-      return render_not_found if tenant.nil?
-
-      TenantContext.with_tenant(tenant) { yield }
-    else
-      yield
+    if subdomain.present? && !Tenants::Resolver.reserved?(subdomain) && current_tenant.nil?
+      return render_not_found
     end
+
+    yield
   end
 
   def set_current_user

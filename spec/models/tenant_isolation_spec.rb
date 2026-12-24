@@ -61,7 +61,7 @@ RSpec.describe "Tenant isolation through Row-Level Security" do
       within_tenant(tenant_a) { raise "boom" }
     end.to raise_error("boom")
 
-    expect(TenantContext.current_tenant_id).to be_nil
+    expect(OmniModa::TenantContext.current_tenant_id).to be_nil
     expect(Membership.count).to eq(0)
   end
 end

@@ -10,7 +10,7 @@ module Catalog
       tenant = Tenant.find_by(id: tenant_id)
       return if tenant.nil?
 
-      TenantContext.with_tenant(tenant) do
+      OmniModa::TenantContext.with(tenant) do
         product = Product.find_by(id: product_id)
         next if product.nil?
 

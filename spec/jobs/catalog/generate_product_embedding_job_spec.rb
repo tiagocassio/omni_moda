@@ -25,7 +25,7 @@ RSpec.describe Catalog::GenerateProductEmbeddingJob do
   it "opens the tenant context before touching the product" do
     allow(Ai::EmbeddingService).to receive(:call).and_return(vector)
 
-    expect(TenantContext).to receive(:with_tenant).with(tenant).and_call_original
+    expect(OmniModa::TenantContext).to receive(:with).with(tenant).and_call_original
     described_class.perform_now(product.id, tenant.id)
   end
 

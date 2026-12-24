@@ -5,11 +5,15 @@ class ApplicationCommand
     new(**kwargs).call
   end
 
-  # Opens a savepoint with the tenant RLS scope applied. Inside a request or
-  # tenant job TenantContext is already open, so this is a savepoint that
-  # reapplies SET LOCAL app.current_tenant_id; without a current tenant it
-  # falls back to a plain transaction and RLS still fails closed.
+  # Runs the write inside a transaction with the tenant RLS write scope applied
+  # when a tenant context is active; without one it falls back to a plain AR
+  # transaction and RLS fails closed.
   def write_transaction(**options, &block)
-    TenantContext.write_transaction(tenant: Current.tenant, **options, &block)
+    tenant = OmniModa::TenantContext.current
+    if tenant
+      OmniModa::TenantRls.write_transaction(tenant: tenant, **options, &block)
+    else
+      ActiveRecord::Base.transaction(**options, &block)
+    end
   end
 end

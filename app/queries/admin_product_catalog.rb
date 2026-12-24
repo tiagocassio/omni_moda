@@ -4,7 +4,7 @@
 # in a CTE (searching product names, categories and variant SKUs) and returns
 # products hydrated with photos and variants plus the tenant category options.
 #
-# Must run inside TenantContext.with_tenant: RLS hides every row otherwise.
+# Must run inside OmniModa::TenantContext.with: RLS hides every row otherwise.
 class AdminProductCatalog < ApplicationQuery
   Result = Data.define(:products, :categories)
 

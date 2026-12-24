@@ -26,7 +26,7 @@ module Social
       tenant = Tenant.find_by(id: tenant_id)
       return if tenant.nil?
 
-      outcome = TenantContext.with_tenant(tenant) do
+      outcome = OmniModa::TenantContext.with(tenant) do
         post = tenant.social_posts.find_by(id: social_post_id)
         next :skipped if post.nil? || post.published?
 
@@ -49,7 +49,7 @@ module Social
       tenant = Tenant.find_by(id: tenant_id)
       return if tenant.nil?
 
-      TenantContext.with_tenant(tenant) do
+      OmniModa::TenantContext.with(tenant) do
         post = tenant.social_posts.find_by(id: social_post_id)
         next if post.nil?
 

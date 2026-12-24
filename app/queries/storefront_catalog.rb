@@ -4,7 +4,7 @@
 # through CTEs (filtered by the caller's scope fragment) and returns records
 # hydrated with photos and variants for rendering.
 #
-# Must run inside TenantContext.with_tenant: RLS hides every row otherwise.
+# Must run inside OmniModa::TenantContext.with: RLS hides every row otherwise.
 class StorefrontCatalog < ApplicationQuery
   Result = Data.define(:products, :categories, :uncategorized)
 

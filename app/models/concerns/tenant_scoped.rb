@@ -2,7 +2,7 @@
 #
 # Every tenant-owned table carries a tenant_id column protected by a Row-Level
 # Security policy, so records can only be read or written inside
-# TenantContext.with_tenant. This concern fills tenant_id from Current.tenant as
+# OmniModa::TenantContext.with. This concern fills tenant_id from Current.tenant as
 # a convenience and declares the association.
 module TenantScoped
   extend ActiveSupport::Concern

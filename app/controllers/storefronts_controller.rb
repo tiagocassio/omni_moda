@@ -9,7 +9,7 @@ class StorefrontsController < ApplicationController
     tenant = Tenant.find_by(slug: params[:store_slug].to_s.strip.downcase)
     return render_not_found if tenant.nil?
 
-    TenantContext.with_tenant(tenant) do
+    OmniModa::TenantContext.with(tenant) do
       @tenant = tenant
       result = QueryBus.ask(StorefrontCatalog, scope: tenant.products.active, tenant: tenant)
       @products = result.products

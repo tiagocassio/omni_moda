@@ -282,8 +282,8 @@ CREATE TABLE public.social_posts (
     video_url character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY ((ARRAY['image'::character varying, 'carousel'::character varying, 'reels'::character varying, 'stories'::character varying])::text[]))),
-    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'creating_container'::character varying, 'processing'::character varying, 'published'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY (ARRAY[('image'::character varying)::text, ('carousel'::character varying)::text, ('reels'::character varying)::text, ('stories'::character varying)::text]))),
+    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('creating_container'::character varying)::text, ('processing'::character varying)::text, ('published'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
@@ -829,6 +829,7 @@ CREATE POLICY tenant_isolation ON public.social_posts USING ((tenant_id = (NULLI
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000001'),
 ('20261224000005'),
 ('20261224000004'),
 ('20261224000003'),

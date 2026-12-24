@@ -8,7 +8,7 @@ FactoryBot.define do
 
     # social_posts live behind RLS, so inserts must happen inside a tenant context.
     to_create do |instance|
-      TenantContext.with_tenant(instance.tenant) { instance.save! }
+      OmniModa::TenantContext.with(instance.tenant) { instance.save! }
     end
 
     trait :stories do

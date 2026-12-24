@@ -61,7 +61,7 @@ catalog = [
   }
 ]
 
-TenantContext.with_tenant(demo_tenant) do
+OmniModa::TenantContext.with(demo_tenant) do
   membership = Membership.find_or_create_by!(tenant: demo_tenant, user: owner) do |record|
     record.role = "owner"
   end

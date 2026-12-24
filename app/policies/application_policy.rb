@@ -41,7 +41,7 @@ class ApplicationPolicy
   end
 
   # Membership lookups hit an RLS-protected table, so policies must be evaluated
-  # inside TenantContext.with_tenant(tenant) (controllers already do this).
+  # inside OmniModa::TenantContext.with(tenant) (controllers already do this).
   def membership_for(tenant)
     return nil unless user && tenant
 

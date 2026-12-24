@@ -14,7 +14,7 @@ RSpec.describe ApplicationCommand do
       end
 
       define_method(:call) do
-        write_transaction do
+        write_transaction(requires_new: true) do
           Product.create!(tenant: @tenant, name: @name)
           raise ActiveRecord::Rollback if @rollback
         end

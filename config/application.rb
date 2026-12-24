@@ -2,6 +2,8 @@ require_relative "boot"
 
 require "rails"
 # Pick the frameworks you want:
+# TenantScopeMiddleware is loaded before the application boot.
+require_relative "../app/middleware/tenant_scope_middleware"
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"
@@ -42,6 +44,8 @@ module OmniModa
     # Number of labels in the public suffix of the base domain. Keep 1 for
     # example.com / localhost; set TLD_LENGTH=2 for domains like omnimoda.com.br.
     config.action_dispatch.tld_length = ENV.fetch("TLD_LENGTH", 1).to_i
+
+    config.middleware.use TenantScopeMiddleware
 
     # Row-Level Security policies and pgvector columns do not round-trip through
     # schema.rb, so the database structure is kept in db/structure.sql.
