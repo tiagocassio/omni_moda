@@ -1,0 +1,14 @@
+pt-BR:
+  activerecord:
+    models:
+      membership_branch:
+        one: "Vínculo de filial"
+        other: "Vínculos de filial"
+    errors:
+      models:
+        membership_branch:
+          attributes:
+            membership:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            branch:
+              tenant_mismatch: "deve pertencer à mesma loja"

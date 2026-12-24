@@ -1,7 +1,9 @@
 class SocialPost < ApplicationRecord
   include TenantScoped
+  include BranchAssignable
 
   belongs_to :product
+  belongs_to :branch
 
   # Instagram publication formats and lifecycle states.
   enum :media_type, {

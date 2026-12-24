@@ -1,0 +1,23 @@
+pt-BR:
+  activerecord:
+    models:
+      role:
+        one: "Papel"
+        other: "Papéis"
+    attributes:
+      role:
+        tenant: "Loja"
+        name: "Nome"
+        key: "Chave"
+        description: "Descrição"
+        scope_type: "Escopo"
+    errors:
+      models:
+        role:
+          attributes:
+            role:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            tenant:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            key:
+              taken: "já está em uso"

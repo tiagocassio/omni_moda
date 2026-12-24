@@ -17,6 +17,27 @@ SET row_security = off;
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 
 
+--
+-- Name: next_domain_event_version(text, bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.next_domain_event_version(p_aggregate_type text, p_aggregate_id bigint) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(p_aggregate_type || ':' || p_aggregate_id::text, 0)
+  );
+  RETURN COALESCE(
+    (SELECT max(version) FROM domain_events
+      WHERE aggregate_type = p_aggregate_type AND aggregate_id = p_aggregate_id),
+    0
+  ) + 1;
+END
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -133,6 +154,46 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: branches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.branches (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    name character varying NOT NULL,
+    slug character varying NOT NULL,
+    code character varying,
+    is_headquarters boolean DEFAULT false NOT NULL,
+    whatsapp_phone character varying,
+    instagram_handle character varying,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.branches FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: branches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.branches_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: branches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.branches_id_seq OWNED BY public.branches.id;
+
+
+--
 -- Name: domain_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -169,6 +230,41 @@ CREATE TABLE public.kafka_processed_events (
 
 
 --
+-- Name: membership_branches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.membership_branches (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    membership_id bigint NOT NULL,
+    branch_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.membership_branches FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: membership_branches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.membership_branches_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: membership_branches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.membership_branches_id_seq OWNED BY public.membership_branches.id;
+
+
+--
 -- Name: memberships; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -176,7 +272,7 @@ CREATE TABLE public.memberships (
     id bigint NOT NULL,
     tenant_id bigint NOT NULL,
     user_id bigint NOT NULL,
-    role character varying DEFAULT 'staff'::character varying NOT NULL,
+    role_id bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -229,6 +325,111 @@ ALTER TABLE ONLY public.outbox_messages FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: permission_actions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.permission_actions (
+    id bigint NOT NULL,
+    permission_id bigint NOT NULL,
+    action character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: permission_actions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.permission_actions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: permission_actions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.permission_actions_id_seq OWNED BY public.permission_actions.id;
+
+
+--
+-- Name: permissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.permissions (
+    id bigint NOT NULL,
+    key character varying NOT NULL,
+    resource character varying NOT NULL,
+    description character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.permissions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.permissions_id_seq OWNED BY public.permissions.id;
+
+
+--
+-- Name: platform_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.platform_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    aggregate_type character varying NOT NULL,
+    aggregate_id bigint NOT NULL,
+    event_type character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    occurred_at timestamp(6) without time zone NOT NULL,
+    version bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: platform_outbox_messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.platform_outbox_messages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    platform_event_id uuid NOT NULL,
+    topic character varying NOT NULL,
+    event_type character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    published_at timestamp(6) without time zone,
+    last_error text,
+    publishing_claimed_at timestamp(6) without time zone,
+    kafka_sent_at timestamp(6) without time zone,
+    permanent_failure boolean DEFAULT false NOT NULL,
+    publish_attempts integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: product_variants; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -236,6 +437,7 @@ CREATE TABLE public.product_variants (
     id bigint NOT NULL,
     tenant_id bigint NOT NULL,
     product_id bigint NOT NULL,
+    branch_id bigint NOT NULL,
     sku character varying NOT NULL,
     color character varying,
     size character varying,
@@ -313,6 +515,78 @@ ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
 
 
 --
+-- Name: role_permissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.role_permissions (
+    id bigint NOT NULL,
+    role_id bigint NOT NULL,
+    permission_action_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.role_permissions FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: role_permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.role_permissions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: role_permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.role_permissions_id_seq OWNED BY public.role_permissions.id;
+
+
+--
+-- Name: roles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.roles (
+    id bigint NOT NULL,
+    tenant_id bigint,
+    name character varying NOT NULL,
+    key character varying NOT NULL,
+    description character varying,
+    scope_type character varying DEFAULT 'tenant'::character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT roles_scope_type_valid CHECK (((scope_type)::text = ANY (ARRAY[('tenant'::character varying)::text, ('branch'::character varying)::text])))
+);
+
+ALTER TABLE ONLY public.roles FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: roles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.roles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.roles_id_seq OWNED BY public.roles.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -329,6 +603,7 @@ CREATE TABLE public.social_posts (
     id bigint NOT NULL,
     tenant_id bigint NOT NULL,
     product_id bigint NOT NULL,
+    branch_id bigint NOT NULL,
     ig_media_id character varying,
     ig_container_id character varying,
     media_type character varying DEFAULT 'image'::character varying NOT NULL,
@@ -385,12 +660,12 @@ CREATE TABLE public.tenants (
     whatsapp_webhook_secret text,
     payment_api_key text,
     payment_webhook_secret text,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
     whatsapp_phone character varying,
     instagram_handle character varying,
     bio text,
-    ig_user_id character varying
+    ig_user_id character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
 
 
@@ -469,10 +744,38 @@ ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAU
 
 
 --
+-- Name: branches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.branches ALTER COLUMN id SET DEFAULT nextval('public.branches_id_seq'::regclass);
+
+
+--
+-- Name: membership_branches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.membership_branches ALTER COLUMN id SET DEFAULT nextval('public.membership_branches_id_seq'::regclass);
+
+
+--
 -- Name: memberships id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.memberships ALTER COLUMN id SET DEFAULT nextval('public.memberships_id_seq'::regclass);
+
+
+--
+-- Name: permission_actions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.permission_actions ALTER COLUMN id SET DEFAULT nextval('public.permission_actions_id_seq'::regclass);
+
+
+--
+-- Name: permissions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.permissions ALTER COLUMN id SET DEFAULT nextval('public.permissions_id_seq'::regclass);
 
 
 --
@@ -487,6 +790,20 @@ ALTER TABLE ONLY public.product_variants ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.products_id_seq'::regclass);
+
+
+--
+-- Name: role_permissions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.role_permissions ALTER COLUMN id SET DEFAULT nextval('public.role_permissions_id_seq'::regclass);
+
+
+--
+-- Name: roles id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.roles ALTER COLUMN id SET DEFAULT nextval('public.roles_id_seq'::regclass);
 
 
 --
@@ -543,6 +860,14 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
+-- Name: branches branches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.branches
+    ADD CONSTRAINT branches_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: domain_events domain_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -556,6 +881,14 @@ ALTER TABLE ONLY public.domain_events
 
 ALTER TABLE ONLY public.kafka_processed_events
     ADD CONSTRAINT kafka_processed_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: membership_branches membership_branches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.membership_branches
+    ADD CONSTRAINT membership_branches_pkey PRIMARY KEY (id);
 
 
 --
@@ -575,6 +908,38 @@ ALTER TABLE ONLY public.outbox_messages
 
 
 --
+-- Name: permission_actions permission_actions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.permission_actions
+    ADD CONSTRAINT permission_actions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: permissions permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.permissions
+    ADD CONSTRAINT permissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: platform_events platform_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_events
+    ADD CONSTRAINT platform_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: platform_outbox_messages platform_outbox_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_outbox_messages
+    ADD CONSTRAINT platform_outbox_messages_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -588,6 +953,22 @@ ALTER TABLE ONLY public.product_variants
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: role_permissions role_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.role_permissions
+    ADD CONSTRAINT role_permissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: roles roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.roles
+    ADD CONSTRAINT roles_pkey PRIMARY KEY (id);
 
 
 --
@@ -651,6 +1032,41 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
+-- Name: index_branches_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_branches_on_tenant_id ON public.branches USING btree (tenant_id);
+
+
+--
+-- Name: index_branches_on_tenant_id_and_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_branches_on_tenant_id_and_active ON public.branches USING btree (tenant_id, active);
+
+
+--
+-- Name: index_branches_on_tenant_id_and_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_branches_on_tenant_id_and_code ON public.branches USING btree (tenant_id, code) WHERE (code IS NOT NULL);
+
+
+--
+-- Name: index_branches_on_tenant_id_and_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_branches_on_tenant_id_and_slug ON public.branches USING btree (tenant_id, slug);
+
+
+--
+-- Name: index_branches_on_tenant_single_headquarters; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_branches_on_tenant_single_headquarters ON public.branches USING btree (tenant_id, is_headquarters) WHERE (is_headquarters = true);
+
+
+--
 -- Name: index_domain_events_on_aggregate_version; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -683,6 +1099,48 @@ CREATE INDEX index_domain_events_on_tenant_id ON public.domain_events USING btre
 --
 
 CREATE UNIQUE INDEX index_kafka_processed_events_on_idempotency ON public.kafka_processed_events USING btree (event_id, topic, consumer_group);
+
+
+--
+-- Name: index_membership_branches_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_membership_branches_on_branch_id ON public.membership_branches USING btree (branch_id);
+
+
+--
+-- Name: index_membership_branches_on_membership_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_membership_branches_on_membership_id ON public.membership_branches USING btree (membership_id);
+
+
+--
+-- Name: index_membership_branches_on_membership_id_and_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_membership_branches_on_membership_id_and_branch_id ON public.membership_branches USING btree (membership_id, branch_id);
+
+
+--
+-- Name: index_membership_branches_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_membership_branches_on_tenant_id ON public.membership_branches USING btree (tenant_id);
+
+
+--
+-- Name: index_membership_branches_on_tenant_id_and_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_membership_branches_on_tenant_id_and_branch_id ON public.membership_branches USING btree (tenant_id, branch_id);
+
+
+--
+-- Name: index_memberships_on_role_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_memberships_on_role_id ON public.memberships USING btree (role_id);
 
 
 --
@@ -742,6 +1200,83 @@ CREATE INDEX index_outbox_messages_on_tenant_id ON public.outbox_messages USING 
 
 
 --
+-- Name: index_permission_actions_on_permission_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_permission_actions_on_permission_id ON public.permission_actions USING btree (permission_id);
+
+
+--
+-- Name: index_permission_actions_on_permission_id_and_action; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_permission_actions_on_permission_id_and_action ON public.permission_actions USING btree (permission_id, action);
+
+
+--
+-- Name: index_permissions_on_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_permissions_on_key ON public.permissions USING btree (key);
+
+
+--
+-- Name: index_platform_events_on_aggregate_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_platform_events_on_aggregate_version ON public.platform_events USING btree (aggregate_type, aggregate_id, version);
+
+
+--
+-- Name: index_platform_events_on_event_type; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_platform_events_on_event_type ON public.platform_events USING btree (event_type);
+
+
+--
+-- Name: index_platform_events_on_occurred_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_platform_events_on_occurred_at ON public.platform_events USING btree (occurred_at);
+
+
+--
+-- Name: index_platform_outbox_messages_on_platform_event_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_platform_outbox_messages_on_platform_event_id ON public.platform_outbox_messages USING btree (platform_event_id);
+
+
+--
+-- Name: index_platform_outbox_messages_on_publishing_claimed_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_platform_outbox_messages_on_publishing_claimed_at ON public.platform_outbox_messages USING btree (publishing_claimed_at) WHERE ((status)::text = 'publishing'::text);
+
+
+--
+-- Name: index_platform_outbox_messages_on_retryable_failed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_platform_outbox_messages_on_retryable_failed ON public.platform_outbox_messages USING btree (status, permanent_failure, updated_at) WHERE (((status)::text = 'failed'::text) AND (permanent_failure = false));
+
+
+--
+-- Name: index_platform_outbox_messages_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_platform_outbox_messages_on_status ON public.platform_outbox_messages USING btree (status);
+
+
+--
+-- Name: index_product_variants_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_product_variants_on_branch_id ON public.product_variants USING btree (branch_id);
+
+
+--
 -- Name: index_product_variants_on_product_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -756,10 +1291,17 @@ CREATE INDEX index_product_variants_on_tenant_id ON public.product_variants USIN
 
 
 --
--- Name: index_product_variants_on_tenant_id_and_sku; Type: INDEX; Schema: public; Owner: -
+-- Name: index_product_variants_on_tenant_id_and_branch_id_and_sku; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_product_variants_on_tenant_id_and_sku ON public.product_variants USING btree (tenant_id, sku);
+CREATE UNIQUE INDEX index_product_variants_on_tenant_id_and_branch_id_and_sku ON public.product_variants USING btree (tenant_id, branch_id, sku);
+
+
+--
+-- Name: index_product_variants_on_tenant_id_and_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_product_variants_on_tenant_id_and_product_id ON public.product_variants USING btree (tenant_id, product_id);
 
 
 --
@@ -805,6 +1347,55 @@ CREATE UNIQUE INDEX index_products_on_tenant_id_and_slug ON public.products USIN
 
 
 --
+-- Name: index_role_permissions_on_permission_action_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_role_permissions_on_permission_action_id ON public.role_permissions USING btree (permission_action_id);
+
+
+--
+-- Name: index_role_permissions_on_role_and_action; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_role_permissions_on_role_and_action ON public.role_permissions USING btree (role_id, permission_action_id);
+
+
+--
+-- Name: index_role_permissions_on_role_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_role_permissions_on_role_id ON public.role_permissions USING btree (role_id);
+
+
+--
+-- Name: index_roles_on_global_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_roles_on_global_key ON public.roles USING btree (key) WHERE (tenant_id IS NULL);
+
+
+--
+-- Name: index_roles_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_roles_on_tenant_id ON public.roles USING btree (tenant_id);
+
+
+--
+-- Name: index_roles_on_tenant_id_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_roles_on_tenant_id_and_key ON public.roles USING btree (tenant_id, key) WHERE (tenant_id IS NOT NULL);
+
+
+--
+-- Name: index_social_posts_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_branch_id ON public.social_posts USING btree (branch_id);
+
+
+--
 -- Name: index_social_posts_on_product_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -816,6 +1407,13 @@ CREATE INDEX index_social_posts_on_product_id ON public.social_posts USING btree
 --
 
 CREATE INDEX index_social_posts_on_tenant_id ON public.social_posts USING btree (tenant_id);
+
+
+--
+-- Name: index_social_posts_on_tenant_id_and_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_tenant_id_and_branch_id ON public.social_posts USING btree (tenant_id, branch_id);
 
 
 --
@@ -854,6 +1452,22 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 
 --
+-- Name: social_posts fk_rails_007580c623; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.social_posts
+    ADD CONSTRAINT fk_rails_007580c623 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: role_permissions fk_rails_2341ea8e8d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.role_permissions
+    ADD CONSTRAINT fk_rails_2341ea8e8d FOREIGN KEY (permission_action_id) REFERENCES public.permission_actions(id);
+
+
+--
 -- Name: outbox_messages fk_rails_3f8d90ef2c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -867,6 +1481,14 @@ ALTER TABLE ONLY public.outbox_messages
 
 ALTER TABLE ONLY public.domain_events
     ADD CONSTRAINT fk_rails_55259740f8 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: role_permissions fk_rails_60126080bd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.role_permissions
+    ADD CONSTRAINT fk_rails_60126080bd FOREIGN KEY (role_id) REFERENCES public.roles(id);
 
 
 --
@@ -886,6 +1508,14 @@ ALTER TABLE ONLY public.social_posts
 
 
 --
+-- Name: membership_branches fk_rails_83d9a39814; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.membership_branches
+    ADD CONSTRAINT fk_rails_83d9a39814 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: memberships fk_rails_99326fb65d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -902,6 +1532,30 @@ ALTER TABLE ONLY public.active_storage_variant_records
 
 
 --
+-- Name: branches fk_rails_9e96591677; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.branches
+    ADD CONSTRAINT fk_rails_9e96591677 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: membership_branches fk_rails_a0c9ded0bb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.membership_branches
+    ADD CONSTRAINT fk_rails_a0c9ded0bb FOREIGN KEY (membership_id) REFERENCES public.memberships(id);
+
+
+--
+-- Name: membership_branches fk_rails_a312b60717; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.membership_branches
+    ADD CONSTRAINT fk_rails_a312b60717 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: memberships fk_rails_a959f0d1fb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -910,11 +1564,35 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: memberships fk_rails_ab987c7623; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.memberships
+    ADD CONSTRAINT fk_rails_ab987c7623 FOREIGN KEY (role_id) REFERENCES public.roles(id);
+
+
+--
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.active_storage_attachments
     ADD CONSTRAINT fk_rails_c3b3935057 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
+
+
+--
+-- Name: product_variants fk_rails_cbdfeece88; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT fk_rails_cbdfeece88 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: roles fk_rails_d7321fcec4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.roles
+    ADD CONSTRAINT fk_rails_d7321fcec4 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -934,6 +1612,14 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
+-- Name: permission_actions fk_rails_f2bb161886; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.permission_actions
+    ADD CONSTRAINT fk_rails_f2bb161886 FOREIGN KEY (permission_id) REFERENCES public.permissions(id);
+
+
+--
 -- Name: products fk_rails_fbc24595c9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -942,10 +1628,22 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: branches; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: domain_events; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: membership_branches; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.membership_branches ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: memberships; Type: ROW SECURITY; Schema: public; Owner: -
@@ -972,16 +1670,42 @@ ALTER TABLE public.product_variants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: role_permissions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.role_permissions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: roles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: social_posts; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: branches tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
+
+
+--
 -- Name: domain_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON public.domain_events USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+
+
+--
+-- Name: membership_branches tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.membership_branches USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
 
 
 --
@@ -1002,7 +1726,7 @@ CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NU
 -- Name: product_variants tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.product_variants USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.product_variants USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
 
 
 --
@@ -1013,10 +1737,28 @@ CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = (NULLIF(cu
 
 
 --
+-- Name: role_permissions tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.role_permissions USING ((EXISTS ( SELECT 1
+   FROM public.roles
+  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.roles
+  WHERE ((roles.id = role_permissions.role_id) AND ((roles.tenant_id IS NULL) OR (roles.tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint))))));
+
+
+--
+-- Name: roles tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.roles USING (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint))) WITH CHECK (((tenant_id IS NULL) OR (tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)));
+
+
+--
 -- Name: social_posts tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation ON public.social_posts USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::bigint[])))));
 
 
 --
@@ -1026,19 +1768,7 @@ CREATE POLICY tenant_isolation ON public.social_posts USING ((tenant_id = (NULLI
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
-('20261225000004'),
-('20261225000003'),
-('20261225000002'),
-('20261225000001'),
-('20261224000005'),
-('20261224000004'),
-('20261224000003'),
-('20261224000002'),
-('20261224000001'),
+('20261225000005'),
 ('20261223224847'),
-('20261223000006'),
-('20261223000005'),
-('20261223000004'),
-('20261223000003'),
 ('20261223000002');
 

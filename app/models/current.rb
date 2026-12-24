@@ -1,3 +1,3 @@
 class Current < ActiveSupport::CurrentAttributes
-  attribute :tenant, :user, :membership
+  attribute :tenant, :branch, :user, :membership
 end

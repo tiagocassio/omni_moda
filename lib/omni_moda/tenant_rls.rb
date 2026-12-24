@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module OmniModa
-  # Helpers for PostgreSQL RLS session variables (app.current_tenant_id).
+  # Helpers for PostgreSQL RLS session variables (tenant + branch scope).
   module TenantRls
     module_function
 

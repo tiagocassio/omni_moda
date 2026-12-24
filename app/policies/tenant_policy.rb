@@ -1,13 +1,15 @@
+# frozen_string_literal: true
+
 class TenantPolicy < ApplicationPolicy
   def show?
-    member_of?(record)
+    allowed?(:settings, :read, tenant: record, record: nil)
   end
 
   def update?
-    owner_of?(record)
+    allowed?(:settings, :update, tenant: record, record: nil)
   end
 
   def destroy?
-    owner_of?(record)
+    allowed?(:settings, :delete, tenant: record, record: nil)
   end
 end

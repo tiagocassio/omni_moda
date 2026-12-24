@@ -1,9 +1,11 @@
+# frozen_string_literal: true
+
 class ProductVariantPolicy < ApplicationPolicy
   def adjust_stock?
-    member_of?(record.tenant)
+    allowed?(:inventory, :adjust_stock, tenant: record.tenant, record: record)
   end
 
   def update?
-    member_of?(record.tenant)
+    allowed?(:inventory, :update, tenant: record.tenant, record: record)
   end
 end

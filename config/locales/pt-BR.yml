@@ -6,6 +6,61 @@ pt-BR:
     title: "Sistema de design"
     alert_title: "Aviso"
     alert_description: "Esta é uma mensagem de exemplo."
+    page_title: "Produtos"
+    page_subtitle: "Gerencie o catálogo da loja."
+    action_label: "Novo produto"
+    link_button_label: "Ver detalhes"
+    form_title: "Dados do produto"
+    form_subtitle: "Preencha os campos obrigatórios."
+    field_label: "Nome do produto"
+    field_hint: "Use um nome claro e curto."
+    required_error: "Campo obrigatório."
+    select_label: "Categoria"
+    select_hint: "Escolha a categoria principal."
+    choose: "Selecione uma categoria"
+    option_a: "Vestidos"
+    option_b: "Acessórios"
+    checkbox_label: "Produto ativo"
+    checkbox_hint: "Exibir na vitrine."
+    icon_label: "Ícone de exemplo"
+    modal_title: "Confirmar ação"
+    modal_body: "Deseja continuar com esta operação?"
+    modal_confirm: "Confirmar"
+    empty_title: "Nenhum produto encontrado"
+    empty_description: "Comece cadastrando o primeiro produto da loja."
+    empty_action: "Cadastrar produto"
+
+  ui:
+    modal:
+      close: "Fechar"
+    pagination:
+      label: "Paginação"
+      previous: "Anterior"
+      next: "Próxima"
+
+  rbac:
+    roles:
+      tenant_owner:
+        name: "Proprietário(a)"
+        description: "Acesso total à loja e a todas as filiais."
+      branch_manager:
+        name: "Gerente de filial"
+        description: "Gestão da filial, catálogo, estoque e publicações."
+      sales_attendant:
+        name: "Atendente de vendas"
+        description: "Atendimento, catálogo e publicações da filial."
+      stock_operator:
+        name: "Operador de estoque"
+        description: "Consulta de catálogo e ajuste de estoque da filial."
+    permissions:
+      products: "Catálogo de produtos."
+      inventory: "Estoque das variações."
+      social_posts: "Publicações no Instagram."
+      conversations: "Conversas com clientes."
+      orders: "Pedidos e reservas."
+      branches: "Filiais da loja."
+      memberships: "Membros e papéis da loja."
+      settings: "Configurações da loja."
 
   flash:
     authentication_required: "Faça login para continuar."
@@ -48,8 +103,10 @@ pt-BR:
       store_label: "Loja"
       role_label: "Seu papel"
       roles:
-        owner: "Proprietário(a)"
-        staff: "Equipe"
+        tenant_owner: "Proprietário(a)"
+        branch_manager: "Gerente de filial"
+        sales_attendant: "Atendente de vendas"
+        stock_operator: "Operador de estoque"
         super_admin: "Super admin da plataforma"
       next_steps_title: "Próximas entregas"
       manage_catalog: "Gerenciar catálogo"
@@ -146,6 +203,7 @@ pt-BR:
     products:
       index:
         title: "Catálogo"
+        empty_title: "Nenhum produto encontrado"
         subtitle: "Gerencie produtos, variações e estoque da sua loja."
         search_label: "Buscar"
         search_placeholder: "Nome, categoria ou SKU"

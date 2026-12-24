@@ -34,7 +34,8 @@ RSpec.describe "Tenant isolation through Row-Level Security" do
   it "rejects inserting a row for another tenant" do
     expect do
       within_tenant(tenant_a) do
-        Membership.create!(tenant: tenant_b, user: user_b, role: "staff")
+        membership = Membership.new(tenant: tenant_b, user: user_b, role: system_role("branch_manager"))
+        membership.save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)
   end

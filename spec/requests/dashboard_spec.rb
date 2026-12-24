@@ -35,7 +35,7 @@ RSpec.describe "Dashboard", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Equipe")
+      expect(response.body).to include("Gerente de filial")
     end
   end
 

@@ -1,12 +1,14 @@
 class ProductVariant < ApplicationRecord
   include TenantScoped
+  include BranchAssignable
 
   belongs_to :product
+  belongs_to :branch
 
   normalizes :sku, with: ->(sku) { sku.to_s.strip.upcase }
   normalizes :color, :size, with: ->(value) { value.to_s.strip.presence }
 
-  validates :sku, presence: true, uniqueness: { scope: :tenant_id }
+  validates :sku, presence: true, uniqueness: { scope: %i[tenant_id branch_id] }
   validates :price_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :stock_total, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :stock_reserved, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

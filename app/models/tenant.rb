@@ -3,7 +3,9 @@ class Tenant < ApplicationRecord
   enum :whatsapp_driver, { wuzapi: "wuzapi", meta_cloud: "meta_cloud" },
        default: "wuzapi", validate: true
 
+  has_many :branches, dependent: :destroy
   has_many :memberships, dependent: :destroy
+  has_many :membership_branches, through: :memberships
   has_many :users, through: :memberships
   has_many :products, dependent: :destroy
   has_many :social_posts, dependent: :destroy
@@ -17,6 +19,8 @@ class Tenant < ApplicationRecord
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/ }
 
+  after_create :create_headquarters_branch!
+
   # Credentials are encrypted at rest through Active Record Encryption.
   encrypts :instagram_access_token
   encrypts :instagram_app_secret
@@ -25,4 +29,26 @@ class Tenant < ApplicationRecord
   encrypts :whatsapp_webhook_secret
   encrypts :payment_api_key
   encrypts :payment_webhook_secret
+
+  def headquarters_branch
+    branches.order(is_headquarters: :desc, id: :asc).first
+  end
+
+  private
+
+  def create_headquarters_branch!
+    return if branches.exists?(is_headquarters: true)
+
+    OmniModa::TenantContext.with(self) do
+      branches.create!(
+        name: name,
+        slug: slug,
+        code: "HQ",
+        is_headquarters: true,
+        active: true,
+        whatsapp_phone: whatsapp_phone,
+        instagram_handle: instagram_handle
+      )
+    end
+  end
 end

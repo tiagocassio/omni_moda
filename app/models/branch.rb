@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+class Branch < ApplicationRecord
+  include TenantScoped
+
+  belongs_to :tenant
+  has_many :membership_branches, dependent: :destroy
+  has_many :memberships, through: :membership_branches
+  has_many :product_variants, dependent: :restrict_with_error
+  has_many :social_posts, dependent: :restrict_with_error
+
+  normalizes :name, with: ->(name) { name.to_s.strip }
+  normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
+  normalizes :code, with: ->(code) { code.to_s.strip.upcase.presence }
+  normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
+  normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
+
+  before_validation :assign_slug, if: -> { slug.blank? }
+
+  validates :name, presence: true
+  validates :slug, presence: true, uniqueness: { scope: :tenant_id },
+                   format: { with: /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/ }
+  validates :code, uniqueness: { scope: :tenant_id }, allow_nil: true
+  validates :active, inclusion: { in: [ true, false ] }
+  validates :is_headquarters, inclusion: { in: [ true, false ] }
+
+  scope :active, -> { where(active: true) }
+  scope :headquarters, -> { where(is_headquarters: true) }
+
+  def headquarters?
+    is_headquarters?
+  end
+
+  private
+
+  def assign_slug
+    base = name.to_s.parameterize
+    return if base.blank?
+
+    candidate = base
+    suffix = 2
+    scope = Branch.where(tenant_id: tenant_id).where.not(id: id)
+    while scope.exists?(slug: candidate)
+      candidate = "#{base}-#{suffix}"
+      suffix += 1
+    end
+    self.slug = candidate
+  end
+end

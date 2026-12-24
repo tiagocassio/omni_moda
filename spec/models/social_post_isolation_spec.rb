@@ -27,7 +27,8 @@ RSpec.describe "Social posts tenant isolation through Row-Level Security" do
   it "rejects inserting a post for another tenant" do
     expect do
       within_tenant(tenant_a) do
-        SocialPost.create!(tenant: tenant_b, product: product_b)
+        post = SocialPost.new(tenant: tenant_b, product: product_b)
+        post.save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)
   end

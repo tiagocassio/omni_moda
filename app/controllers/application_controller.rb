@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class ApplicationController < ActionController::Base
   include Pundit::Authorization
   include TenantRlsRequestScope
@@ -14,7 +16,7 @@ class ApplicationController < ActionController::Base
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
-  helper_method :current_user, :current_tenant, :current_membership
+  helper_method :current_user, :current_tenant, :current_membership, :current_branch
 
   private
 
@@ -46,13 +48,36 @@ class ApplicationController < ActionController::Base
     render_not_found if current_tenant.nil?
   end
 
-  # Loads Current.membership for the signed-in user in the current store.
-  # Platform super admins (users.admin) can access any store without a membership.
+  # Loads Current.membership and narrows the RLS scope to the membership's
+  # branch assignments. Platform super admins stay tenant-wide.
   def require_membership
-    Current.membership = Current.tenant.memberships.find_by(user: current_user) if current_user
-    return if Current.membership || current_user&.super_admin?
+    Current.membership = Current.tenant.memberships.includes(:role).find_by(user: current_user) if current_user
+    if Current.membership || current_user&.super_admin?
+      apply_membership_branch_scope!
+      return
+    end
 
     redirect_to login_path, alert: t("flash.membership_required")
+  end
+
+  def apply_membership_branch_scope!
+    tenant = Current.tenant
+    return if tenant.nil?
+
+    if Current.membership&.branch_scope?
+      branches = Current.membership.branches.active.order(is_headquarters: :desc, id: :asc).to_a
+      selected = branches.find { |branch| branch.id == session[:branch_id].to_i } if session[:branch_id].present?
+      selected ||= branches.first
+      OmniModa::TenantContext.narrow!(
+        tenant,
+        branches: branches.map(&:id),
+        branch: selected,
+        scope: "branch"
+      )
+    else
+      default_branch = tenant.headquarters_branch
+      OmniModa::TenantContext.narrow!(tenant, branch: default_branch, scope: "tenant")
+    end
   end
 
   def current_user
@@ -65,6 +90,10 @@ class ApplicationController < ActionController::Base
 
   def current_membership
     Current.membership
+  end
+
+  def current_branch
+    Current.branch
   end
 
   def render_not_found

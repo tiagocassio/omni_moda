@@ -37,7 +37,8 @@ RSpec.describe "Catalog tenant isolation through Row-Level Security" do
   it "rejects inserting a variant for another tenant" do
     expect do
       within_tenant(tenant_a) do
-        ProductVariant.create!(tenant: tenant_b, product: product_b, sku: "X-1", price_cents: 100)
+        variant = ProductVariant.new(tenant: tenant_b, product: product_b, sku: "X-1", price_cents: 100)
+        variant.save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)
   end

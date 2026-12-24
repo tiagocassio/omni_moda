@@ -3,12 +3,23 @@
 module OmniModa
   module TenantRlsPolicies
     TENANT_TABLES = %i[
+      branches
+      roles
+      role_permissions
       memberships
+      membership_branches
       products
       product_variants
       social_posts
       domain_events
       outbox_messages
+    ].freeze
+
+    BRANCH_SCOPED_TABLES = %i[
+      branches
+      membership_branches
+      product_variants
+      social_posts
     ].freeze
 
     module_function
@@ -18,12 +29,12 @@ module OmniModa
       tables.each do |table_name|
         next unless connection.table_exists?(table_name)
 
-        connection.execute tenant_table_policies_for(table_name)
+        connection.execute policies_for(table_name)
       end
     end
 
     def enable!(table_name, connection: ActiveRecord::Base.connection)
-      connection.execute tenant_table_policies_for(table_name)
+      connection.execute policies_for(table_name)
     end
 
     def disable!(table_name, connection: ActiveRecord::Base.connection)
@@ -35,6 +46,23 @@ module OmniModa
     end
 
     def tenant_table_policies_for(table_name)
+      policies_for(table_name)
+    end
+
+    def policies_for(table_name)
+      table = table_name.to_sym
+      if table == :roles
+        roles_policies_for(table)
+      elsif table == :role_permissions
+        role_permissions_policies_for(table)
+      elsif BRANCH_SCOPED_TABLES.include?(table)
+        branch_scoped_policies_for(table)
+      else
+        tenant_policies_for(table)
+      end
+    end
+
+    def tenant_policies_for(table_name)
       <<~SQL
         ALTER TABLE #{table_name} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE #{table_name} FORCE ROW LEVEL SECURITY;
@@ -42,9 +70,87 @@ module OmniModa
         DROP POLICY IF EXISTS tenant_isolation ON #{table_name};
         CREATE POLICY tenant_isolation ON #{table_name}
           FOR ALL
-          USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)
-          WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint);
+          USING (#{tenant_predicate(table_name)})
+          WITH CHECK (#{tenant_predicate(table_name)});
       SQL
+    end
+
+    def branch_scoped_policies_for(table_name)
+      column = table_name.to_sym == :branches ? "id" : "branch_id"
+      predicate = <<~SQL.squish
+        #{tenant_predicate(table_name)}
+        AND (
+          current_setting('app.current_scope', true) = 'tenant'
+          OR #{table_name}.#{column} = ANY(
+            string_to_array(
+              NULLIF(current_setting('app.current_branch_ids', true), ''),
+              ','
+            )::bigint[]
+          )
+        )
+      SQL
+
+      <<~SQL
+        ALTER TABLE #{table_name} ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE #{table_name} FORCE ROW LEVEL SECURITY;
+
+        DROP POLICY IF EXISTS tenant_isolation ON #{table_name};
+        CREATE POLICY tenant_isolation ON #{table_name}
+          FOR ALL
+          USING (#{predicate})
+          WITH CHECK (#{predicate});
+      SQL
+    end
+
+    def roles_policies_for(table_name)
+      predicate = <<~SQL.squish
+        #{table_name}.tenant_id IS NULL
+        OR #{tenant_predicate(table_name)}
+      SQL
+
+      <<~SQL
+        ALTER TABLE #{table_name} ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE #{table_name} FORCE ROW LEVEL SECURITY;
+
+        DROP POLICY IF EXISTS tenant_isolation ON #{table_name};
+        CREATE POLICY tenant_isolation ON #{table_name}
+          FOR ALL
+          USING (#{predicate})
+          WITH CHECK (#{predicate});
+      SQL
+    end
+
+    def role_permissions_policies_for(table_name)
+      predicate = <<~SQL.squish
+        EXISTS (
+          SELECT 1
+          FROM roles
+          WHERE roles.id = #{table_name}.role_id
+            AND (
+              roles.tenant_id IS NULL
+              OR roles.tenant_id = #{current_tenant_expression}
+            )
+        )
+      SQL
+
+      <<~SQL
+        ALTER TABLE #{table_name} ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE #{table_name} FORCE ROW LEVEL SECURITY;
+
+        DROP POLICY IF EXISTS tenant_isolation ON #{table_name};
+        CREATE POLICY tenant_isolation ON #{table_name}
+          FOR ALL
+          USING (#{predicate})
+          WITH CHECK (#{predicate});
+      SQL
+    end
+
+    def tenant_predicate(table_name)
+      "#{table_name}.tenant_id = #{current_tenant_expression}"
+    end
+
+    def current_tenant_expression
+      "NULLIF(current_setting('app.current_tenant_id', true), '')::bigint"
     end
 
     def discovered_tenant_tables(connection)

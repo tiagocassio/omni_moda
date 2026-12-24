@@ -1,0 +1,27 @@
+pt-BR:
+  activerecord:
+    models:
+      branch:
+        one: "Filial"
+        other: "Filiais"
+    attributes:
+      branch:
+        name: "Nome"
+        slug: "Endereço"
+        code: "Código"
+        is_headquarters: "Matriz"
+        whatsapp_phone: "WhatsApp"
+        instagram_handle: "Instagram"
+        active: "Ativa"
+    errors:
+      models:
+        branch:
+          attributes:
+            tenant:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            branch:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            slug:
+              taken: "já está em uso"
+            code:
+              taken: "já está em uso"

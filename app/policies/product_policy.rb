@@ -1,11 +1,12 @@
+# frozen_string_literal: true
+
 class ProductPolicy < ApplicationPolicy
-  # owners, staff and platform super admins manage the catalog of their store.
   def index?
-    member_of?(Current.tenant)
+    allowed?(:products, :read, tenant: Current.tenant, record: nil)
   end
 
   def create?
-    member_of?(Current.tenant)
+    allowed?(:products, :create, tenant: Current.tenant)
   end
 
   def new?
@@ -13,11 +14,11 @@ class ProductPolicy < ApplicationPolicy
   end
 
   def show?
-    member_of?(record.tenant)
+    allowed?(:products, :read, tenant: record.tenant)
   end
 
   def update?
-    member_of?(record.tenant)
+    allowed?(:products, :update, tenant: record.tenant)
   end
 
   def edit?
@@ -25,6 +26,6 @@ class ProductPolicy < ApplicationPolicy
   end
 
   def destroy?
-    update?
+    allowed?(:products, :delete, tenant: record.tenant)
   end
 end

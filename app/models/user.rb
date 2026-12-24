@@ -2,7 +2,7 @@ class User < ApplicationRecord
   has_secure_password
 
   # admin marks a platform-wide OmniModa super admin, not a tenant role.
-  # Tenant roles (owner, staff) are stored in Membership#role.
+  # Tenant roles are stored in Membership#role (Role) and its permission grants.
   has_many :memberships, dependent: :destroy
   has_many :tenants, through: :memberships
 

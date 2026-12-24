@@ -1,18 +1,20 @@
+# frozen_string_literal: true
+
 class MembershipPolicy < ApplicationPolicy
   def index?
-    owner_of?(tenant)
+    allowed?(:memberships, :read, tenant: tenant, record: nil)
   end
 
   def create?
-    owner_of?(tenant)
+    allowed?(:memberships, :create, tenant: tenant, record: nil)
   end
 
   def update?
-    owner_of?(tenant)
+    allowed?(:memberships, :update, tenant: tenant, record: record)
   end
 
   def destroy?
-    owner_of?(tenant)
+    allowed?(:memberships, :delete, tenant: tenant, record: record)
   end
 
   private

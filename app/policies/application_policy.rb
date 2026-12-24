@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class ApplicationPolicy
   attr_reader :user, :record
 
@@ -40,19 +42,38 @@ class ApplicationPolicy
     user&.super_admin? || false
   end
 
-  # Membership lookups hit an RLS-protected table, so policies must be evaluated
+  # Membership lookups hit RLS-protected tables, so policies must be evaluated
   # inside OmniModa::TenantContext.with(tenant) (controllers already do this).
   def membership_for(tenant)
     return nil unless user && tenant
 
-    tenant.memberships.find_by(user_id: user.id)
+    tenant.memberships.includes(:role).find_by(user_id: user.id)
   end
 
-  def member_of?(tenant)
-    super_admin? || membership_for(tenant).present?
+  def allowed?(permission_key, action, tenant: Current.tenant, record: self.record)
+    return true if super_admin?
+
+    membership = membership_for(tenant)
+    return false unless membership&.allows?(permission_key, action)
+
+    branch_allowed?(membership, record)
   end
 
-  def owner_of?(tenant)
-    super_admin? || membership_for(tenant)&.owner? || false
+  def branch_allowed?(membership, record)
+    return true if membership.tenant_scope?
+
+    allowed_branch_ids = membership.assigned_branch_ids
+    branch_id =
+      if record.is_a?(Branch)
+        record.id
+      elsif record.respond_to?(:branch_id)
+        record.branch_id
+      end
+
+    branch_id.blank? || allowed_branch_ids.include?(branch_id)
+  end
+
+  def tenant_for(record)
+    record.is_a?(Tenant) ? record : record&.tenant
   end
 end

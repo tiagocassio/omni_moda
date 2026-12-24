@@ -1,4 +1,6 @@
 # Idempotent seed data for local development.
+system_roles = RbacSeeder.seed_system!
+
 demo_tenant = Tenant.find_or_create_by!(slug: "demo") do |tenant|
   tenant.name = "Loja Demo"
 end
@@ -62,9 +64,23 @@ catalog = [
 ]
 
 OmniModa::TenantContext.with(demo_tenant) do
-  membership = Membership.find_or_create_by!(tenant: demo_tenant, user: owner) do |record|
-    record.role = "owner"
-  end
+  headquarters = demo_tenant.headquarters_branch
+  headquarters.update!(
+    name: demo_tenant.name,
+    slug: demo_tenant.slug,
+    whatsapp_phone: demo_tenant.whatsapp_phone,
+    instagram_handle: demo_tenant.instagram_handle
+  )
+  demo_tenant.update_columns(
+    whatsapp_phone: headquarters.whatsapp_phone,
+    instagram_handle: headquarters.instagram_handle
+  )
+
+  owner_role = system_roles.fetch("tenant_owner")
+  membership = Membership.find_or_initialize_by(tenant: demo_tenant, user: owner)
+  membership.role = owner_role
+  membership.save!
+  MembershipBranch.find_or_create_by!(tenant: demo_tenant, membership: membership, branch: headquarters)
 
   catalog.each do |attributes|
     slug = attributes[:name].parameterize
@@ -88,5 +104,6 @@ OmniModa::TenantContext.with(demo_tenant) do
   end
 
   puts "Seeded tenant=#{demo_tenant.slug} owner=#{owner.email} password=password123 " \
-       "membership=#{membership.role} products=#{Product.count} storefront=/s/#{demo_tenant.slug}"
+       "membership=#{membership.role.key} branches=#{Branch.count} products=#{Product.count} " \
+       "storefront=/s/#{demo_tenant.slug}"
 end

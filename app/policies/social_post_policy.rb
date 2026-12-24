@@ -1,21 +1,23 @@
+# frozen_string_literal: true
+
 class SocialPostPolicy < ApplicationPolicy
   def index?
-    member_of?(Current.tenant)
+    allowed?(:social_posts, :read, tenant: Current.tenant, record: nil)
   end
 
   def show?
-    member_of?(record.tenant)
+    allowed?(:social_posts, :read, tenant: record.tenant, record: record)
   end
 
   def create?
-    member_of?(record.tenant || Current.tenant)
+    allowed?(:social_posts, :create, tenant: record.tenant || Current.tenant, record: record)
   end
 
   def pin_highlight?
-    member_of?(record.tenant)
+    allowed?(:social_posts, :publish, tenant: record.tenant, record: record)
   end
 
   def retry_publish?
-    member_of?(record.tenant)
+    allowed?(:social_posts, :publish, tenant: record.tenant, record: record)
   end
 end

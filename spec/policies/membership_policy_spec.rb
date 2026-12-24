@@ -20,14 +20,14 @@ RSpec.describe MembershipPolicy do
     end
   end
 
-  it "forbids a staff member from managing memberships" do
+  it "forbids a branch manager from managing memberships" do
     staff = create(:user)
     staff_membership = create_membership(tenant: tenant, user: staff, role: "staff")
 
     within_tenant(tenant) do
       policy = policy_for(staff, staff_membership)
 
-      expect(policy.index?).to be(false)
+      expect(policy.index?).to be(true)
       expect(policy.create?).to be(false)
       expect(policy.update?).to be(false)
       expect(policy.destroy?).to be(false)
