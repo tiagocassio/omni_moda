@@ -1,109 +1,125 @@
-<%= form_with model: [ :admin, product ], multipart: true, class: "space-y-6" do |form| %>
+<%= form_with model: [ :admin, product ], multipart: true, class: "mt-6" do |form| %>
   <% if product.errors.any? %>
-    <%= render Ui::AlertComponent.new(
-          variant: :error,
-          title: t("admin.products.form.errors_title"),
-          message: product.errors.full_messages.to_sentence
-        ) %>
+    <div class="mb-6">
+      <%= render Ui::AlertComponent.new(
+            variant: :error,
+            title: t("admin.products.form.errors_title"),
+            message: product.errors.full_messages.to_sentence
+          ) %>
+    </div>
   <% end %>
 
-  <%= render Ui::FormCardComponent.new(title: t("admin.products.form.product_section")) do %>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div class="sm:col-span-2">
-        <%= render Ui::TextFieldComponent.new(
-              form: form,
-              attribute: :name,
-              label: t("admin.products.form.name"),
-              required: true
-            ) %>
-      </div>
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+    <div class="min-w-0 space-y-6">
+      <%= render Ui::FormCardComponent.new(
+            title: t("admin.products.form.product_section")
+          ) do %>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <%= render Ui::TextFieldComponent.new(
+                  form: form,
+                  attribute: :name,
+                  label: t("admin.products.form.name"),
+                  required: true
+                ) %>
+          </div>
 
-      <%= render Ui::TextFieldComponent.new(
-            form: form,
-            attribute: :category,
-            label: t("admin.products.form.category")
-          ) %>
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :category,
+                label: t("admin.products.form.category")
+              ) %>
 
-      <%= render Ui::TextFieldComponent.new(
-            form: form,
-            attribute: :tags_list,
-            label: t("admin.products.form.tags"),
-            hint: t("admin.products.form.tags_hint")
-          ) %>
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :tags_list,
+                label: t("admin.products.form.tags"),
+                hint: t("admin.products.form.tags_hint")
+              ) %>
 
-      <div class="sm:col-span-2">
-        <%= render Ui::TextFieldComponent.new(
-              form: form,
-              attribute: :description,
-              label: t("admin.products.form.description"),
-              input_type: :text_area,
-              input_html: { rows: 4 }
-            ) %>
-      </div>
+          <div class="sm:col-span-2">
+            <%= render Ui::TextFieldComponent.new(
+                  form: form,
+                  attribute: :description,
+                  label: t("admin.products.form.description"),
+                  input_type: :text_area,
+                  input_html: { rows: 5 }
+                ) %>
+          </div>
 
-      <%= render Ui::TextFieldComponent.new(
-            form: form,
-            attribute: :photos,
-            label: t("admin.products.form.photos"),
-            input_type: :file_field,
-            hint: t("admin.products.form.photos_hint"),
-            input_html: { multiple: true, accept: Product::PHOTO_CONTENT_TYPES.join(",") }
-          ) %>
+          <div class="sm:col-span-2">
+            <%= render Ui::TextFieldComponent.new(
+                  form: form,
+                  attribute: :photos,
+                  label: t("admin.products.form.photos"),
+                  input_type: :file_field,
+                  hint: t("admin.products.form.photos_hint"),
+                  input_html: { multiple: true, accept: Product::PHOTO_CONTENT_TYPES.join(",") }
+                ) %>
+          </div>
+        </div>
 
-      <div class="flex items-end">
-        <%= render Ui::CheckboxFieldComponent.new(
-              form: form,
-              attribute: :active,
-              label: t("admin.products.form.active")
-            ) %>
-      </div>
-    </div>
-
-    <% if product.persisted? && product.photos.attached? %>
-      <div class="flex flex-wrap gap-3">
-        <% product.photos.each do |photo| %>
-          <%= image_tag photo.variant(resize_to_fill: [ 120, 120 ]),
-                        alt: product.name,
-                        loading: "lazy",
-                        class: "h-16 w-16 rounded-box object-cover" %>
+        <% if product.persisted? && product.photos.attached? %>
+          <div class="flex flex-wrap gap-2 border-t border-base-300 pt-4">
+            <% product.photos.each do |photo| %>
+              <%= image_tag photo.variant(resize_to_fill: [ 140, 175 ]),
+                            alt: product.name,
+                            loading: "lazy",
+                            width: 140,
+                            height: 175,
+                            class: "h-20 w-16 rounded-sm border border-base-300 object-cover" %>
+            <% end %>
+          </div>
         <% end %>
-      </div>
-    <% end %>
-  <% end %>
+      <% end %>
 
-  <%= render Ui::FormCardComponent.new(
-        title: t("admin.products.form.variants_section"),
-        subtitle: t("admin.products.form.variants_hint"),
-        html: { data: { controller: "nested-form" } }
-      ) do %>
-    <div class="flex justify-end">
-      <%= render Ui::ButtonComponent.new(
-            label: t("admin.products.form.add_variant"),
-            variant: :secondary,
-            type: "button",
-            html: { data: { action: "nested-form#add" } }
-          ) %>
-    </div>
+      <%= render Ui::FormCardComponent.new(
+            title: t("admin.products.form.variants_section"),
+            subtitle: t("admin.products.form.variants_hint"),
+            html: { data: { controller: "nested-form" } }
+          ) do %>
+        <div class="flex justify-end">
+          <%= render Ui::ButtonComponent.new(
+                label: t("admin.products.form.add_variant"),
+                variant: :secondary,
+                type: "button",
+                html: { data: { action: "nested-form#add" } }
+              ) %>
+        </div>
 
-    <div class="space-y-3" data-nested-form-target="container">
-      <%= form.fields_for :product_variants do |variant_form| %>
-        <%= render "variant_fields", form: variant_form %>
+        <div class="space-y-3" data-nested-form-target="container">
+          <%= form.fields_for :product_variants do |variant_form| %>
+            <%= render "variant_fields", form: variant_form %>
+          <% end %>
+        </div>
+
+        <template data-nested-form-target="template">
+          <%= form.fields_for :product_variants, ProductVariant.new, child_index: "NEW_RECORD" do |variant_form| %>
+            <%= render "variant_fields", form: variant_form %>
+          <% end %>
+        </template>
       <% end %>
     </div>
 
-    <template data-nested-form-target="template">
-      <%= form.fields_for :product_variants, ProductVariant.new, child_index: "NEW_RECORD" do |variant_form| %>
-        <%= render "variant_fields", form: variant_form %>
-      <% end %>
-    </template>
-  <% end %>
-
-  <div class="flex flex-wrap gap-2">
-    <%= form.submit t("admin.shared.save"), class: "btn btn-primary btn-sm" %>
-    <%= render Ui::LinkButtonComponent.new(
-          label: t("admin.shared.cancel"),
-          href: product.persisted? ? admin_product_path(product) : admin_products_path,
-          variant: :ghost
-        ) %>
+    <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+      <section class="border border-base-300 bg-white p-4">
+        <h2 class="font-display text-xl font-semibold tracking-tight"><%= t("admin.products.form.publication_section") %></h2>
+        <div class="mt-4">
+          <%= render Ui::CheckboxFieldComponent.new(
+                form: form,
+                attribute: :active,
+                label: t("admin.products.form.active")
+              ) %>
+        </div>
+        <div class="mt-4 flex flex-col gap-2 border-t border-base-300 pt-4">
+          <%= form.submit t("admin.shared.save"), class: "btn btn-primary btn-sm shadow-none" %>
+          <%= render Ui::LinkButtonComponent.new(
+                label: t("admin.shared.cancel"),
+                href: product.persisted? ? admin_product_path(product) : admin_products_path,
+                variant: :ghost
+              ) %>
+        </div>
+      </section>
+    </aside>
   </div>
 <% end %>

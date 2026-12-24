@@ -1,97 +1,162 @@
 <% content_for :title, "#{@product.name} · #{t("app.name")}" %>
 
 <div class="space-y-6" data-controller="modal">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <%= link_to "← #{t("admin.shared.back")}", admin_products_path, class: "btn btn-ghost btn-sm px-2" %>
-    <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn btn-primary btn-sm" data-action="modal#open">
-        <%= t("admin.social_posts.new.trigger") %>
-      </button>
-      <%= render Ui::ButtonComponent.new(
-            label: t("admin.shared.edit"),
-        icon: "pencil",
-            href: edit_admin_product_path(@product),
-            variant: :primary
-          ) %>
-      <%= form_with url: admin_product_path(@product), method: :delete, class: "inline",
-                    data: { turbo_confirm: t("admin.shared.confirm_delete") } do |form| %>
-        <%= form.submit t("admin.shared.delete"), class: "btn btn-outline btn-error btn-sm" %>
+  <nav class="breadcrumbs text-sm text-accent" aria-label="<%= t("admin.shared.back") %>">
+    <ul>
+      <li><%= link_to t("navigation.products"), admin_products_path, class: "hover:underline" %></li>
+      <li><span class="truncate font-medium text-base-content"><%= @product.name %></span></li>
+    </ul>
+  </nav>
+
+  <%= render Ui::PageHeaderComponent.new(
+        title: @product.name,
+        subtitle: "/s/#{current_tenant.slug} · #{@product.slug}"
+      ) do %>
+    <button type="button" class="btn btn-outline btn-sm shadow-none" data-action="modal#open">
+      <i data-lucide="camera" aria-hidden="true" class="size-4"></i>
+      <%= t("admin.social_posts.new.trigger") %>
+    </button>
+    <%= render Ui::ButtonComponent.new(
+          label: t("admin.shared.edit"),
+          href: edit_admin_product_path(@product),
+          variant: :primary,
+          icon: "pencil"
+        ) %>
+    <%= form_with url: admin_product_path(@product), method: :delete, class: "inline",
+                  data: { turbo_confirm: t("admin.shared.confirm_delete") } do |form| %>
+      <%= form.button type: :submit, name: nil, class: "btn btn-outline btn-error btn-sm shadow-none" do %>
+        <i data-lucide="trash-2" aria-hidden="true" class="size-4"></i>
+        <%= t("admin.shared.delete") %>
       <% end %>
-    </div>
-  </div>
+    <% end %>
+  <% end %>
 
-  <div class="card bg-white border border-base-300 shadow-none">
-    <div class="card-body gap-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 class="font-display text-3xl font-semibold tracking-tight"><%= @product.name %></h1>
-          <p class="mt-1 text-sm text-accent">/s/<%= current_tenant.slug %> · <%= @product.slug %></p>
-        </div>
-        <%= render Ui::BadgeComponent.new(
-              text: @product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge"),
-              variant: @product.active? ? :success : :ghost
-            ) %>
-      </div>
-
-      <dl class="grid gap-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.category_label") %></dt>
-          <dd class="mt-1"><%= @product.category.presence || t("admin.products.show.no_category") %></dd>
-        </div>
-        <div>
-          <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.tags_label") %></dt>
-          <dd class="mt-1 flex flex-wrap gap-1">
-            <% if @product.tags.any? %>
-              <% @product.tags.each do |tag| %>
-                <%= render Ui::BadgeComponent.new(text: tag, variant: :outline) %>
-              <% end %>
-            <% else %>
-              <%= t("admin.products.show.no_tags") %>
-            <% end %>
-          </dd>
-        </div>
-        <div class="sm:col-span-2">
-          <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.description_label") %></dt>
-          <dd class="mt-1 whitespace-pre-line"><%= @product.description.presence || t("admin.products.show.no_description") %></dd>
-        </div>
-      </dl>
-
-      <div>
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.photos_title") %></h2>
-        <% if @product.photos.attached? %>
-          <div class="mt-2 flex flex-wrap gap-3">
-            <% @product.photos.each do |photo| %>
-              <%= image_tag photo.variant(resize_to_fill: [ 200, 200 ]),
-                            alt: @product.name,
-                            loading: "lazy",
-                            class: "h-24 w-24 rounded-box object-cover" %>
-            <% end %>
-          </div>
-        <% else %>
-          <p class="mt-1 text-sm text-accent"><%= t("admin.products.show.no_photos") %></p>
-        <% end %>
-      </div>
-    </div>
-  </div>
-
-  <section class="card bg-white border border-base-300 shadow-none">
-    <div class="card-body">
-      <div>
-        <h2 class="card-title font-display text-xl tracking-tight"><%= t("admin.products.show.variants_title") %></h2>
-        <p class="text-sm text-accent"><%= t("admin.products.show.quick_stock_hint") %></p>
-      </div>
-
-      <% if @product.product_variants.empty? %>
-        <p class="py-4 text-sm text-accent"><%= t("admin.products.show.no_variants") %></p>
-      <% else %>
-        <div class="divide-y divide-base-300">
-          <% @product.product_variants.order(:sku).each do |variant| %>
-            <%= render "admin/variants/stock", product: @product, variant: variant %>
+  <div class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,21rem)]">
+    <div class="min-w-0 space-y-8">
+      <section class="overflow-hidden border border-base-300 bg-white" aria-labelledby="product-photos">
+        <div class="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
+          <h2 id="product-photos" class="font-display text-xl font-semibold tracking-tight"><%= t("admin.products.show.photos_title") %></h2>
+          <% if @product.photos.attached? %>
+            <span class="font-mono text-xs tabular-nums text-accent"><%= @product.photos.size %></span>
           <% end %>
         </div>
-      <% end %>
+
+        <% if @product.photos.attached? %>
+          <figure class="bg-base-200">
+            <%= image_tag @product.photos.first.variant(resize_to_fill: [ 1100, 1375 ]),
+                          alt: @product.name,
+                          class: "aspect-[4/5] max-h-[36rem] w-full object-cover" %>
+          </figure>
+          <% if @product.photos.size > 1 %>
+            <div class="grid grid-cols-4 gap-px border-t border-base-300 bg-base-300 sm:grid-cols-6">
+              <% @product.photos.drop(1).each do |photo| %>
+                <div class="bg-white p-2">
+                  <%= image_tag photo.variant(resize_to_fill: [ 220, 275 ]),
+                                alt: @product.name,
+                                loading: "lazy",
+                                width: 220,
+                                height: 275,
+                                class: "aspect-[4/5] w-full rounded-sm object-cover" %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="flex aspect-[4/3] flex-col items-center justify-center gap-3 bg-base-200 p-6 text-accent">
+            <i data-lucide="shirt" aria-hidden="true" class="size-10"></i>
+            <p class="font-display text-2xl"><%= initials_for(@product.name) %></p>
+            <p class="text-sm"><%= t("admin.products.show.no_photos") %></p>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="border-t border-base-300 pt-4" aria-labelledby="product-description">
+        <h2 id="product-description" class="font-display text-2xl font-semibold tracking-tight"><%= t("admin.products.show.description_label") %></h2>
+        <p class="mt-3 whitespace-pre-line text-base leading-relaxed text-base-content">
+          <%= @product.description.presence || t("admin.products.show.no_description") %>
+        </p>
+      </section>
+
+      <section class="border-t border-base-300 pt-4" aria-labelledby="product-variants">
+        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-base-300 pb-2">
+          <div>
+            <h2 id="product-variants" class="font-display text-2xl font-semibold tracking-tight"><%= t("admin.products.show.variants_title") %></h2>
+            <p class="mt-1 text-xs text-accent"><%= t("admin.products.show.quick_stock_hint") %></p>
+          </div>
+          <span class="font-mono text-xs tabular-nums text-accent"><%= @product.product_variants.size %></span>
+        </div>
+
+        <% if @product.product_variants.empty? %>
+          <p class="py-4 text-sm text-accent"><%= t("admin.products.show.no_variants") %></p>
+        <% else %>
+          <div class="divide-y divide-base-300 border-b border-base-300">
+            <% @product.product_variants.order(:sku).each do |variant| %>
+              <%= render "admin/variants/stock", product: @product, variant: variant %>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
     </div>
-  </section>
+
+    <aside class="min-w-0 space-y-6 lg:sticky lg:top-24 lg:self-start">
+      <section class="border border-base-300 bg-white p-4" aria-labelledby="product-spec">
+        <div class="flex items-start justify-between gap-3 border-b border-base-300 pb-3">
+          <h2 id="product-spec" class="font-display text-xl font-semibold tracking-tight"><%= t("admin.products.show.spec_title") %></h2>
+          <%= render Ui::BadgeComponent.new(
+                text: @product.active? ? t("admin.products.index.active_badge") : t("admin.products.index.inactive_badge"),
+                variant: @product.active? ? :success : :ghost,
+                style: :soft
+              ) %>
+        </div>
+
+        <dl class="mt-4 space-y-4 text-sm">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.category_label") %></dt>
+            <dd class="mt-1"><%= @product.category.presence || t("admin.products.show.no_category") %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.tags_label") %></dt>
+            <dd class="mt-1 flex flex-wrap gap-1">
+              <% if @product.tags.any? %>
+                <% @product.tags.each do |tag| %>
+                  <%= render Ui::BadgeComponent.new(text: tag, variant: :outline, size: :xs) %>
+                <% end %>
+              <% else %>
+                <span class="text-accent"><%= t("admin.products.show.no_tags") %></span>
+              <% end %>
+            </dd>
+          </div>
+          <div class="grid grid-cols-2 gap-4 border-t border-base-300 pt-4">
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.index.available_stock") %></dt>
+              <dd class="mt-1 font-mono text-xl font-semibold tabular-nums"><%= @product.available_stock %></dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.variants_count_label") %></dt>
+              <dd class="mt-1 font-mono text-xl font-semibold tabular-nums"><%= @product.product_variants.size %></dd>
+            </div>
+          </div>
+          <div class="border-t border-base-300 pt-4">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.price_range_label") %></dt>
+            <dd class="mt-1 font-mono text-lg font-semibold tabular-nums"><%= @product.display_price_brl %></dd>
+          </div>
+          <div class="border-t border-base-300 pt-4">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.updated_at_label") %></dt>
+            <dd class="mt-1 font-mono text-xs tabular-nums"><%= l(@product.updated_at, format: :short) %></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="border-t border-base-300 pt-4" aria-labelledby="product-storefront">
+        <h2 id="product-storefront" class="font-display text-xl font-semibold tracking-tight"><%= t("admin.products.show.storefront_title") %></h2>
+        <p class="mt-1 text-sm text-accent"><%= t("admin.products.show.storefront_hint") %></p>
+        <dl class="mt-3 text-sm">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-accent"><%= t("admin.products.show.storefront_path_label") %></dt>
+          <dd class="mt-1 break-all font-mono text-xs tabular-nums">/s/<%= current_tenant.slug %> · <%= @product.slug %></dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
 
   <%= render "admin/social_posts/publish_modal", product: @product,
                                                  social_post: @new_social_post,

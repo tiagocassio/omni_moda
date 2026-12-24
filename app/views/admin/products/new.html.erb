@@ -1,10 +1,24 @@
 <% content_for :title, "#{t("admin.products.new.title")} · #{t("app.name")}" %>
 
 <div class="space-y-6">
-  <div>
-    <%= link_to "← #{t("admin.shared.back")}", admin_products_path, class: "btn btn-ghost btn-sm px-2" %>
-  </div>
-  <h1 class="font-display text-3xl font-semibold tracking-tight"><%= t("admin.products.new.title") %></h1>
+  <nav class="breadcrumbs text-sm text-accent" aria-label="<%= t("admin.shared.back") %>">
+    <ul>
+      <li><%= link_to t("navigation.products"), admin_products_path, class: "hover:underline" %></li>
+      <li><span class="font-medium text-base-content"><%= t("admin.products.new.title") %></span></li>
+    </ul>
+  </nav>
+
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("admin.products.new.title"),
+        subtitle: t("admin.products.index.subtitle")
+      ) do %>
+    <%= render Ui::LinkButtonComponent.new(
+          label: t("admin.shared.back"),
+          href: admin_products_path,
+          variant: :ghost,
+          icon: "chevron-left"
+        ) %>
+  <% end %>
 
   <%= render "form", product: @product %>
 </div>
