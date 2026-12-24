@@ -44,6 +44,9 @@
   `radio_button`, `check_box`, `submit` and the other FormBuilder methods instead.
 - Replace `button_to` with `form_with url: ..., method: ...` plus `form.submit` for
   model/action flows.
+- Prefer the FormBuilder field components `Ui::TextFieldComponent`,
+  `Ui::SelectFieldComponent` and `Ui::CheckboxFieldComponent` for form inputs; they
+  render labels, hints and localized validation errors consistently.
 
 ### UI components and design system
 
@@ -56,6 +59,19 @@
   specs. The Lookbook preview browser is the Storybook-style design-system UI,
   mounted at `/lookbook` in development only. Previews use I18n keys; previews must
   not hardcode Portuguese copy.
+- Core components live under `app/components/ui/`: buttons/links (`ButtonComponent`,
+  `LinkButtonComponent`), `BadgeComponent`, `AlertComponent`, `CardComponent`,
+  `FormCardComponent`, `PageHeaderComponent`, `TextFieldComponent`,
+  `SelectFieldComponent`, `CheckboxFieldComponent`, `IconComponent`,
+  `ModalComponent`, `EmptyStateComponent` and `PaginationComponent`.
+- Follow the official daisyUI Blueprint MCP workflow before changing daisyUI markup
+  (setup expert, rules enforcer, component syntax expert, then quality inspector
+  until finalization is allowed). Icons use Lucide through `app/javascript/icons.js`
+  and `<i data-lucide="...">` / `Ui::IconComponent`; never copy SVG paths.
+- Keep hand-written and component buttons at `btn-sm` (or square/circle chrome
+  icon buttons). `spec/lint/button_size_spec.rb` enforces the standard across views
+  and component templates.
+- See `docs/adr/0006-design-system.md` for the full design-system decision record.
 
 ## Conventions
 
