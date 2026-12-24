@@ -64,6 +64,22 @@
   `docker compose exec -T web bin/rails stimulus:manifest:update` (regenerates
   `app/javascript/controllers/index.js`), then `npm run build` on the host.
 
+## Instagram publishing
+
+- `social_posts` is a tenant table (RLS) with `media_type` and `status` enums backed
+  by CHECK constraints. `photo_attachment_ids` selects Active Storage attachments
+  (empty = all product photos); `video_url` feeds Reels and video Stories.
+- `Social::InstagramClient` uses `INSTAGRAM_GRAPH_BASE_URL` (default
+  `https://graph.facebook.com/v23.0`) and auto-stubs in dev/test when the tenant lacks
+  `ig_user_id` / `instagram_access_token`; `INSTAGRAM_STUB=true|false` overrides.
+  Tokens go in the `Authorization` header and are redacted from errors and inspect.
+- `Social::PublishProductJob` polls by re-enqueueing itself (`poll_attempts` arg) and
+  only enqueues after the `TenantContext` transaction commits. `Social::Urls` needs
+  `STOREFRONT_BASE_URL`/`APP_BASE_URL` in production (`MEDIA_BASE_URL` for media).
+- Compose builds a separate `omni_moda-worker` image: after changing `Gemfile.lock`,
+  rebuild both (`docker compose build web worker`) and restart the worker after adding
+  job classes.
+
 ## Development and verification
 
 - Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080 (chosen to
