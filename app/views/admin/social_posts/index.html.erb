@@ -3,8 +3,8 @@
 <div class="space-y-6">
   <header class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.social_posts.index.title") %></h1>
-      <p class="mt-1 opacity-70"><%= t("admin.social_posts.index.subtitle") %></p>
+      <h1 class="font-display text-3xl font-semibold tracking-tight"><%= t("admin.social_posts.index.title") %></h1>
+      <p class="mt-1 text-accent"><%= t("admin.social_posts.index.subtitle") %></p>
     </div>
     <%= link_to t("admin.products.index.title"), admin_products_path, class: "btn btn-ghost btn-sm" %>
   </header>
@@ -22,9 +22,9 @@
     <h2 class="text-xl font-semibold tracking-tight"><%= t("admin.social_posts.index.posts_title") %></h2>
 
     <% if @social_posts.empty? %>
-      <div class="card bg-base-100 shadow-sm">
+      <div class="card bg-white border border-base-300 shadow-none">
         <div class="card-body items-center py-10 text-center">
-          <p class="opacity-70"><%= t("admin.social_posts.index.empty") %></p>
+          <p class="text-accent"><%= t("admin.social_posts.index.empty") %></p>
         </div>
       </div>
     <% else %>

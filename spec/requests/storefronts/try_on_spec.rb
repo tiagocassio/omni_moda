@@ -22,7 +22,7 @@ RSpec.describe "Storefront virtual try-on and LGPD consent", type: :request do
 
     expect(response).to have_http_status(:ok)
     body = Nokogiri::HTML(response.body)
-    expect(response.body).to include("Provador virtual", "LGPD", "Autorizo o uso da minha foto")
+    expect(response.body).to include("Provar no corpo", "LGPD", "Autorizo o uso da minha foto")
     expect(body.at_css("form[action='#{storefront_try_on_consents_path("demo")}'] input[type='checkbox']")).to be_present
     expect(body.at_css("form[action='#{storefront_try_ons_path("demo")}'] input[type='file']")).to be_present
     expect(body.at_css("form[action='#{storefront_try_ons_path("demo")}'] select[name='product_variant_id']")).to be_present
@@ -104,7 +104,7 @@ RSpec.describe "Storefront virtual try-on and LGPD consent", type: :request do
 
     get storefront_try_on_path("demo", job.id)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Sua prova virtual", "expira em", "Revogar consentimento e apagar fotos")
+    expect(response.body).to include("Sua prova no corpo", "expira em", "Revogar consentimento e apagar fotos")
     expect(response.body).to include("<img")
 
     post revoke_storefront_try_on_path("demo", job.id)

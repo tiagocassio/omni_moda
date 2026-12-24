@@ -1,11 +1,11 @@
 <% content_for :title, "#{@tenant.name} · #{t("app.name")}" %>
 
 <div data-controller="category-filter" class="space-y-8">
-  <header class="card bg-base-100 shadow-sm">
+  <header class="card border border-base-300 bg-white shadow-none">
     <div class="card-body gap-4 p-5 sm:p-6">
       <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
-        <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[3px]">
-          <div class="flex h-full w-full items-center justify-center rounded-full bg-base-100 text-2xl font-bold tracking-tight">
+        <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-base-300 bg-base-200 p-1">
+          <div class="flex h-full w-full items-center justify-center rounded-full bg-white text-2xl font-bold tracking-tight">
             <%= storefront_initials(@tenant.name) %>
           </div>
         </div>
@@ -42,7 +42,7 @@
     </div>
   </header>
 
-  <section id="try-on" class="card bg-base-100 shadow-sm" aria-label="<%= t("storefront.try_on.title") %>">
+  <section id="try-on" class="card border border-base-300 bg-white shadow-none" aria-label="<%= t("storefront.try_on.title") %>">
     <div class="card-body gap-4 p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
@@ -145,8 +145,8 @@
               data-category-filter-target="tab"
               data-category="all"
               data-action="category-filter#select">
-        <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] ring-2 ring-primary ring-offset-2 ring-offset-base-200 transition">
-          <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+        <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full border border-base-300 bg-base-200 p-0.5 ring-2 ring-primary ring-offset-2 ring-offset-base-200 transition">
+          <span class="flex h-full w-full items-center justify-center rounded-full bg-white p-[2px]">
             <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 text-[11px] font-semibold uppercase tracking-wide">
               <%= t("storefront.show.all") %>
             </span>
@@ -162,8 +162,8 @@
                 data-category-filter-target="tab"
                 data-category="<%= category %>"
                 data-action="category-filter#select">
-          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] transition">
-            <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full border border-base-300 bg-base-200 p-0.5 transition">
+            <span class="flex h-full w-full items-center justify-center rounded-full bg-white p-[2px]">
               <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 px-1 text-[11px] font-semibold leading-tight">
                 <%= category.truncate(12) %>
               </span>
@@ -180,8 +180,8 @@
                 data-category-filter-target="tab"
                 data-category="<%= t("storefront.show.uncategorized") %>"
                 data-action="category-filter#select">
-          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px] transition">
-            <span class="flex h-full w-full items-center justify-center rounded-full bg-base-100 p-[2px]">
+          <span data-category-ring class="flex h-20 w-20 items-center justify-center rounded-full border border-base-300 bg-base-200 p-0.5 transition">
+            <span class="flex h-full w-full items-center justify-center rounded-full bg-white p-[2px]">
               <span class="flex h-full w-full items-center justify-center rounded-full bg-base-200 text-[11px] font-semibold uppercase tracking-wide">
                 <%= t("storefront.show.uncategorized") %>
               </span>
@@ -194,7 +194,7 @@
   </section>
 
   <% if @products.empty? %>
-    <div class="card bg-base-100 shadow-sm">
+    <div class="card border border-base-300 bg-white shadow-none">
       <div class="card-body items-center py-16 text-center">
         <p class="opacity-70"><%= t("storefront.show.no_products") %></p>
       </div>
@@ -206,7 +206,7 @@
         <% selected_variant = variants.find(&:in_stock?) || variants.first %>
         <% category_key = product.category.presence || t("storefront.show.uncategorized") %>
 
-        <article class="card overflow-hidden bg-base-100 shadow-sm"
+        <article class="card overflow-hidden border border-base-300 bg-white shadow-none"
                  data-category-filter-target="card"
                  data-category="<%= category_key %>"
                  data-controller="product-drawer">
@@ -217,18 +217,18 @@
                             loading: "lazy",
                             class: "aspect-[3/4] w-full object-cover" %>
             <% else %>
-              <div class="flex aspect-[3/4] w-full items-center justify-center bg-gradient-to-br from-base-300 via-base-200 to-base-300 text-3xl font-semibold opacity-50">
+              <div class="flex aspect-[3/4] w-full items-center justify-center bg-base-200 text-3xl font-semibold opacity-50">
                 <%= storefront_initials(product.name) %>
               </div>
             <% end %>
-            <span class="badge badge-sm absolute left-2 top-2 shadow-sm <%= product.in_stock? ? "badge-success" : "badge-error" %>">
+            <span class="badge badge-soft badge-sm absolute left-2 top-2 <%= product.in_stock? ? "badge-success" : "badge-error" %>">
               <%= product.in_stock? ? t("storefront.show.available") : t("storefront.show.sold_out") %>
             </span>
           </div>
 
           <div class="card-body gap-1.5 p-3">
             <h2 class="line-clamp-2 text-sm font-semibold leading-snug"><%= product.name %></h2>
-            <p class="text-base font-semibold"><%= product.display_price_brl %></p>
+            <p class="font-mono text-base font-semibold tabular-nums"><%= product.display_price_brl %></p>
 
             <% sizes = product_available_sizes(product) %>
             <% if sizes.any? %>
@@ -254,7 +254,7 @@
                                 alt: product.name,
                                 class: "aspect-square w-full rounded-t-box object-cover" %>
                 <% else %>
-                  <div class="flex aspect-[4/3] w-full items-center justify-center rounded-t-box bg-gradient-to-br from-base-300 via-base-200 to-base-300 text-4xl font-semibold opacity-50">
+                  <div class="flex aspect-[4/3] w-full items-center justify-center rounded-t-box bg-base-200 text-4xl font-semibold opacity-50">
                     <%= storefront_initials(product.name) %>
                   </div>
                 <% end %>
@@ -282,7 +282,7 @@
                   <p class="whitespace-pre-line text-sm leading-relaxed opacity-80"><%= product.description %></p>
                 <% end %>
 
-                <p class="text-2xl font-semibold" data-product-drawer-target="price"><%= selected_variant&.price_brl %></p>
+                <p class="font-mono text-2xl font-semibold tabular-nums" data-product-drawer-target="price"><%= selected_variant&.price_brl %></p>
 
                 <% if product.tags.any? %>
                   <div class="flex flex-wrap gap-1">
@@ -316,7 +316,7 @@
                                 whatsapp_url: whatsapp_inquiry_url(@tenant, product, variant),
                                 instagram_url: instagram_direct_url(@tenant)
                               } %>
-                        <span class="font-mono text-xs"><%= variant.sku %></span>
+                        <span class="font-mono text-xs tabular-nums"><%= variant.sku %></span>
                         <span><%= [ variant.color, variant.size ].compact.join(" · ") %></span>
                       </label>
                     <% end %>
@@ -354,12 +354,12 @@
                     <span data-product-drawer-target="copyPrefix"
                           data-prefix="<%= t("storefront.drawer.copy_sku") %>"
                           data-copied="<%= t("storefront.drawer.copied") %>"><%= t("storefront.drawer.copy_sku") %></span>:
-                    <span class="font-mono" data-product-drawer-target="sku"><%= selected_variant&.sku %></span>
+                    <span class="font-mono tabular-nums" data-product-drawer-target="sku"><%= selected_variant&.sku %></span>
                   </button>
                 </div>
 
-                <section class="card bg-base-200">
-                  <div class="card-body gap-3 p-4">
+                <section class="rounded-md border border-base-300 bg-base-100">
+                  <div class="space-y-3 p-4">
                     <div>
                       <h3 class="text-sm font-semibold"><%= t("storefront.checkout.checkout_title") %></h3>
                       <p class="text-xs opacity-70"><%= t("storefront.checkout.checkout_subtitle") %></p>
@@ -375,19 +375,19 @@
                       <div class="grid gap-2 sm:grid-cols-2">
                         <div>
                           <%= checkout_form.label :customer_name, t("storefront.checkout.customer_name"),
-                                class: "label", for: "checkout_customer_name_#{product.id}" %>
+                                class: "label text-xs font-semibold uppercase tracking-wide text-accent", for: "checkout_customer_name_#{product.id}" %>
                           <%= checkout_form.text_field :customer_name,
                                 id: "checkout_customer_name_#{product.id}",
-                                class: "input input-sm w-full",
+                                class: "input input-sm w-full rounded-md",
                                 placeholder: t("storefront.checkout.customer_name_placeholder"),
                                 autocomplete: "name" %>
                         </div>
                         <div>
                           <%= checkout_form.label :customer_contact, t("storefront.checkout.customer_contact"),
-                                class: "label", for: "checkout_customer_contact_#{product.id}" %>
+                                class: "label text-xs font-semibold uppercase tracking-wide text-accent", for: "checkout_customer_contact_#{product.id}" %>
                           <%= checkout_form.text_field :customer_contact,
                                 id: "checkout_customer_contact_#{product.id}",
-                                class: "input input-sm w-full",
+                                class: "input input-sm w-full rounded-md",
                                 placeholder: t("storefront.checkout.customer_contact_placeholder"),
                                 autocomplete: "tel" %>
                         </div>

@@ -2,24 +2,24 @@
      data-nested-form-target="row"
      data-persisted="<%= form.object.persisted? %>">
   <div>
-    <%= form.label :sku, t("admin.products.form.variant_sku"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.text_field :sku, class: "input input-sm w-full font-mono uppercase" %>
+    <%= form.label :sku, t("admin.products.form.variant_sku"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
+    <%= form.text_field :sku, class: "input input-sm w-full rounded-md font-mono uppercase" %>
   </div>
   <div>
-    <%= form.label :color, t("admin.products.form.variant_color"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.text_field :color, class: "input input-sm w-full" %>
+    <%= form.label :color, t("admin.products.form.variant_color"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
+    <%= form.text_field :color, class: "input input-sm w-full rounded-md font-mono tabular-nums" %>
   </div>
   <div>
-    <%= form.label :size, t("admin.products.form.variant_size"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.text_field :size, class: "input input-sm w-full" %>
+    <%= form.label :size, t("admin.products.form.variant_size"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
+    <%= form.text_field :size, class: "input input-sm w-full rounded-md font-mono tabular-nums" %>
   </div>
   <div>
-    <%= form.label :price, t("admin.products.form.variant_price"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.text_field :price, value: form.object.price, inputmode: "decimal", placeholder: t("admin.products.form.variant_price_placeholder"), class: "input input-sm w-full" %>
+    <%= form.label :price, t("admin.products.form.variant_price"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
+    <%= form.text_field :price, value: form.object.price, inputmode: "decimal", placeholder: t("admin.products.form.variant_price_placeholder"), class: "input input-sm w-full rounded-md font-mono tabular-nums" %>
   </div>
   <div>
-    <%= form.label :stock_total, t("admin.products.form.variant_stock_total"), class: "mb-1 block text-xs font-medium opacity-70" %>
-    <%= form.number_field :stock_total, min: 0, class: "input input-sm w-full" %>
+    <%= form.label :stock_total, t("admin.products.form.variant_stock_total"), class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
+    <%= form.number_field :stock_total, min: 0, class: "input input-sm w-full rounded-md font-mono tabular-nums" %>
   </div>
   <div class="flex items-center justify-end gap-2">
     <%= form.hidden_field :_destroy, value: "0" %>

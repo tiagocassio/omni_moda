@@ -35,7 +35,7 @@ RSpec.describe "Admin reservations", type: :request do
     get admin_reservations_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Reservas de estoque", "RES-ADMIN-1", "cliente-admin")
+    expect(response.body).to include("Peças separadas", "RES-ADMIN-1", "cliente-admin")
   end
 
   it "allows branch managers to read reservations" do

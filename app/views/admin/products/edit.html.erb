@@ -4,7 +4,7 @@
   <div>
     <%= link_to "← #{t("admin.shared.back")}", admin_product_path(@product), class: "btn btn-ghost btn-sm px-2" %>
   </div>
-  <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.products.edit.title") %></h1>
+  <h1 class="font-display text-3xl font-semibold tracking-tight"><%= t("admin.products.edit.title") %></h1>
 
   <%= render "form", product: @product %>
 </div>

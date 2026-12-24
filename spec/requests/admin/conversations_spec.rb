@@ -44,7 +44,7 @@ RSpec.describe "Admin conversations", type: :request do
       expect(response.body).to include("btn-sm")
       expect(response.body).to include('data-lucide="camera"')
       expect(response.body).to include(toggle_handoff_admin_conversation_path(conversation))
-      expect(response.body).to include("IA ativa")
+      expect(response.body).to include("Atendimento automático ativo")
     end
 
     it "shows the AI-authored badge on outbound messages created by the agent" do
@@ -57,7 +57,7 @@ RSpec.describe "Admin conversations", type: :request do
       get admin_conversation_path(conversation)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Gerado por IA")
+      expect(response.body).to include("Resposta automática")
       expect(response.body).to include("Resposta gerada")
     end
 

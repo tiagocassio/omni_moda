@@ -4,7 +4,7 @@
   <div class="breadcrumbs text-sm">
     <ul>
       <li><%= link_to t("navigation.orders"), admin_orders_path %></li>
-      <li><span class="font-mono"><%= @order.code %></span></li>
+      <li><span class="font-mono tabular-nums"><%= @order.code %></span></li>
     </ul>
   </div>
 
@@ -35,17 +35,17 @@
 
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
     <div class="min-w-0 space-y-6">
-      <section class="card min-w-0 bg-base-100 shadow-sm">
+      <section class="card min-w-0 bg-white border border-base-300 shadow-none">
         <div class="card-body gap-4 p-4">
           <header class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="card-title text-lg"><%= t("admin.orders.index.items") %></h2>
-            <span class="font-mono text-xs opacity-60"><%= @order.code %></span>
+            <span class="font-mono text-xs tabular-nums text-accent"><%= @order.code %></span>
           </header>
 
           <% if @order.order_items.empty? %>
-            <p class="text-sm opacity-60"><%= t("admin.orders.index.items_empty") %></p>
+            <p class="text-sm text-accent"><%= t("admin.orders.index.items_empty") %></p>
           <% else %>
-            <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+            <div class="max-w-full overflow-x-auto rounded-md border border-base-300 bg-white">
               <table class="table table-sm">
                 <thead>
                   <tr>
@@ -60,10 +60,10 @@
                   <% @order.order_items.each do |item| %>
                     <tr>
                       <td class="font-medium"><%= item.title_snapshot %></td>
-                      <td class="font-mono text-xs"><%= item.sku_snapshot %></td>
+                      <td class="font-mono text-xs tabular-nums"><%= item.sku_snapshot %></td>
                       <td class="text-right tabular-nums"><%= item.quantity %></td>
-                      <td class="whitespace-nowrap text-right tabular-nums"><%= order_cents_brl(item.unit_price_cents) %></td>
-                      <td class="whitespace-nowrap text-right font-medium tabular-nums"><%= order_cents_brl(item.total_price_cents) %></td>
+                      <td class="whitespace-nowrap text-right font-mono tabular-nums"><%= order_cents_brl(item.unit_price_cents) %></td>
+                      <td class="whitespace-nowrap text-right font-mono font-medium tabular-nums"><%= order_cents_brl(item.total_price_cents) %></td>
                     </tr>
                   <% end %>
                 </tbody>
@@ -73,12 +73,12 @@
 
           <dl class="grid grid-cols-2 gap-3 border-t border-base-300 pt-4 text-sm">
             <div>
-              <dt class="opacity-60"><%= t("admin.orders.index.subtotal") %></dt>
-              <dd class="font-medium tabular-nums"><%= order_cents_brl(@order.subtotal_cents) %></dd>
+              <dt class="text-accent"><%= t("admin.orders.index.subtotal") %></dt>
+              <dd class="font-mono font-medium tabular-nums"><%= order_cents_brl(@order.subtotal_cents) %></dd>
             </div>
             <div class="text-right">
-              <dt class="opacity-60"><%= t("admin.orders.index.total") %></dt>
-              <dd class="text-lg font-semibold tabular-nums"><%= order_cents_brl(@order.total_cents) %></dd>
+              <dt class="text-accent"><%= t("admin.orders.index.total") %></dt>
+              <dd class="font-mono text-lg font-semibold tabular-nums"><%= order_cents_brl(@order.total_cents) %></dd>
             </div>
           </dl>
         </div>
@@ -86,7 +86,7 @@
 
       <% if @order.pix_payment.present? %>
         <% payment = @order.pix_payment %>
-        <section class="card min-w-0 bg-base-100 shadow-sm">
+        <section class="card min-w-0 bg-white border border-base-300 shadow-none">
           <div class="card-body gap-4 p-4">
             <header class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="card-title text-lg"><%= t("admin.orders.index.pix_payment") %></h2>
@@ -99,31 +99,31 @@
 
             <dl class="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_provider") %></dt>
-                <dd class="font-mono text-xs"><%= payment.provider %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_provider") %></dt>
+                <dd class="font-mono text-xs tabular-nums"><%= payment.provider %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_status") %></dt>
-                <dd class="font-mono text-xs"><%= payment.status %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_status") %></dt>
+                <dd class="font-mono text-xs tabular-nums"><%= payment.status %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_external_reference") %></dt>
-                <dd class="break-all font-mono text-xs"><%= payment.external_reference %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_external_reference") %></dt>
+                <dd class="break-all font-mono text-xs tabular-nums"><%= payment.external_reference %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_txid") %></dt>
-                <dd class="break-all font-mono text-xs"><%= payment.txid %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_txid") %></dt>
+                <dd class="break-all font-mono text-xs tabular-nums"><%= payment.txid %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_amount") %></dt>
-                <dd class="tabular-nums"><%= order_cents_brl(payment.amount_cents) %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_amount") %></dt>
+                <dd class="font-mono tabular-nums"><%= order_cents_brl(payment.amount_cents) %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_expires_at") %></dt>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_expires_at") %></dt>
                 <dd class="tabular-nums"><%= l(payment.expires_at, format: :short) %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("admin.orders.index.pix_paid_at") %></dt>
+                <dt class="text-accent"><%= t("admin.orders.index.pix_paid_at") %></dt>
                 <dd class="tabular-nums"><%= payment.paid_at ? l(payment.paid_at, format: :short) : "—" %></dd>
               </div>
             </dl>
@@ -131,12 +131,12 @@
             <% if payment.qr_code_payload.present? %>
               <div>
                 <p class="label"><%= t("admin.orders.index.pix_payload") %></p>
-                <textarea class="textarea textarea-sm h-28 w-full font-mono" readonly aria-label="<%= t("admin.orders.index.pix_payload") %>"><%= payment.qr_code_payload %></textarea>
+                <textarea class="textarea textarea-sm h-28 w-full rounded-md font-mono" readonly aria-label="<%= t("admin.orders.index.pix_payload") %>"><%= payment.qr_code_payload %></textarea>
               </div>
             <% end %>
 
             <% if @order.pending_payment? && payment.paid? %>
-              <p class="text-xs opacity-60"><%= t("admin.orders.index.pix_pending_hint") %></p>
+              <p class="text-xs text-accent"><%= t("admin.orders.index.pix_pending_hint") %></p>
             <% end %>
           </div>
         </section>
@@ -144,37 +144,37 @@
     </div>
 
     <aside class="min-w-0 space-y-6">
-      <section class="card bg-base-100 shadow-sm">
+      <section class="card bg-white border border-base-300 shadow-none">
         <div class="card-body gap-3 p-4">
           <h2 class="card-title text-lg"><%= t("admin.orders.index.code") %></h2>
           <dl class="space-y-2 text-sm">
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.customer") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.customer") %></dt>
               <dd class="text-right font-medium"><%= @order.customer_name %></dd>
             </div>
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.contact") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.contact") %></dt>
               <dd class="text-right"><%= @order.customer_contact %></dd>
             </div>
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.channel") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.channel") %></dt>
               <dd class="text-right"><%= t("admin.orders.index.channels.#{@order.channel}") %></dd>
             </div>
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.branch") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.branch") %></dt>
               <dd class="text-right"><%= @order.branch&.name %></dd>
             </div>
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.created_at") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.created_at") %></dt>
               <dd class="text-right tabular-nums"><%= l(@order.created_at, format: :short) %></dd>
             </div>
             <div class="flex items-start justify-between gap-3">
-              <dt class="opacity-60"><%= t("admin.orders.index.paid_at") %></dt>
+              <dt class="text-accent"><%= t("admin.orders.index.paid_at") %></dt>
               <dd class="text-right tabular-nums"><%= @order.paid_at ? l(@order.paid_at, format: :short) : "—" %></dd>
             </div>
             <% if @order.conversation.present? %>
               <div class="flex items-start justify-between gap-3">
-                <dt class="opacity-60"><%= t("admin.orders.index.conversation") %></dt>
+                <dt class="text-accent"><%= t("admin.orders.index.conversation") %></dt>
                 <dd class="text-right">
                   <%= link_to @order.conversation.display_name,
                               admin_conversation_path(@order.conversation),
@@ -184,8 +184,8 @@
             <% end %>
             <% if @order.stock_reservation.present? %>
               <div class="flex items-start justify-between gap-3">
-                <dt class="opacity-60"><%= t("admin.orders.index.reservation") %></dt>
-                <dd class="text-right font-mono text-xs"><%= @order.stock_reservation.status %></dd>
+                <dt class="text-accent"><%= t("admin.orders.index.reservation") %></dt>
+                <dd class="text-right font-mono text-xs tabular-nums"><%= @order.stock_reservation.status %></dd>
               </div>
             <% end %>
           </dl>
@@ -193,12 +193,12 @@
       </section>
 
       <% if @order.pending_payment? %>
-        <section class="card bg-base-100 shadow-sm">
+        <section class="card bg-white border border-base-300 shadow-none">
           <div class="card-body gap-4 p-4">
             <h2 class="card-title text-lg"><%= t("admin.shared.actions") %></h2>
 
             <%= form_with url: confirm_payment_admin_order_path(@order), method: :patch, local: true do |form| %>
-              <p class="mb-2 text-xs opacity-60"><%= t("admin.orders.index.confirm_payment_hint") %></p>
+              <p class="mb-2 text-xs text-accent"><%= t("admin.orders.index.confirm_payment_hint") %></p>
               <%= form.button type: :submit, name: nil, class: "btn btn-primary btn-sm w-full" do %>
                 <i data-lucide="circle-check" aria-hidden="true" class="size-4"></i>
                 <%= t("admin.orders.index.confirm_payment") %>

@@ -1,8 +1,8 @@
 <% if message.inbound? %>
   <div id="message_<%= message.id %>" class="chat chat-start">
-    <div class="chat-header text-xs opacity-60">
+    <div class="chat-header text-xs text-accent">
       <%= message.sender_name.presence || t("admin.conversations.messages.customer") %>
-      <time class="ml-1 text-xs opacity-60" datetime="<%= message.created_at.iso8601 %>">
+      <time class="ml-1 text-xs text-accent" datetime="<%= message.created_at.iso8601 %>">
         <%= l(message.created_at, format: :short) %>
       </time>
     </div>
@@ -20,7 +20,7 @@
   </div>
 <% else %>
   <div id="message_<%= message.id %>" class="chat chat-end">
-    <div class="chat-header flex flex-wrap items-center gap-1 text-xs opacity-60">
+    <div class="chat-header flex flex-wrap items-center gap-1 text-xs text-accent">
       <%= t("admin.conversations.messages.team") %>
       <% if message.ai_authored? %>
         <%= render Ui::BadgeComponent.new(
@@ -30,7 +30,7 @@
               size: :xs
             ) %>
       <% end %>
-      <time class="ml-1 text-xs opacity-60" datetime="<%= message.created_at.iso8601 %>">
+      <time class="ml-1 text-xs text-accent" datetime="<%= message.created_at.iso8601 %>">
         <%= l(message.created_at, format: :short) %>
       </time>
     </div>
@@ -45,7 +45,7 @@
         </a>
       <% end %>
     </div>
-    <div class="chat-footer text-xs opacity-60">
+    <div class="chat-footer text-xs text-accent">
       <%= t("admin.conversations.messages.statuses.#{message.status}") %>
       <% if message.error_message.present? %>
         <span class="text-error"> · <%= message.error_message %></span>

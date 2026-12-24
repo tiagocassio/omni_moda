@@ -111,7 +111,7 @@ RSpec.describe "Admin products", type: :request do
       get new_admin_product_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Novo produto")
+      expect(response.body).to include("Nova peça")
       expect(response.body).to include('data-controller="nested-form"')
     end
   end
@@ -182,7 +182,7 @@ RSpec.describe "Admin products", type: :request do
       end.not_to change { within_tenant(tenant) { Product.count } }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Não foi possível salvar o produto")
+      expect(response.body).to include("Não foi possível salvar a peça")
     end
 
     it "rejects invalid variant prices" do
@@ -230,7 +230,7 @@ RSpec.describe "Admin products", type: :request do
       get edit_admin_product_path(product)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Editar produto")
+      expect(response.body).to include("Editar peça")
       expect(response.body).to include("VEST-001")
     end
   end

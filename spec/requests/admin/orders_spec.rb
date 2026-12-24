@@ -61,7 +61,7 @@ RSpec.describe "Admin orders and reservations", type: :request do
 
     get admin_orders_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Pedidos e reservas", order.code, second_order.code, "PED-001", "PED-002")
+    expect(response.body).to include("Pedidos e peças separadas", order.code, second_order.code, "PED-001", "PED-002")
 
     get admin_orders_path, params: { status: "pending_payment", q: "beatriz" }
     expect(response.body).to include(second_order.code)
@@ -145,7 +145,7 @@ RSpec.describe "Admin orders and reservations", type: :request do
 
     get admin_reservations_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Reservas de estoque", "PED-001")
+    expect(response.body).to include("Peças separadas", "PED-001")
   end
 
   it "denies management actions to a sales attendant" do

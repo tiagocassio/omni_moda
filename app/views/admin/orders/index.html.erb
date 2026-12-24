@@ -12,7 +12,7 @@
         ) %>
   <% end %>
 
-  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+  <div class="stats stats-vertical bg-white border border-base-300 shadow-none sm:stats-horizontal">
     <div class="stat">
       <div class="stat-title"><%= t("admin.orders.index.total_orders") %></div>
       <div class="stat-value tabular-nums"><%= @counts.values.sum %></div>
@@ -27,11 +27,11 @@
     </div>
     <div class="stat">
       <div class="stat-title"><%= t("admin.orders.index.revenue") %></div>
-      <div class="stat-value text-2xl tabular-nums"><%= order_cents_brl(@total_cents) %></div>
+      <div class="stat-value font-mono text-2xl tabular-nums"><%= order_cents_brl(@total_cents) %></div>
     </div>
   </div>
 
-  <div class="card bg-base-100 shadow-sm">
+  <div class="card bg-white border border-base-300 shadow-none">
     <%= form_with url: admin_orders_path, method: :get do |form| %>
       <div class="card-body gap-4 p-4">
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -98,11 +98,11 @@
     <% end %>
   </div>
 
-  <section class="card min-w-0 bg-base-100 shadow-sm">
+  <section class="card min-w-0 bg-white border border-base-300 shadow-none">
     <div class="card-body gap-3 p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title text-lg"><%= t("admin.orders.index.orders_title") %></h2>
-        <span class="text-xs tabular-nums opacity-60"><%= @orders.size %></span>
+        <span class="text-xs tabular-nums text-accent"><%= @orders.size %></span>
       </div>
 
       <% if @orders.empty? %>
@@ -112,7 +112,7 @@
               icon: "inbox"
             ) %>
       <% else %>
-        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+        <div class="max-w-full overflow-x-auto rounded-md border border-base-300 bg-white">
           <table class="table table-sm table-zebra">
             <thead>
               <tr>
@@ -129,10 +129,10 @@
             <tbody>
               <% @orders.each do |order| %>
                 <tr>
-                  <td class="whitespace-nowrap font-mono text-xs font-semibold"><%= order.code %></td>
+                  <td class="whitespace-nowrap font-mono text-xs tabular-nums font-semibold"><%= order.code %></td>
                   <td class="max-w-56">
                     <p class="truncate font-medium"><%= order.customer_name %></p>
-                    <p class="truncate text-xs opacity-60"><%= order.customer_contact %></p>
+                    <p class="truncate text-xs text-accent"><%= order.customer_contact %></p>
                   </td>
                   <td class="max-lg:hidden whitespace-nowrap text-xs"><%= t("admin.orders.index.channels.#{order.channel}") %></td>
                   <td>
@@ -142,7 +142,7 @@
                           style: :soft
                         ) %>
                   </td>
-                  <td class="whitespace-nowrap text-right tabular-nums"><%= order_cents_brl(order.total_cents) %></td>
+                  <td class="whitespace-nowrap text-right font-mono tabular-nums"><%= order_cents_brl(order.total_cents) %></td>
                   <td class="max-md:hidden whitespace-nowrap text-xs"><%= order.branch&.name %></td>
                   <td class="max-lg:hidden whitespace-nowrap text-xs"><%= l(order.created_at, format: :short) %></td>
                   <td class="text-right">
@@ -161,11 +161,11 @@
     </div>
   </section>
 
-  <section class="card min-w-0 bg-base-100 shadow-sm" id="reservations">
+  <section class="card min-w-0 bg-white border border-base-300 shadow-none" id="reservations">
     <div class="card-body gap-3 p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title text-lg"><%= t("admin.orders.index.reservations_title") %></h2>
-        <span class="text-xs tabular-nums opacity-60"><%= @reservations.size %></span>
+        <span class="text-xs tabular-nums text-accent"><%= @reservations.size %></span>
       </div>
 
       <% if @reservations.empty? %>
@@ -175,7 +175,7 @@
               icon: "clock"
             ) %>
       <% else %>
-        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+        <div class="max-w-full overflow-x-auto rounded-md border border-base-300 bg-white">
           <table class="table table-sm table-zebra">
             <thead>
               <tr>
@@ -199,8 +199,8 @@
                         ) %>
                   </td>
                   <td class="max-w-56">
-                    <p class="truncate font-mono text-xs font-semibold"><%= reservation.product_variant&.sku %></p>
-                    <p class="truncate text-xs opacity-60"><%= reservation.product_variant&.product&.name %></p>
+                    <p class="truncate font-mono text-xs tabular-nums font-semibold"><%= reservation.product_variant&.sku %></p>
+                    <p class="truncate text-xs text-accent"><%= reservation.product_variant&.product&.name %></p>
                   </td>
                   <td class="whitespace-nowrap text-right tabular-nums"><%= reservation.quantity %></td>
                   <td class="max-lg:hidden max-w-44 truncate text-xs"><%= reservation.external_customer_ref %></td>

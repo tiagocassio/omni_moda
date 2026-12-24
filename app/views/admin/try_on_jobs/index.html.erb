@@ -6,7 +6,7 @@
         subtitle: t("try_on_jobs.index.subtitle")
       ) %>
 
-  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+  <div class="stats stats-vertical bg-white border border-base-300 shadow-none sm:stats-horizontal">
     <div class="stat">
       <div class="stat-figure text-primary">
         <i data-lucide="camera" aria-hidden="true" class="size-5"></i>
@@ -39,7 +39,7 @@
     </div>
   </div>
 
-  <div class="card bg-base-100 shadow-sm">
+  <div class="card bg-white border border-base-300 shadow-none">
     <%= form_with url: admin_try_on_jobs_path, method: :get do |form| %>
       <div class="card-body gap-4 p-4">
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -95,11 +95,11 @@
     <% end %>
   </div>
 
-  <section class="card min-w-0 bg-base-100 shadow-sm">
+  <section class="card min-w-0 bg-white border border-base-300 shadow-none">
     <div class="card-body gap-3 p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title text-lg"><%= t("try_on_jobs.index.jobs_title") %></h2>
-        <span class="text-xs tabular-nums opacity-60"><%= @jobs.size %></span>
+        <span class="text-xs tabular-nums text-accent"><%= @jobs.size %></span>
       </div>
 
       <% if @jobs.empty? %>
@@ -109,7 +109,7 @@
               icon: "image"
             ) %>
       <% else %>
-        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+        <div class="max-w-full overflow-x-auto rounded-md border border-base-300 bg-white">
           <table class="table table-sm table-zebra">
             <thead>
               <tr>
@@ -128,12 +128,12 @@
                 <% consent_state = try_on_consent_state(job.try_on_consent) %>
                 <tr>
                   <td class="max-w-48">
-                    <p class="break-all font-mono text-xs font-semibold"><%= job.id %></p>
-                    <p class="truncate text-xs opacity-60"><%= job.provider %></p>
+                    <p class="break-all font-mono text-xs tabular-nums font-semibold"><%= job.id %></p>
+                    <p class="truncate text-xs text-accent"><%= job.provider %></p>
                   </td>
                   <td class="max-w-56">
                     <p class="truncate font-medium"><%= job.product&.name %></p>
-                    <p class="truncate font-mono text-xs opacity-60">
+                    <p class="truncate font-mono text-xs tabular-nums text-accent">
                       <%= job.product_variant&.sku || job.product_variant_id || "—" %>
                     </p>
                   </td>
@@ -151,7 +151,7 @@
                           style: :soft
                         ) %>
                     <% if job.try_on_consent.present? %>
-                      <p class="mt-1 font-mono text-xs opacity-60"><%= job.try_on_consent.consent_version %></p>
+                      <p class="mt-1 font-mono text-xs tabular-nums text-accent"><%= job.try_on_consent.consent_version %></p>
                     <% end %>
                   </td>
                   <td class="max-md:hidden whitespace-nowrap text-xs"><%= job.branch&.name %></td>

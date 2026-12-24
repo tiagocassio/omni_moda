@@ -33,9 +33,9 @@ RSpec.describe "Admin agent runs", type: :request do
       get admin_agent_runs_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Execuções do agente de IA")
+      expect(response.body).to include("Histórico de respostas")
       expect(response.body).to include("Ana Auditoria")
-      expect(response.body).to include("Concluída")
+      expect(response.body).to include("Respondida")
       expect(response.body).to include("320 ms")
       expect(response.body).to include("15 + 25")
       expect(response.body).to include("lookup_product_by_sku")
@@ -82,7 +82,7 @@ RSpec.describe "Admin agent runs", type: :request do
       get admin_agent_runs_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Nenhuma execução encontrada")
+      expect(response.body).to include("Nenhuma resposta encontrada")
     end
   end
 

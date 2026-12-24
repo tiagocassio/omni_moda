@@ -1,13 +1,13 @@
 <%= turbo_frame_tag dom_id(variant, :stock) do %>
   <div class="grid gap-3 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
     <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="badge badge-outline font-mono"><%= variant.sku %></span>
+      <span class="badge badge-outline rounded-sm font-mono tabular-nums"><%= variant.sku %></span>
       <span><%= [ variant.color, variant.size ].compact.join(" · ") %></span>
-      <span class="font-semibold"><%= variant.price_brl %></span>
+      <span class="font-mono font-semibold tabular-nums"><%= variant.price_brl %></span>
       <span class="badge badge-sm <%= variant.in_stock? ? "badge-success" : "badge-error" %>">
         <%= t("admin.products.show.stock_available") %>: <%= variant.available_stock %>
       </span>
-      <span class="text-xs opacity-60">
+      <span class="text-xs text-accent">
         <%= t("admin.products.show.stock_total") %>: <%= variant.stock_total %> ·
         <%= t("admin.products.show.stock_reserved") %>: <%= variant.stock_reserved %>
       </span>
@@ -16,9 +16,9 @@
     <%= form_with url: adjust_stock_admin_product_variant_path(product, variant), method: :patch, class: "flex items-end gap-2" do |form| %>
       <div>
         <%= form.label :stock_total, t("admin.products.form.variant_stock_total"),
-                       for: "stock_total_#{variant.id}", class: "mb-1 block text-xs font-medium opacity-70" %>
+                       for: "stock_total_#{variant.id}", class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-accent" %>
         <%= form.number_field :stock_total, value: variant.stock_total, min: 0,
-                              id: "stock_total_#{variant.id}", class: "input input-sm w-24" %>
+                              id: "stock_total_#{variant.id}", class: "input input-sm w-24 rounded-md font-mono tabular-nums" %>
       </div>
       <%= form.submit t("admin.products.show.update_stock"), class: "btn btn-primary btn-sm" %>
     <% end %>

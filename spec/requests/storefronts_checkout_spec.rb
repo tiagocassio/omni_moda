@@ -33,7 +33,7 @@ RSpec.describe "Storefront checkout and reservation", type: :request do
     reserve_form = body.at_css("form[action='#{storefront_reservations_path("demo")}']")
     expect(reserve_form).to be_present
     expect(reserve_form.at_css("input[name='product_variant_id']")["value"]).to eq(variant.id)
-    expect(response.body).to include("Pagar com Pix", "Reservar por 15 minutos")
+    expect(response.body).to include("Separar e pagar no Pix", "Separar peça por 15 minutos")
   end
 
   it "renders a per-form checkout token that makes duplicate submissions idempotent" do

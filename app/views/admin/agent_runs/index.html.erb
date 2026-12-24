@@ -12,7 +12,7 @@
         ) %>
   <% end %>
 
-  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+  <div class="stats stats-vertical bg-white border border-base-300 shadow-none sm:stats-horizontal">
     <div class="stat">
       <div class="stat-title"><%= t("admin.agent_runs.statuses.completed") %></div>
       <div class="stat-value tabular-nums"><%= @counts.fetch("completed", 0) %></div>
@@ -27,7 +27,7 @@
     </div>
   </div>
 
-  <div class="card bg-base-100 shadow-sm">
+  <div class="card bg-white border border-base-300 shadow-none">
     <%= form_with url: admin_agent_runs_path, method: :get do |form| %>
       <div class="card-body gap-3 p-4">
       <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)]">
@@ -71,7 +71,7 @@
                 variant: :ghost
               ) %>
         <% end %>
-        <span class="ml-auto text-xs opacity-60"><%= t("admin.agent_runs.index.results_count", count: @agent_runs.size) %></span>
+        <span class="ml-auto text-xs text-accent"><%= t("admin.agent_runs.index.results_count", count: @agent_runs.size) %></span>
       </div>
       </div>
     <% end %>
@@ -84,7 +84,7 @@
           icon: "inbox"
         ) %>
   <% else %>
-    <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+    <div class="max-w-full overflow-x-auto rounded-md border border-base-300 bg-white">
       <table class="table table-sm table-zebra">
         <thead>
           <tr>
@@ -111,10 +111,10 @@
               </td>
               <td class="max-w-52">
                 <p class="truncate font-medium"><%= run.conversation&.display_name || t("admin.agent_runs.show.no_conversation") %></p>
-                <p class="truncate text-xs opacity-60"><%= run.conversation&.external_user_id %></p>
+                <p class="truncate text-xs text-accent"><%= run.conversation&.external_user_id %></p>
               </td>
               <td class="max-md:hidden whitespace-nowrap text-xs"><%= run.branch&.name %></td>
-              <td class="max-lg:hidden whitespace-nowrap font-mono text-xs"><%= run.model_name %></td>
+              <td class="max-lg:hidden whitespace-nowrap font-mono text-xs tabular-nums"><%= run.model_name %></td>
               <td class="whitespace-nowrap text-right tabular-nums"><%= t("admin.agent_runs.index.latency_ms", ms: run.latency_ms) %></td>
               <td class="max-sm:hidden whitespace-nowrap text-right tabular-nums">
                 <%= t("admin.agent_runs.index.tokens", prompt: run.prompt_tokens, completion: run.completion_tokens) %>
@@ -132,7 +132,7 @@
             <% if run.tool_calls.any? %>
               <tr>
                 <td colspan="9" class="bg-base-200/40">
-                  <details class="collapse collapse-arrow border border-base-300 bg-base-100">
+                  <details class="collapse collapse-arrow border border-base-300 bg-white">
                     <summary class="collapse-title py-2 text-xs font-medium">
                       <%= t("admin.agent_runs.index.tool_calls_summary", count: run.tool_calls.size) %>
                     </summary>

@@ -1,36 +1,42 @@
 <header class="border-b border-base-300 bg-base-100">
   <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
     <div class="flex items-center gap-2">
-      <%= link_to root_path, class: "btn btn-ghost btn-sm gap-2 px-2 text-lg font-semibold tracking-tight" do %>
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-content">OM</span>
+      <%= link_to root_path, class: "btn btn-ghost btn-sm gap-2 rounded-field px-2 font-display text-lg font-semibold tracking-tight" do %>
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-sm bg-primary text-xs font-bold text-primary-content">OM</span>
         <span><%= t("navigation.brand") %></span>
       <% end %>
       <% if current_tenant %>
         <%= render Ui::BadgeComponent.new(
               text: current_tenant.name,
-              variant: :outline,
+              variant: :neutral,
               html: { class: "hidden sm:inline-flex" }
             ) %>
       <% end %>
     </div>
 
     <% if current_user && current_tenant %>
-      <nav class="flex items-center gap-1">
-        <%= render Ui::ButtonComponent.new(label: t("navigation.dashboard"), href: dashboard_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.products"), href: admin_products_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.social_posts"), href: admin_social_posts_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.conversations"), href: admin_conversations_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.agent_runs"), href: admin_agent_runs_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.orders"), href: admin_orders_path, variant: :ghost) %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.try_on_jobs"), href: admin_try_on_jobs_path, variant: :ghost) %>
+      <nav class="flex flex-wrap items-center gap-1" aria-label="<%= t("navigation.admin_menu") %>">
+        <%= render Ui::ButtonComponent.new(label: t("navigation.dashboard"), href: dashboard_path, variant: :ghost, icon: "store") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.products"), href: admin_products_path, variant: :ghost, icon: "tag") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.social_posts"), href: admin_social_posts_path, variant: :ghost, icon: "package") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.conversations"), href: admin_conversations_path, variant: :ghost, icon: "message-circle") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.agent_runs"), href: admin_agent_runs_path, variant: :ghost, icon: "sliders-horizontal") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.orders"), href: admin_orders_path, variant: :ghost, icon: "receipt-text") %>
+        <%= render Ui::ButtonComponent.new(label: t("navigation.try_on_jobs"), href: admin_try_on_jobs_path, variant: :ghost, icon: "shirt") %>
       </nav>
     <% end %>
 
     <% if current_user %>
       <div class="ml-auto flex items-center gap-2">
-        <span class="hidden text-sm opacity-70 lg:inline"><%= t("navigation.signed_in_as", email: current_user.email) %></span>
+        <span class="hidden items-center gap-1 text-xs text-accent lg:inline-flex">
+          <%= render Ui::IconComponent.new(name: "user-round", size: :xs) %>
+          <%= t("navigation.signed_in_as", email: current_user.email) %>
+        </span>
         <%= form_with url: logout_path, method: :delete, class: "inline" do |form| %>
-          <%= form.submit t("navigation.logout"), class: "btn btn-ghost btn-sm" %>
+          <%= form.button type: :submit, class: "btn btn-ghost btn-sm gap-1 shadow-none" do %>
+            <%= render Ui::IconComponent.new(name: "log-out", size: :sm) %>
+            <%= t("navigation.logout") %>
+          <% end %>
         <% end %>
       </div>
     <% end %>

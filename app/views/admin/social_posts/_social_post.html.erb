@@ -1,4 +1,4 @@
-<article class="card bg-base-100 shadow-sm" id="<%= dom_id(post) %>">
+<article class="card bg-white border border-base-300 shadow-none" id="<%= dom_id(post) %>">
   <div class="card-body p-4">
     <div class="flex flex-wrap items-start gap-3">
       <% if post.product.photos.attached? %>
@@ -7,7 +7,7 @@
                       loading: "lazy",
                       class: "h-16 w-16 shrink-0 rounded-box object-cover" %>
       <% else %>
-        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-box bg-base-300 text-xs font-semibold opacity-60">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-box bg-base-300 text-xs font-semibold text-accent">
           <%= storefront_initials(post.product.name) %>
         </div>
       <% end %>
@@ -31,7 +31,7 @@
           <% end %>
         </div>
 
-        <p class="text-xs opacity-60">
+        <p class="text-xs text-accent">
           <%= t("admin.social_posts.index.created_at") %>: <%= post.created_at.strftime("%d/%m/%Y %H:%M") %>
           <% if post.published_at.present? %>
             · <%= t("admin.social_posts.index.published_at") %>: <%= post.published_at.strftime("%d/%m/%Y %H:%M") %>
@@ -39,7 +39,7 @@
         </p>
 
         <% if post.stories? && post.highlight_category.present? %>
-          <p class="text-xs opacity-70">
+          <p class="text-xs text-accent">
             <%= t("admin.social_posts.index.highlight_label", category: post.highlight_category) %>
           </p>
         <% end %>

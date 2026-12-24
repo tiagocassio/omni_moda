@@ -1,12 +1,12 @@
 <% selected = @selected_conversation&.id == conversation.id %>
 <%= tag.div id: "conversation_item_#{conversation.id}" do %>
-  <div class="card bg-base-100 shadow-sm transition hover:bg-base-200 <%= selected ? "ring-1 ring-primary" : "" %>">
+  <div class="card bg-white border border-base-300 shadow-none transition hover:bg-base-200 <%= selected ? "ring-1 ring-primary" : "" %>">
     <%= link_to admin_conversation_path(conversation, request.query_parameters.symbolize_keys.slice(:q, :channel, :status)),
                 class: "block" do %>
       <div class="card-body gap-2 p-3">
         <div class="flex items-start justify-between gap-2">
           <div class="flex min-w-0 items-start gap-2">
-            <span class="mt-0.5 shrink-0 opacity-70">
+            <span class="mt-0.5 shrink-0 text-accent">
               <% if conversation.instagram? %>
                 <i data-lucide="camera" aria-hidden="true" class="size-4"></i>
               <% else %>
@@ -15,7 +15,7 @@
             </span>
             <div class="min-w-0">
               <p class="truncate font-semibold"><%= conversation.display_name %></p>
-              <p class="text-xs opacity-60"><%= conversation.branch.name %></p>
+              <p class="text-xs text-accent"><%= conversation.branch.name %></p>
             </div>
           </div>
           <div class="flex shrink-0 flex-wrap justify-end gap-1">
@@ -61,7 +61,7 @@
                   ) %>
             <% end %>
             <% if conversation.last_message_at.present? %>
-              <span class="text-xs opacity-60"><%= l(conversation.last_message_at, format: :short) %></span>
+              <span class="text-xs text-accent"><%= l(conversation.last_message_at, format: :short) %></span>
             <% end %>
           </div>
         </div>

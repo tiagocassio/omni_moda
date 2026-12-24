@@ -42,56 +42,56 @@
 
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
     <div class="min-w-0 space-y-6">
-      <section class="card min-w-0 bg-base-100 shadow-sm">
+      <section class="card min-w-0 bg-white border border-base-300 shadow-none">
         <div class="card-body gap-4 p-4">
           <h2 class="card-title text-lg"><%= t("try_on_jobs.show.job_details") %></h2>
           <dl class="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.provider") %></dt>
-              <dd class="font-mono text-xs"><%= @try_on_job.provider %></dd>
+              <dt class="text-accent"><%= t("try_on_jobs.show.provider") %></dt>
+              <dd class="font-mono text-xs tabular-nums"><%= @try_on_job.provider %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.external_job_id") %></dt>
-              <dd class="break-all font-mono text-xs"><%= @try_on_job.external_job_id.presence || "—" %></dd>
+              <dt class="text-accent"><%= t("try_on_jobs.show.external_job_id") %></dt>
+              <dd class="break-all font-mono text-xs tabular-nums"><%= @try_on_job.external_job_id.presence || "—" %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.product") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.product") %></dt>
               <dd class="font-medium"><%= @try_on_job.product&.name %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.variant") %></dt>
-              <dd class="font-mono text-xs">
+              <dt class="text-accent"><%= t("try_on_jobs.show.variant") %></dt>
+              <dd class="font-mono text-xs tabular-nums">
                 <%= [ @try_on_job.product_variant&.sku, @try_on_job.product_variant&.color,
                       @try_on_job.product_variant&.size ].compact.join(" · ").presence || "—" %>
               </dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.branch") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.branch") %></dt>
               <dd><%= @try_on_job.branch&.name %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.created_at") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.created_at") %></dt>
               <dd class="tabular-nums"><%= l(@try_on_job.created_at, format: :short) %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.expires_at") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.expires_at") %></dt>
               <dd class="tabular-nums"><%= l(@try_on_job.expires_at, format: :short) if @try_on_job.expires_at.present? %></dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.completed_at") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.completed_at") %></dt>
               <dd class="tabular-nums">
                 <%= @try_on_job.completed_at ? l(@try_on_job.completed_at, format: :short) : "—" %>
               </dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.deleted_at") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.deleted_at") %></dt>
               <dd class="tabular-nums">
                 <%= @try_on_job.deleted_at ? l(@try_on_job.deleted_at, format: :short) : "—" %>
               </dd>
             </div>
             <% if @try_on_job.conversation.present? %>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.conversation") %></dt>
+                <dt class="text-accent"><%= t("try_on_jobs.show.conversation") %></dt>
                 <dd>
                   <%= link_to @try_on_job.conversation.display_name,
                               admin_conversation_path(@try_on_job.conversation),
@@ -109,53 +109,53 @@
         </div>
       </section>
 
-      <section class="card min-w-0 bg-base-100 shadow-sm">
+      <section class="card min-w-0 bg-white border border-base-300 shadow-none">
         <div class="card-body gap-4 p-4">
           <h2 class="card-title text-lg"><%= t("try_on_jobs.show.consent_details") %></h2>
           <% consent = @try_on_job.try_on_consent %>
           <% if consent.present? %>
             <dl class="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.consent_version") %></dt>
-                <dd class="font-mono text-xs"><%= consent.consent_version %></dd>
+                <dt class="text-accent"><%= t("try_on_jobs.show.consent_version") %></dt>
+                <dd class="font-mono text-xs tabular-nums"><%= consent.consent_version %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.consent_channel") %></dt>
+                <dt class="text-accent"><%= t("try_on_jobs.show.consent_channel") %></dt>
                 <dd><%= consent.channel %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.consent_external_user") %></dt>
-                <dd class="break-all font-mono text-xs"><%= consent.external_user_id %></dd>
+                <dt class="text-accent"><%= t("try_on_jobs.show.consent_external_user") %></dt>
+                <dd class="break-all font-mono text-xs tabular-nums"><%= consent.external_user_id %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.granted_at") %></dt>
+                <dt class="text-accent"><%= t("try_on_jobs.show.granted_at") %></dt>
                 <dd class="tabular-nums"><%= l(consent.granted_at, format: :short) if consent.granted_at.present? %></dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.revoked_at") %></dt>
+                <dt class="text-accent"><%= t("try_on_jobs.show.revoked_at") %></dt>
                 <dd class="tabular-nums">
                   <%= consent.revoked_at ? l(consent.revoked_at, format: :short) : "—" %>
                 </dd>
               </div>
               <div>
-                <dt class="opacity-60"><%= t("try_on_jobs.show.consent_expires_at") %></dt>
+                <dt class="text-accent"><%= t("try_on_jobs.show.consent_expires_at") %></dt>
                 <dd class="tabular-nums">
                   <%= consent.expires_at ? l(consent.expires_at, format: :short) : "—" %>
                 </dd>
               </div>
             </dl>
           <% else %>
-            <p class="text-sm opacity-60">—</p>
+            <p class="text-sm text-accent">—</p>
           <% end %>
         </div>
       </section>
 
-      <section class="card min-w-0 bg-base-100 shadow-sm">
+      <section class="card min-w-0 bg-white border border-base-300 shadow-none">
         <div class="card-body gap-4 p-4">
           <h2 class="card-title text-lg"><%= t("try_on_jobs.show.retention") %></h2>
           <dl class="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.source_photo") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.source_photo") %></dt>
               <dd>
                 <% if @try_on_job.source_photo.attached? %>
                   <%= render Ui::BadgeComponent.new(text: t("try_on_jobs.show.attached"), variant: :info, style: :soft) %>
@@ -165,7 +165,7 @@
               </dd>
             </div>
             <div>
-              <dt class="opacity-60"><%= t("try_on_jobs.show.result_photo") %></dt>
+              <dt class="text-accent"><%= t("try_on_jobs.show.result_photo") %></dt>
               <dd>
                 <% if @try_on_job.result_photo.attached? %>
                   <%= render Ui::BadgeComponent.new(text: t("try_on_jobs.show.attached"), variant: :success, style: :soft) %>
@@ -177,7 +177,7 @@
               </dd>
             </div>
           </dl>
-          <p class="text-xs opacity-60">
+          <p class="text-xs text-accent">
             <%= t("try_on_jobs.show.purged_notice") if @try_on_job.deleted? %>
           </p>
         </div>
@@ -185,7 +185,7 @@
     </div>
 
     <aside class="min-w-0 space-y-6">
-      <section class="card bg-base-100 shadow-sm">
+      <section class="card bg-white border border-base-300 shadow-none">
         <div class="card-body gap-4 p-4">
           <h2 class="card-title text-lg"><%= t("try_on_jobs.show.actions") %></h2>
 
@@ -193,7 +193,7 @@
             <div class="space-y-2">
               <div>
                 <h3 class="text-sm font-semibold"><%= t("try_on_jobs.show.revoke_title") %></h3>
-                <p class="text-xs opacity-70"><%= t("try_on_jobs.show.revoke_hint") %></p>
+                <p class="text-xs text-accent"><%= t("try_on_jobs.show.revoke_hint") %></p>
               </div>
               <%= form_with url: revoke_admin_try_on_job_path(@try_on_job), method: :patch, local: true do |form| %>
                 <%= form.button type: :submit, name: nil, class: "btn btn-outline-error btn-sm w-full" do %>
@@ -208,7 +208,7 @@
             <div class="space-y-2 border-t border-base-300 pt-4">
               <div>
                 <h3 class="text-sm font-semibold"><%= t("try_on_jobs.show.purge_title") %></h3>
-                <p class="text-xs opacity-70"><%= t("try_on_jobs.show.purge_hint") %></p>
+                <p class="text-xs text-accent"><%= t("try_on_jobs.show.purge_hint") %></p>
               </div>
               <%= form_with url: purge_admin_try_on_job_path(@try_on_job), method: :patch, local: true do |form| %>
                 <%= form.button type: :submit, name: nil, class: "btn btn-error btn-sm w-full" do %>

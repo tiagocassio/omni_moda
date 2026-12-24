@@ -3,16 +3,16 @@
 <div class="py-8">
   <section class="mx-auto max-w-3xl text-center">
     <div class="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-content">OM</div>
-    <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl"><%= t("home.show.title") %></h1>
-    <p class="mx-auto mt-4 max-w-2xl text-lg opacity-70"><%= t("home.show.subtitle") %></p>
-    <p class="mx-auto mt-6 max-w-xl rounded-box bg-base-100 px-4 py-3 text-sm shadow-sm">
+    <h1 class="font-display text-4xl font-semibold tracking-tight sm:text-5xl"><%= t("home.show.title") %></h1>
+    <p class="mx-auto mt-4 max-w-2xl text-lg text-accent"><%= t("home.show.subtitle") %></p>
+    <p class="mx-auto mt-6 max-w-xl rounded-md border border-base-300 bg-white px-4 py-3 text-sm shadow-none">
       <%= t("home.show.instruction") %>
     </p>
   </section>
 
   <section class="mt-12 grid gap-4 sm:grid-cols-3">
     <% t("home.show.features").each_value do |feature| %>
-      <article class="card bg-base-100 shadow-sm">
+      <article class="card bg-white border border-base-300 shadow-none">
         <div class="card-body">
           <p class="leading-relaxed"><%= feature %></p>
         </div>

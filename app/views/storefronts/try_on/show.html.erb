@@ -16,7 +16,7 @@
   <header class="space-y-1">
     <h1 class="text-3xl font-semibold tracking-tight"><%= t("storefront.try_on.result_title") %></h1>
     <p class="opacity-70">
-      <%= @product&.name %><% if @variant&.sku.present? %> · <span class="font-mono text-sm"><%= @variant.sku %></span><% end %>
+      <%= @product&.name %><% if @variant&.sku.present? %> · <span class="font-mono text-sm tabular-nums"><%= @variant.sku %></span><% end %>
     </p>
   </header>
 
@@ -46,7 +46,7 @@
         ) %>
   <% end %>
 
-  <section class="card bg-base-100 shadow-sm">
+  <section class="card border border-base-300 bg-white shadow-none">
     <div class="card-body gap-4 p-5">
       <% if @result_available %>
         <figure class="overflow-hidden rounded-box bg-base-200">
@@ -80,7 +80,7 @@
   </section>
 
   <% unless @try_on_job.deleted? %>
-    <section class="card border border-error/30 bg-base-100 shadow-sm">
+    <section class="card border border-error/30 bg-white shadow-none">
       <div class="card-body gap-4 p-5">
         <div>
           <h2 class="card-title text-lg"><%= t("storefront.try_on.revoke_title") %></h2>
