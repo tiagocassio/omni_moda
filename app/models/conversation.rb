@@ -12,6 +12,8 @@ class Conversation < ApplicationRecord
   has_many :agent_runs, dependent: :destroy
   has_many :stock_reservations, dependent: :nullify
   has_many :orders, dependent: :nullify
+  has_many :try_on_consents, dependent: :nullify
+  has_many :try_on_jobs, dependent: :nullify
 
   enum :channel, { instagram: "instagram", whatsapp: "whatsapp" },
        default: "whatsapp", validate: true

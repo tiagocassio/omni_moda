@@ -15,6 +15,8 @@ class Branch < ApplicationRecord
   has_many :orders, dependent: :restrict_with_error
   has_many :order_items, dependent: :restrict_with_error
   has_many :pix_payments, dependent: :restrict_with_error
+  has_many :try_on_consents, dependent: :restrict_with_error
+  has_many :try_on_jobs, dependent: :restrict_with_error
 
   normalizes :name, with: ->(name) { name.to_s.strip }
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }

@@ -35,6 +35,12 @@ TOPICS=(
   order-created
   order-paid
   order-cancelled
+  try-on-consent-granted
+  try-on-consent-revoked
+  try-on-requested
+  try-on-completed
+  try-on-failed
+  try-on-purged
 )
 
 if command -v docker >/dev/null 2>&1 && docker compose ps kafka 2>/dev/null | grep -q "running\|Up"; then

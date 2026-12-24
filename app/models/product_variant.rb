@@ -6,6 +6,7 @@ class ProductVariant < ApplicationRecord
   belongs_to :branch
   has_many :stock_reservations, dependent: :restrict_with_error
   has_many :order_items, dependent: :restrict_with_error
+  has_many :try_on_jobs, dependent: :restrict_with_error
 
   normalizes :sku, with: ->(sku) { sku.to_s.strip.upcase }
   normalizes :color, :size, with: ->(value) { value.to_s.strip.presence }

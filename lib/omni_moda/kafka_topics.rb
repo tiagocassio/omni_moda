@@ -53,6 +53,20 @@ module OmniModa
     ORDER_PAID_EVENT = "order.paid"
     ORDER_CANCELLED_EVENT = "order.cancelled"
 
+    TRY_ON_CONSENT_GRANTED = "try-on-consent-granted"
+    TRY_ON_CONSENT_REVOKED = "try-on-consent-revoked"
+    TRY_ON_REQUESTED = "try-on-requested"
+    TRY_ON_COMPLETED = "try-on-completed"
+    TRY_ON_FAILED = "try-on-failed"
+    TRY_ON_PURGED = "try-on-purged"
+
+    TRY_ON_CONSENT_GRANTED_EVENT = "try_on.consent_granted"
+    TRY_ON_CONSENT_REVOKED_EVENT = "try_on.consent_revoked"
+    TRY_ON_REQUESTED_EVENT = "try_on.requested"
+    TRY_ON_COMPLETED_EVENT = "try_on.completed"
+    TRY_ON_FAILED_EVENT = "try_on.failed"
+    TRY_ON_PURGED_EVENT = "try_on.purged"
+
     EVENT_TYPE_ALIASES = {
       CONVERSATION_OPENED_EVENT => CONVERSATION_OPENED,
       MESSAGE_RECEIVED_EVENT => MESSAGE_RECEIVED,
@@ -66,7 +80,13 @@ module OmniModa
       RESERVATION_RELEASED_EVENT => RESERVATION_RELEASED,
       ORDER_CREATED_EVENT => ORDER_CREATED,
       ORDER_PAID_EVENT => ORDER_PAID,
-      ORDER_CANCELLED_EVENT => ORDER_CANCELLED
+      ORDER_CANCELLED_EVENT => ORDER_CANCELLED,
+      TRY_ON_CONSENT_GRANTED_EVENT => TRY_ON_CONSENT_GRANTED,
+      TRY_ON_CONSENT_REVOKED_EVENT => TRY_ON_CONSENT_REVOKED,
+      TRY_ON_REQUESTED_EVENT => TRY_ON_REQUESTED,
+      TRY_ON_COMPLETED_EVENT => TRY_ON_COMPLETED,
+      TRY_ON_FAILED_EVENT => TRY_ON_FAILED,
+      TRY_ON_PURGED_EVENT => TRY_ON_PURGED
     }.freeze
 
     PUBLISH_ONLY = [
@@ -85,7 +105,13 @@ module OmniModa
       RESERVATION_RELEASED,
       ORDER_CREATED,
       ORDER_PAID,
-      ORDER_CANCELLED
+      ORDER_CANCELLED,
+      TRY_ON_CONSENT_GRANTED,
+      TRY_ON_CONSENT_REVOKED,
+      TRY_ON_REQUESTED,
+      TRY_ON_COMPLETED,
+      TRY_ON_FAILED,
+      TRY_ON_PURGED
     ].freeze
 
     ROUTED = [

@@ -1,0 +1,41 @@
+pt-BR:
+  activerecord:
+    models:
+      try_on_job:
+        one: "Prova virtual"
+        other: "Provas virtuais"
+    attributes:
+      try_on_job:
+        branch: "Filial"
+        try_on_consent: "Consentimento"
+        conversation: "Conversa"
+        product: "Produto"
+        product_variant: "Variação"
+        status: "Status"
+        provider: "Provedor"
+        external_job_id: "Identificador externo"
+        error_message: "Erro"
+        expires_at: "Expira em"
+        deleted_at: "Removido em"
+        completed_at: "Concluído em"
+        source_photo: "Foto enviada"
+        result_photo: "Resultado"
+        metadata: "Metadados"
+    errors:
+      models:
+        try_on_job:
+          attributes:
+            conversation:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            try_on_consent:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            product:
+              tenant_mismatch: "deve pertencer à mesma loja"
+            product_variant:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            source_photo:
+              content_type_invalid: "deve ser JPEG, PNG ou WebP"
+              too_large: "deve ter no máximo 10 MB"
+            result_photo:
+              content_type_invalid: "deve ser JPEG, PNG ou WebP"
+              too_large: "deve ter no máximo 10 MB"

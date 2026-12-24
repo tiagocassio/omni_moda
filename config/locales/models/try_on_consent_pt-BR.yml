@@ -1,0 +1,27 @@
+pt-BR:
+  activerecord:
+    models:
+      try_on_consent:
+        one: "Consentimento do provador virtual"
+        other: "Consentimentos do provador virtual"
+    attributes:
+      try_on_consent:
+        branch: "Filial"
+        conversation: "Conversa"
+        channel: "Canal"
+        external_user_id: "Identificador do cliente"
+        consent_version: "Versão do consentimento"
+        granted_at: "Concedido em"
+        revoked_at: "Revogado em"
+        expires_at: "Expira em"
+        ip_hash: "Hash do IP"
+        user_agent_hash: "Hash do navegador"
+        metadata: "Metadados"
+    errors:
+      models:
+        try_on_consent:
+          attributes:
+            conversation:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            external_user_id:
+              blank: "não pode ficar em branco"

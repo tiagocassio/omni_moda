@@ -657,6 +657,60 @@ CREATE TABLE public.tenants (
 
 
 --
+-- Name: try_on_consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.try_on_consents (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    conversation_id uuid,
+    channel character varying NOT NULL,
+    external_user_id character varying NOT NULL,
+    consent_version character varying NOT NULL,
+    granted_at timestamp(6) without time zone NOT NULL,
+    revoked_at timestamp(6) without time zone,
+    expires_at timestamp(6) without time zone,
+    ip_hash character varying,
+    user_agent_hash character varying,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT try_on_consents_channel_valid CHECK (((channel)::text = ANY ((ARRAY['instagram'::character varying, 'whatsapp'::character varying, 'storefront'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.try_on_consents FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: try_on_jobs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.try_on_jobs (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    try_on_consent_id uuid NOT NULL,
+    conversation_id uuid,
+    product_id uuid NOT NULL,
+    product_variant_id uuid,
+    status character varying DEFAULT 'pending_consent'::character varying NOT NULL,
+    provider character varying DEFAULT 'stub'::character varying NOT NULL,
+    external_job_id character varying,
+    error_message text,
+    expires_at timestamp(6) without time zone NOT NULL,
+    deleted_at timestamp(6) without time zone,
+    completed_at timestamp(6) without time zone,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT try_on_jobs_status_valid CHECK (((status)::text = ANY ((ARRAY['pending_consent'::character varying, 'queued'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying, 'expired'::character varying, 'deleted'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.try_on_jobs FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -901,6 +955,22 @@ ALTER TABLE ONLY public.stock_reservations
 
 ALTER TABLE ONLY public.tenants
     ADD CONSTRAINT tenants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: try_on_consents try_on_consents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_consents
+    ADD CONSTRAINT try_on_consents_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: try_on_jobs try_on_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT try_on_jobs_pkey PRIMARY KEY (id);
 
 
 --
@@ -1759,6 +1829,139 @@ CREATE UNIQUE INDEX index_tenants_on_whatsapp_phone_number_id ON public.tenants 
 
 
 --
+-- Name: index_try_on_consents_on_active_lookup; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_active_lookup ON public.try_on_consents USING btree (tenant_id, channel, external_user_id, revoked_at);
+
+
+--
+-- Name: index_try_on_consents_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_branch_id ON public.try_on_consents USING btree (branch_id);
+
+
+--
+-- Name: index_try_on_consents_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_conversation_id ON public.try_on_consents USING btree (conversation_id);
+
+
+--
+-- Name: index_try_on_consents_on_scope_and_external_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_scope_and_external_user ON public.try_on_consents USING btree (tenant_id, branch_id, channel, external_user_id);
+
+
+--
+-- Name: index_try_on_consents_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_tenant_id ON public.try_on_consents USING btree (tenant_id);
+
+
+--
+-- Name: index_try_on_consents_on_tenant_id_and_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_tenant_id_and_conversation_id ON public.try_on_consents USING btree (tenant_id, conversation_id);
+
+
+--
+-- Name: index_try_on_consents_on_tenant_id_and_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_consents_on_tenant_id_and_expires_at ON public.try_on_consents USING btree (tenant_id, expires_at);
+
+
+--
+-- Name: index_try_on_jobs_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_branch_id ON public.try_on_jobs USING btree (branch_id);
+
+
+--
+-- Name: index_try_on_jobs_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_conversation_id ON public.try_on_jobs USING btree (conversation_id);
+
+
+--
+-- Name: index_try_on_jobs_on_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_product_id ON public.try_on_jobs USING btree (product_id);
+
+
+--
+-- Name: index_try_on_jobs_on_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_product_variant_id ON public.try_on_jobs USING btree (product_variant_id);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_and_consent; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_and_consent ON public.try_on_jobs USING btree (tenant_id, try_on_consent_id);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_and_external_job_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_try_on_jobs_on_tenant_and_external_job_id ON public.try_on_jobs USING btree (tenant_id, external_job_id) WHERE (external_job_id IS NOT NULL);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_id ON public.try_on_jobs USING btree (tenant_id);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_id_and_branch_id_and_status ON public.try_on_jobs USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_id_and_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_id_and_conversation_id ON public.try_on_jobs USING btree (tenant_id, conversation_id);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_id_and_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_id_and_product_id ON public.try_on_jobs USING btree (tenant_id, product_id);
+
+
+--
+-- Name: index_try_on_jobs_on_tenant_id_and_status_and_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_tenant_id_and_status_and_expires_at ON public.try_on_jobs USING btree (tenant_id, status, expires_at);
+
+
+--
+-- Name: index_try_on_jobs_on_try_on_consent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_try_on_jobs_on_try_on_consent_id ON public.try_on_jobs USING btree (try_on_consent_id);
+
+
+--
 -- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1814,6 +2017,22 @@ ALTER TABLE ONLY public.orders
 
 
 --
+-- Name: try_on_consents fk_rails_133e5e5004; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_consents
+    ADD CONSTRAINT fk_rails_133e5e5004 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
+
+
+--
+-- Name: try_on_jobs fk_rails_16401c6749; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_16401c6749 FOREIGN KEY (product_variant_id) REFERENCES public.product_variants(id);
+
+
+--
 -- Name: role_permissions fk_rails_2341ea8e8d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1838,6 +2057,22 @@ ALTER TABLE ONLY public.orders
 
 
 --
+-- Name: try_on_jobs fk_rails_2d861e3128; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_2d861e3128 FOREIGN KEY (product_id) REFERENCES public.products(id);
+
+
+--
+-- Name: try_on_consents fk_rails_373288978a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_consents
+    ADD CONSTRAINT fk_rails_373288978a FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: outbox_messages fk_rails_3f8d90ef2c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1859,6 +2094,14 @@ ALTER TABLE ONLY public.agent_tool_calls
 
 ALTER TABLE ONLY public.conversations
     ADD CONSTRAINT fk_rails_48f3eb830e FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: try_on_jobs fk_rails_4a257b6d22; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_4a257b6d22 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
 
 
 --
@@ -1915,6 +2158,14 @@ ALTER TABLE ONLY public.agent_runs
 
 ALTER TABLE ONLY public.product_variants
     ADD CONSTRAINT fk_rails_66387557fd FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: try_on_jobs fk_rails_67eda3d67a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_67eda3d67a FOREIGN KEY (branch_id) REFERENCES public.branches(id);
 
 
 --
@@ -1979,6 +2230,14 @@ ALTER TABLE ONLY public.order_items
 
 ALTER TABLE ONLY public.stock_reservations
     ADD CONSTRAINT fk_rails_8ecc81973d FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: try_on_consents fk_rails_97c45a3275; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_consents
+    ADD CONSTRAINT fk_rails_97c45a3275 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
 
 
 --
@@ -2102,6 +2361,14 @@ ALTER TABLE ONLY public.agent_runs
 
 
 --
+-- Name: try_on_jobs fk_rails_d15cd2f39c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_d15cd2f39c FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: roles fk_rails_d7321fcec4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2131,6 +2398,14 @@ ALTER TABLE ONLY public.social_posts
 
 ALTER TABLE ONLY public.product_variants
     ADD CONSTRAINT fk_rails_dae52f850b FOREIGN KEY (product_id) REFERENCES public.products(id);
+
+
+--
+-- Name: try_on_jobs fk_rails_dc46b341d2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.try_on_jobs
+    ADD CONSTRAINT fk_rails_dc46b341d2 FOREIGN KEY (try_on_consent_id) REFERENCES public.try_on_consents(id);
 
 
 --
@@ -2412,12 +2687,42 @@ CREATE POLICY tenant_isolation ON public.stock_reservations USING (((tenant_id =
 
 
 --
+-- Name: try_on_consents tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.try_on_consents USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
+-- Name: try_on_jobs tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.try_on_jobs USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
+-- Name: try_on_consents; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.try_on_consents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: try_on_jobs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.try_on_jobs ENABLE ROW LEVEL SECURITY;
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000048'),
+('20261225000047'),
+('20261225000046'),
+('20261225000045'),
 ('20261225000044'),
 ('20261225000043'),
 ('20261225000042'),

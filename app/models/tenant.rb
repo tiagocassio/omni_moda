@@ -19,6 +19,8 @@ class Tenant < ApplicationRecord
   has_many :orders, dependent: :restrict_with_error
   has_many :order_items, dependent: :restrict_with_error
   has_many :pix_payments, dependent: :restrict_with_error
+  has_many :try_on_consents, dependent: :restrict_with_error
+  has_many :try_on_jobs, dependent: :restrict_with_error
 
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
