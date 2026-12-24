@@ -1,0 +1,179 @@
+<% content_for :title, "#{t("try_on_jobs.index.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("try_on_jobs.index.title"),
+        subtitle: t("try_on_jobs.index.subtitle")
+      ) %>
+
+  <div class="stats stats-vertical bg-base-100 shadow-sm sm:stats-horizontal">
+    <div class="stat">
+      <div class="stat-figure text-primary">
+        <i data-lucide="camera" aria-hidden="true" class="size-5"></i>
+      </div>
+      <div class="stat-title"><%= t("try_on_jobs.index.total_jobs") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.values.sum %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-figure text-info">
+        <i data-lucide="clock" aria-hidden="true" class="size-5"></i>
+      </div>
+      <div class="stat-title"><%= t("try_on_jobs.index.active_jobs") %></div>
+      <div class="stat-value tabular-nums">
+        <%= @counts.fetch("pending_consent", 0) + @counts.fetch("queued", 0) + @counts.fetch("processing", 0) %>
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-figure text-success">
+        <i data-lucide="circle-check" aria-hidden="true" class="size-5"></i>
+      </div>
+      <div class="stat-title"><%= t("try_on_jobs.index.completed_jobs") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("completed", 0) %></div>
+    </div>
+    <div class="stat">
+      <div class="stat-figure text-neutral">
+        <i data-lucide="trash-2" aria-hidden="true" class="size-5"></i>
+      </div>
+      <div class="stat-title"><%= t("try_on_jobs.index.purged_jobs") %></div>
+      <div class="stat-value tabular-nums"><%= @counts.fetch("deleted", 0) %></div>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <%= form_with url: admin_try_on_jobs_path, method: :get do |form| %>
+      <div class="card-body gap-4 p-4">
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :q,
+                label: t("try_on_jobs.index.search_placeholder"),
+                input_type: :search_field,
+                input_html: {
+                  value: params[:q],
+                  placeholder: t("try_on_jobs.index.search_placeholder"),
+                  id: "try_on_jobs_q"
+                }
+              ) %>
+
+          <%= render Ui::SelectFieldComponent.new(
+                form: form,
+                attribute: :status,
+                label: t("try_on_jobs.index.columns.status"),
+                choices: [
+                  [ t("try_on_jobs.index.all_statuses"), "" ],
+                  *TryOnJob::STATUSES.map { |status| [ t("try_on_jobs.index.statuses.#{status}"), status ] }
+                ],
+                input_html: { selected: params[:status], id: "try_on_jobs_status" }
+              ) %>
+
+          <%= render Ui::SelectFieldComponent.new(
+                form: form,
+                attribute: :branch_id,
+                label: t("try_on_jobs.index.columns.branch"),
+                choices: [
+                  [ t("try_on_jobs.index.all_branches"), "" ],
+                  *@branches.map { |branch| [ branch.name, branch.id ] }
+                ],
+                input_html: { selected: params[:branch_id], id: "try_on_jobs_branch_id" }
+              ) %>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <%= form.button type: :submit, name: nil, class: "btn btn-primary btn-sm" do %>
+            <i data-lucide="filter" aria-hidden="true" class="size-4"></i>
+            <%= t("try_on_jobs.index.filter") %>
+          <% end %>
+          <% if params[:q].present? || params[:status].present? || params[:branch_id].present? %>
+            <%= render Ui::LinkButtonComponent.new(
+                  label: t("try_on_jobs.index.clear_filters"),
+                  href: admin_try_on_jobs_path,
+                  variant: :ghost
+                ) %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <section class="card min-w-0 bg-base-100 shadow-sm">
+    <div class="card-body gap-3 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-lg"><%= t("try_on_jobs.index.jobs_title") %></h2>
+        <span class="text-xs tabular-nums opacity-60"><%= @jobs.size %></span>
+      </div>
+
+      <% if @jobs.empty? %>
+        <%= render Ui::EmptyStateComponent.new(
+              title: t("try_on_jobs.index.empty"),
+              description: t("try_on_jobs.index.empty_description"),
+              icon: "image"
+            ) %>
+      <% else %>
+        <div class="max-w-full overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+          <table class="table table-sm table-zebra">
+            <thead>
+              <tr>
+                <th><%= t("try_on_jobs.index.columns.job") %></th>
+                <th><%= t("try_on_jobs.index.columns.product") %></th>
+                <th><%= t("try_on_jobs.index.columns.status") %></th>
+                <th><%= t("try_on_jobs.index.columns.consent") %></th>
+                <th class="max-md:hidden"><%= t("try_on_jobs.index.columns.branch") %></th>
+                <th class="max-lg:hidden"><%= t("try_on_jobs.index.columns.expires_at") %></th>
+                <th class="max-lg:hidden"><%= t("try_on_jobs.index.columns.created_at") %></th>
+                <th><span class="sr-only"><%= t("admin.shared.actions") %></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @jobs.each do |job| %>
+                <% consent_state = try_on_consent_state(job.try_on_consent) %>
+                <tr>
+                  <td class="max-w-48">
+                    <p class="break-all font-mono text-xs font-semibold"><%= job.id %></p>
+                    <p class="truncate text-xs opacity-60"><%= job.provider %></p>
+                  </td>
+                  <td class="max-w-56">
+                    <p class="truncate font-medium"><%= job.product&.name %></p>
+                    <p class="truncate font-mono text-xs opacity-60">
+                      <%= job.product_variant&.sku || job.product_variant_id || "—" %>
+                    </p>
+                  </td>
+                  <td>
+                    <%= render Ui::BadgeComponent.new(
+                          text: t("try_on_jobs.index.statuses.#{job.status}"),
+                          variant: try_on_status_variant(job.status),
+                          style: :soft
+                        ) %>
+                  </td>
+                  <td>
+                    <%= render Ui::BadgeComponent.new(
+                          text: t("try_on_jobs.index.consent_states.#{consent_state}"),
+                          variant: try_on_consent_variant(consent_state),
+                          style: :soft
+                        ) %>
+                    <% if job.try_on_consent.present? %>
+                      <p class="mt-1 font-mono text-xs opacity-60"><%= job.try_on_consent.consent_version %></p>
+                    <% end %>
+                  </td>
+                  <td class="max-md:hidden whitespace-nowrap text-xs"><%= job.branch&.name %></td>
+                  <td class="max-lg:hidden whitespace-nowrap text-xs tabular-nums">
+                    <%= l(job.expires_at, format: :short) if job.expires_at.present? %>
+                  </td>
+                  <td class="max-lg:hidden whitespace-nowrap text-xs tabular-nums">
+                    <%= l(job.created_at, format: :short) %>
+                  </td>
+                  <td class="text-right">
+                    <%= render Ui::LinkButtonComponent.new(
+                          label: t("try_on_jobs.index.show"),
+                          href: admin_try_on_job_path(job),
+                          variant: :ghost
+                        ) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

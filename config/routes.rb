@@ -42,6 +42,13 @@ Rails.application.routes.draw do
     end
 
     resources :agent_runs, only: %i[index show]
+
+    resources :try_on_jobs, only: %i[index show] do
+      member do
+        patch :revoke
+        patch :purge
+      end
+    end
   end
 
   namespace :webhooks do
@@ -63,6 +70,14 @@ Rails.application.routes.draw do
   post "s/:store_slug/reserve", to: "storefronts#reserve", as: :storefront_reserve
   post "s/:store_slug/checkout", to: "storefronts#checkout", as: :storefront_checkout
   get "s/:store_slug/orders/:code", to: "storefronts#order", as: :storefront_order
+  post "s/:store_slug/try_on/consents", to: "storefronts/try_on#consent", as: :storefront_try_on_consents
+  post "s/:store_slug/try_on/consent", to: "storefronts/try_on#consent", as: :storefront_try_on_consent
+  post "s/:store_slug/try_on/consents/revoke", to: "storefronts/try_on#revoke_consent",
+       as: :storefront_try_on_consent_revoke
+  post "s/:store_slug/try_on", to: "storefronts/try_on#create", as: :storefront_try_ons
+  get "s/:store_slug/try_on/:id", to: "storefronts/try_on#show", as: :storefront_try_on
+  post "s/:store_slug/try_on/:id/revoke", to: "storefronts/try_on#revoke", as: :revoke_storefront_try_on
+  delete "s/:store_slug/try_on/:id", to: "storefronts/try_on#revoke", as: :storefront_try_on_destroy
 
   root "home#show"
 end

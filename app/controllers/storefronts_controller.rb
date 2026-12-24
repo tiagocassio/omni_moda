@@ -15,6 +15,18 @@ class StorefrontsController < ApplicationController
       @products = result.products
       @categories = result.categories
       @uncategorized = result.uncategorized
+      @try_on_variants = ProductVariant.joins(:product)
+        .where(products: { tenant_id: tenant.id, active: true })
+        .includes(:product)
+        .order(:sku)
+      @try_on_ref = session[:storefront_try_on_ref].presence
+      @try_on_consent =
+        if @try_on_ref.present?
+          TryOnConsent.active
+            .where(tenant_id: tenant.id, channel: "storefront", external_user_id: @try_on_ref)
+            .recent
+            .first
+        end
       render :show
     end
   end

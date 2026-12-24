@@ -1,0 +1,99 @@
+<% content_for :title, "#{t("storefront.try_on.result_title")} · #{@tenant.name}" %>
+
+<div class="mx-auto max-w-3xl space-y-6 px-4 py-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to storefront_path(@tenant.slug), class: "btn btn-ghost btn-sm" do %>
+      <i data-lucide="chevron-left" aria-hidden="true" class="size-4"></i>
+      <%= t("storefront.try_on.back_to_storefront") %>
+    <% end %>
+    <%= render Ui::BadgeComponent.new(
+          text: t("try_on_jobs.index.statuses.#{@try_on_job.status}"),
+          variant: try_on_status_variant(@try_on_job.status),
+          style: :soft
+        ) %>
+  </div>
+
+  <header class="space-y-1">
+    <h1 class="text-3xl font-semibold tracking-tight"><%= t("storefront.try_on.result_title") %></h1>
+    <p class="opacity-70">
+      <%= @product&.name %><% if @variant&.sku.present? %> · <span class="font-mono text-sm"><%= @variant.sku %></span><% end %>
+    </p>
+  </header>
+
+  <% if @try_on_job.deleted? %>
+    <%= render Ui::AlertComponent.new(
+          message: t("storefront.try_on.result_purged"),
+          variant: :warning,
+          style: :soft
+        ) %>
+  <% elsif @try_on_job.failed? || @try_on_job.expired? %>
+    <%= render Ui::AlertComponent.new(
+          message: t("storefront.try_on.result_failed"),
+          variant: :error,
+          style: :soft
+        ) %>
+  <% elsif @result_available %>
+    <%= render Ui::AlertComponent.new(
+          message: t("storefront.try_on.result_ready"),
+          variant: :success,
+          style: :soft
+        ) %>
+  <% else %>
+    <%= render Ui::AlertComponent.new(
+          message: t("storefront.try_on.result_processing"),
+          variant: :info,
+          style: :soft
+        ) %>
+  <% end %>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-4 p-5">
+      <% if @result_available %>
+        <figure class="overflow-hidden rounded-box bg-base-200">
+          <%= image_tag @try_on_job.result_photo,
+                        alt: t("storefront.try_on.result_image_alt", product: @product&.name.to_s),
+                        class: "aspect-[3/4] w-full object-cover" %>
+        </figure>
+      <% else %>
+        <div class="flex aspect-[3/4] w-full items-center justify-center rounded-box bg-base-200 text-base-content/50">
+          <div class="space-y-2 text-center">
+            <i data-lucide="image" aria-hidden="true" class="mx-auto size-10"></i>
+            <p class="text-sm">
+              <%= @try_on_job.deleted? ? t("storefront.try_on.result_purged") : t("storefront.try_on.result_processing") %>
+            </p>
+          </div>
+        </div>
+      <% end %>
+
+      <p class="text-sm opacity-70">
+        <%= t("storefront.try_on.ttl_notice", expires_at: l(@try_on_job.expires_at, format: :short)) %>
+      </p>
+
+      <% if @consent.present? %>
+        <p class="text-xs opacity-60">
+          <%= t("storefront.try_on.consent_ttl",
+                granted_at: l(@consent.granted_at, format: :short),
+                expires_at: @consent.expires_at ? l(@consent.expires_at, format: :short) : "—") %>
+        </p>
+      <% end %>
+    </div>
+  </section>
+
+  <% unless @try_on_job.deleted? %>
+    <section class="card border border-error/30 bg-base-100 shadow-sm">
+      <div class="card-body gap-4 p-5">
+        <div>
+          <h2 class="card-title text-lg"><%= t("storefront.try_on.revoke_title") %></h2>
+          <p class="mt-1 text-sm opacity-70"><%= t("storefront.try_on.revoke_hint") %></p>
+        </div>
+        <%= form_with url: revoke_storefront_try_on_path(@tenant.slug, @try_on_job),
+                      method: :post, local: true do |form| %>
+          <%= form.button type: :submit, name: nil, class: "btn btn-outline-error btn-sm" do %>
+            <i data-lucide="trash-2" aria-hidden="true" class="size-4"></i>
+            <%= t("storefront.try_on.revoke_cta") %>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>
