@@ -1,0 +1,29 @@
+pt-BR:
+  activerecord:
+    models:
+      pix_payment:
+        one: "Pagamento Pix"
+        other: "Pagamentos Pix"
+    attributes:
+      pix_payment:
+        order: "Pedido"
+        branch: "Filial"
+        provider: "Provedor"
+        external_reference: "Referência externa"
+        txid: "Identificador Pix"
+        qr_code_payload: "Pix copia e cola"
+        status: "Status"
+        amount_cents: "Valor"
+        expires_at: "Expira em"
+        paid_at: "Pago em"
+        raw_payload: "Resposta do provedor"
+    errors:
+      models:
+        pix_payment:
+          attributes:
+            order:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            external_reference:
+              taken: "já existe nesta loja"
+            amount_cents:
+              greater_than_or_equal_to: "deve ser maior ou igual a %{count}"

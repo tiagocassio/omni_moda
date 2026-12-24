@@ -15,6 +15,10 @@ module OmniModa
       messages
       agent_runs
       agent_tool_calls
+      stock_reservations
+      orders
+      order_items
+      pix_payments
       domain_events
       outbox_messages
     ].freeze
@@ -28,6 +32,10 @@ module OmniModa
       messages
       agent_runs
       agent_tool_calls
+      stock_reservations
+      orders
+      order_items
+      pix_payments
     ].freeze
 
     module_function

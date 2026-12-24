@@ -11,6 +11,10 @@ class Branch < ApplicationRecord
   has_many :social_posts, dependent: :restrict_with_error
   has_many :conversations, dependent: :restrict_with_error
   has_many :messages, dependent: :restrict_with_error
+  has_many :stock_reservations, dependent: :restrict_with_error
+  has_many :orders, dependent: :restrict_with_error
+  has_many :order_items, dependent: :restrict_with_error
+  has_many :pix_payments, dependent: :restrict_with_error
 
   normalizes :name, with: ->(name) { name.to_s.strip }
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }

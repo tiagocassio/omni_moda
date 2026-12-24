@@ -9,6 +9,7 @@ class RbacSeeder
     "social_posts" => %w[read create update delete publish manage],
     "conversations" => %w[read reply manage],
     "agent_runs" => %w[read manage],
+    "reservations" => %w[read manage],
     "orders" => %w[read create update delete manage],
     "branches" => %w[read create update delete manage],
     "memberships" => %w[read create update delete manage],
@@ -30,7 +31,8 @@ class RbacSeeder
         "social_posts" => %w[read create update delete publish],
         "conversations" => %w[read reply manage],
         "agent_runs" => %w[read manage],
-        "orders" => %w[read create update],
+        "reservations" => %w[read manage],
+        "orders" => %w[read create update manage],
         "branches" => %w[read update],
         "memberships" => %w[read],
         "settings" => %w[read]
@@ -43,6 +45,7 @@ class RbacSeeder
         "inventory" => %w[read],
         "social_posts" => %w[read create update publish],
         "conversations" => %w[read reply],
+        "reservations" => %w[read],
         "orders" => %w[read create update],
         "branches" => %w[read]
       }

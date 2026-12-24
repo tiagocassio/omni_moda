@@ -29,6 +29,12 @@ TOPICS=(
   agent-run-completed
   agent-handoff-triggered
   agent-run-failed
+  reservation-created
+  reservation-expired
+  reservation-released
+  order-created
+  order-paid
+  order-cancelled
 )
 
 if command -v docker >/dev/null 2>&1 && docker compose ps kafka 2>/dev/null | grep -q "running\|Up"; then

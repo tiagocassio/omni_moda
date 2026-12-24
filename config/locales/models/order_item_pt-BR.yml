@@ -1,0 +1,26 @@
+pt-BR:
+  activerecord:
+    models:
+      order_item:
+        one: "Item do pedido"
+        other: "Itens do pedido"
+    attributes:
+      order_item:
+        order: "Pedido"
+        branch: "Filial"
+        product_variant: "Variação"
+        sku_snapshot: "SKU"
+        title_snapshot: "Título"
+        quantity: "Quantidade"
+        unit_price_cents: "Preço unitário"
+        total_price_cents: "Preço total"
+    errors:
+      models:
+        order_item:
+          attributes:
+            order:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            product_variant:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            quantity:
+              greater_than: "deve ser maior que %{count}"

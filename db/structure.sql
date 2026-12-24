@@ -305,6 +305,61 @@ ALTER TABLE ONLY public.messages FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: order_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_items (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    product_variant_id uuid NOT NULL,
+    sku_snapshot character varying NOT NULL,
+    title_snapshot character varying NOT NULL,
+    quantity integer NOT NULL,
+    unit_price_cents integer NOT NULL,
+    total_price_cents integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT order_items_quantity_positive CHECK ((quantity > 0)),
+    CONSTRAINT order_items_total_price_cents_non_negative CHECK ((total_price_cents >= 0)),
+    CONSTRAINT order_items_unit_price_cents_non_negative CHECK ((unit_price_cents >= 0))
+);
+
+ALTER TABLE ONLY public.order_items FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: orders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.orders (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    conversation_id uuid,
+    stock_reservation_id uuid,
+    code character varying NOT NULL,
+    customer_name character varying NOT NULL,
+    customer_contact character varying NOT NULL,
+    channel character varying DEFAULT 'storefront'::character varying NOT NULL,
+    status character varying DEFAULT 'pending_payment'::character varying NOT NULL,
+    subtotal_cents integer DEFAULT 0 NOT NULL,
+    total_cents integer DEFAULT 0 NOT NULL,
+    paid_at timestamp(6) without time zone,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT orders_channel_valid CHECK (((channel)::text = ANY ((ARRAY['storefront'::character varying, 'whatsapp'::character varying, 'instagram'::character varying, 'admin'::character varying])::text[]))),
+    CONSTRAINT orders_status_valid CHECK (((status)::text = ANY ((ARRAY['pending_payment'::character varying, 'paid'::character varying, 'fulfilled'::character varying, 'cancelled'::character varying, 'expired'::character varying])::text[]))),
+    CONSTRAINT orders_subtotal_cents_non_negative CHECK ((subtotal_cents >= 0)),
+    CONSTRAINT orders_total_cents_non_negative CHECK ((total_cents >= 0))
+);
+
+ALTER TABLE ONLY public.orders FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: outbox_messages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -354,6 +409,33 @@ CREATE TABLE public.permissions (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
+
+
+--
+-- Name: pix_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pix_payments (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    provider character varying DEFAULT 'stub'::character varying NOT NULL,
+    external_reference character varying,
+    txid character varying,
+    qr_code_payload text,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    amount_cents integer NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    paid_at timestamp(6) without time zone,
+    raw_payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT pix_payments_amount_cents_non_negative CHECK ((amount_cents >= 0)),
+    CONSTRAINT pix_payments_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'expired'::character varying, 'failed'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.pix_payments FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -517,6 +599,31 @@ ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: stock_reservations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.stock_reservations (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    product_variant_id uuid NOT NULL,
+    conversation_id uuid,
+    external_customer_ref character varying NOT NULL,
+    quantity integer NOT NULL,
+    status character varying DEFAULT 'active'::character varying NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    released_at timestamp(6) without time zone,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT stock_reservations_quantity_positive CHECK ((quantity > 0)),
+    CONSTRAINT stock_reservations_status_valid CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'converted'::character varying, 'expired'::character varying, 'cancelled'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.stock_reservations FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: tenants; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -669,6 +776,22 @@ ALTER TABLE ONLY public.messages
 
 
 --
+-- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: outbox_messages outbox_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -690,6 +813,14 @@ ALTER TABLE ONLY public.permission_actions
 
 ALTER TABLE ONLY public.permissions
     ADD CONSTRAINT permissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pix_payments pix_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pix_payments
+    ADD CONSTRAINT pix_payments_pkey PRIMARY KEY (id);
 
 
 --
@@ -757,6 +888,14 @@ ALTER TABLE ONLY public.social_posts
 
 
 --
+-- Name: stock_reservations stock_reservations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_reservations
+    ADD CONSTRAINT stock_reservations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: tenants tenants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -784,6 +923,27 @@ CREATE INDEX idx_on_tenant_id_branch_id_last_message_at_9e5b2f19c2 ON public.con
 --
 
 CREATE INDEX idx_on_tenant_id_conversation_id_created_at_8814404375 ON public.agent_runs USING btree (tenant_id, conversation_id, created_at);
+
+
+--
+-- Name: idx_on_tenant_id_external_customer_ref_43af71a641; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_external_customer_ref_43af71a641 ON public.stock_reservations USING btree (tenant_id, external_customer_ref);
+
+
+--
+-- Name: idx_on_tenant_id_product_variant_id_status_06a563b182; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_product_variant_id_status_06a563b182 ON public.stock_reservations USING btree (tenant_id, product_variant_id, status);
+
+
+--
+-- Name: idx_on_tenant_id_status_expires_at_4b94eb3894; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_status_expires_at_4b94eb3894 ON public.stock_reservations USING btree (tenant_id, status, expires_at);
 
 
 --
@@ -1123,6 +1283,104 @@ CREATE INDEX index_messages_on_tenant_id_and_branch_id_and_status ON public.mess
 
 
 --
+-- Name: index_order_items_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_branch_id ON public.order_items USING btree (branch_id);
+
+
+--
+-- Name: index_order_items_on_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_order_id ON public.order_items USING btree (order_id);
+
+
+--
+-- Name: index_order_items_on_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_product_variant_id ON public.order_items USING btree (product_variant_id);
+
+
+--
+-- Name: index_order_items_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_tenant_id ON public.order_items USING btree (tenant_id);
+
+
+--
+-- Name: index_order_items_on_tenant_id_and_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_tenant_id_and_order_id ON public.order_items USING btree (tenant_id, order_id);
+
+
+--
+-- Name: index_order_items_on_tenant_id_and_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_order_items_on_tenant_id_and_product_variant_id ON public.order_items USING btree (tenant_id, product_variant_id);
+
+
+--
+-- Name: index_orders_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_branch_id ON public.orders USING btree (branch_id);
+
+
+--
+-- Name: index_orders_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_conversation_id ON public.orders USING btree (conversation_id);
+
+
+--
+-- Name: index_orders_on_stock_reservation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_stock_reservation_id ON public.orders USING btree (stock_reservation_id);
+
+
+--
+-- Name: index_orders_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_tenant_id ON public.orders USING btree (tenant_id);
+
+
+--
+-- Name: index_orders_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_tenant_id_and_branch_id_and_status ON public.orders USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_orders_on_tenant_id_and_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_orders_on_tenant_id_and_code ON public.orders USING btree (tenant_id, code);
+
+
+--
+-- Name: index_orders_on_tenant_id_and_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_tenant_id_and_conversation_id ON public.orders USING btree (tenant_id, conversation_id);
+
+
+--
+-- Name: index_orders_on_tenant_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_orders_on_tenant_id_and_created_at ON public.orders USING btree (tenant_id, created_at);
+
+
+--
 -- Name: index_outbox_messages_on_domain_event_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1176,6 +1434,55 @@ CREATE UNIQUE INDEX index_permission_actions_on_permission_id_and_action ON publ
 --
 
 CREATE UNIQUE INDEX index_permissions_on_key ON public.permissions USING btree (key);
+
+
+--
+-- Name: index_pix_payments_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_branch_id ON public.pix_payments USING btree (branch_id);
+
+
+--
+-- Name: index_pix_payments_on_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_order_id ON public.pix_payments USING btree (order_id);
+
+
+--
+-- Name: index_pix_payments_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_tenant_id ON public.pix_payments USING btree (tenant_id);
+
+
+--
+-- Name: index_pix_payments_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_tenant_id_and_branch_id_and_status ON public.pix_payments USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_pix_payments_on_tenant_id_and_external_reference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_pix_payments_on_tenant_id_and_external_reference ON public.pix_payments USING btree (tenant_id, external_reference) WHERE (external_reference IS NOT NULL);
+
+
+--
+-- Name: index_pix_payments_on_tenant_id_and_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_tenant_id_and_order_id ON public.pix_payments USING btree (tenant_id, order_id);
+
+
+--
+-- Name: index_pix_payments_on_tenant_id_and_txid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pix_payments_on_tenant_id_and_txid ON public.pix_payments USING btree (tenant_id, txid);
 
 
 --
@@ -1396,6 +1703,48 @@ CREATE INDEX index_social_posts_on_tenant_id_and_status ON public.social_posts U
 
 
 --
+-- Name: index_stock_reservations_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_branch_id ON public.stock_reservations USING btree (branch_id);
+
+
+--
+-- Name: index_stock_reservations_on_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_conversation_id ON public.stock_reservations USING btree (conversation_id);
+
+
+--
+-- Name: index_stock_reservations_on_product_variant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_product_variant_id ON public.stock_reservations USING btree (product_variant_id);
+
+
+--
+-- Name: index_stock_reservations_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_tenant_id ON public.stock_reservations USING btree (tenant_id);
+
+
+--
+-- Name: index_stock_reservations_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_tenant_id_and_branch_id_and_status ON public.stock_reservations USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_stock_reservations_on_tenant_id_and_conversation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stock_reservations_on_tenant_id_and_conversation_id ON public.stock_reservations USING btree (tenant_id, conversation_id);
+
+
+--
 -- Name: index_tenants_on_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1425,6 +1774,14 @@ ALTER TABLE ONLY public.social_posts
 
 
 --
+-- Name: orders fk_rails_017713c5b5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT fk_rails_017713c5b5 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
+
+
+--
 -- Name: conversations fk_rails_0b377c0819; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1433,11 +1790,51 @@ ALTER TABLE ONLY public.conversations
 
 
 --
+-- Name: order_items fk_rails_0d45dc40fc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT fk_rails_0d45dc40fc FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: pix_payments fk_rails_0fdff90757; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pix_payments
+    ADD CONSTRAINT fk_rails_0fdff90757 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: orders fk_rails_1172a46d74; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT fk_rails_1172a46d74 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: role_permissions fk_rails_2341ea8e8d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permissions
     ADD CONSTRAINT fk_rails_2341ea8e8d FOREIGN KEY (permission_action_id) REFERENCES public.permission_actions(id);
+
+
+--
+-- Name: pix_payments fk_rails_237e4bbe87; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pix_payments
+    ADD CONSTRAINT fk_rails_237e4bbe87 FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
+-- Name: orders fk_rails_2d6d7a62dd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT fk_rails_2d6d7a62dd FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -1462,6 +1859,14 @@ ALTER TABLE ONLY public.agent_tool_calls
 
 ALTER TABLE ONLY public.conversations
     ADD CONSTRAINT fk_rails_48f3eb830e FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: stock_reservations fk_rails_4c47c0cf61; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_reservations
+    ADD CONSTRAINT fk_rails_4c47c0cf61 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
 
 
 --
@@ -1553,6 +1958,30 @@ ALTER TABLE ONLY public.membership_branches
 
 
 --
+-- Name: orders fk_rails_897a0d07e4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT fk_rails_897a0d07e4 FOREIGN KEY (stock_reservation_id) REFERENCES public.stock_reservations(id);
+
+
+--
+-- Name: order_items fk_rails_8c2fba9a20; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT fk_rails_8c2fba9a20 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: stock_reservations fk_rails_8ecc81973d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_reservations
+    ADD CONSTRAINT fk_rails_8ecc81973d FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
 -- Name: memberships fk_rails_99326fb65d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1585,11 +2014,27 @@ ALTER TABLE ONLY public.membership_branches
 
 
 --
+-- Name: stock_reservations fk_rails_a157278e76; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_reservations
+    ADD CONSTRAINT fk_rails_a157278e76 FOREIGN KEY (product_variant_id) REFERENCES public.product_variants(id);
+
+
+--
 -- Name: membership_branches fk_rails_a312b60717; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.membership_branches
     ADD CONSTRAINT fk_rails_a312b60717 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: order_items fk_rails_a64865ed76; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT fk_rails_a64865ed76 FOREIGN KEY (product_variant_id) REFERENCES public.product_variants(id);
 
 
 --
@@ -1630,6 +2075,14 @@ ALTER TABLE ONLY public.agent_tool_calls
 
 ALTER TABLE ONLY public.active_storage_attachments
     ADD CONSTRAINT fk_rails_c3b3935057 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
+
+
+--
+-- Name: stock_reservations fk_rails_c7d91a47a5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_reservations
+    ADD CONSTRAINT fk_rails_c7d91a47a5 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -1681,11 +2134,27 @@ ALTER TABLE ONLY public.product_variants
 
 
 --
+-- Name: order_items fk_rails_e3cb28f071; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT fk_rails_e3cb28f071 FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
 -- Name: permission_actions fk_rails_f2bb161886; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permission_actions
     ADD CONSTRAINT fk_rails_f2bb161886 FOREIGN KEY (permission_id) REFERENCES public.permissions(id);
+
+
+--
+-- Name: pix_payments fk_rails_f44efcfd3e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pix_payments
+    ADD CONSTRAINT fk_rails_f44efcfd3e FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -1753,10 +2222,28 @@ ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: order_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: orders; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: outbox_messages; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.outbox_messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: pix_payments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pix_payments ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: product_variants; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1787,6 +2274,12 @@ ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: stock_reservations; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.stock_reservations ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: agent_runs tenant_isolation; Type: POLICY; Schema: public; Owner: -
@@ -1845,10 +2338,31 @@ CREATE POLICY tenant_isolation ON public.messages USING (((tenant_id = (NULLIF(c
 
 
 --
+-- Name: order_items tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.order_items USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
+-- Name: orders tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.orders USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
 -- Name: outbox_messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: pix_payments tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.pix_payments USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
 
 
 --
@@ -1891,12 +2405,27 @@ CREATE POLICY tenant_isolation ON public.social_posts USING (((tenant_id = (NULL
 
 
 --
+-- Name: stock_reservations tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.stock_reservations USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000044'),
+('20261225000043'),
+('20261225000042'),
+('20261225000041'),
+('20261225000040'),
+('20261225000039'),
+('20261225000038'),
+('20261225000037'),
 ('20261225000036'),
 ('20261225000035'),
 ('20261225000034'),

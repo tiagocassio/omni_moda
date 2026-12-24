@@ -1,0 +1,32 @@
+pt-BR:
+  activerecord:
+    models:
+      order:
+        one: "Pedido"
+        other: "Pedidos"
+    attributes:
+      order:
+        branch: "Filial"
+        conversation: "Conversa"
+        stock_reservation: "Reserva"
+        code: "Código"
+        customer_name: "Nome do cliente"
+        customer_contact: "Contato do cliente"
+        channel: "Canal"
+        status: "Status"
+        subtotal_cents: "Subtotal"
+        total_cents: "Total"
+        paid_at: "Pago em"
+        metadata: "Metadados"
+    errors:
+      models:
+        order:
+          attributes:
+            conversation:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            stock_reservation:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            subtotal_cents:
+              greater_than_or_equal_to: "deve ser maior ou igual a %{count}"
+            total_cents:
+              greater_than_or_equal_to: "deve ser maior ou igual a %{count}"

@@ -15,6 +15,10 @@ class Tenant < ApplicationRecord
   has_many :messages, dependent: :destroy
   has_many :agent_runs, dependent: :destroy
   has_many :agent_tool_calls, dependent: :destroy
+  has_many :stock_reservations, dependent: :restrict_with_error
+  has_many :orders, dependent: :restrict_with_error
+  has_many :order_items, dependent: :restrict_with_error
+  has_many :pix_payments, dependent: :restrict_with_error
 
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }

@@ -1,0 +1,28 @@
+pt-BR:
+  activerecord:
+    models:
+      stock_reservation:
+        one: "Reserva de estoque"
+        other: "Reservas de estoque"
+    attributes:
+      stock_reservation:
+        product: "Produto"
+        product_variant: "Variação"
+        branch: "Filial"
+        conversation: "Conversa"
+        external_customer_ref: "Cliente"
+        quantity: "Quantidade"
+        status: "Status"
+        expires_at: "Expira em"
+        released_at: "Liberada em"
+        metadata: "Metadados"
+    errors:
+      models:
+        stock_reservation:
+          attributes:
+            product_variant:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            conversation:
+              tenant_mismatch: "deve pertencer à mesma loja e filial"
+            quantity:
+              greater_than: "deve ser maior que %{count}"
