@@ -21,9 +21,9 @@ module Ui
     def checkbox_label
       options = @input_html.except(:class, :id).merge(
         id: @input_html.fetch(:id, field_id),
-        class: [ "checkbox checkbox-sm", @input_html[:class] ].compact.join(" ")
+        class: [ "checkbox checkbox-sm rounded-sm", @input_html[:class] ].compact.join(" ")
       )
-      tag.label(class: "label cursor-pointer justify-start gap-2", for: field_id) do
+      tag.label(class: "label cursor-pointer justify-start gap-2 text-sm", for: field_id) do
         safe_join([ @form.check_box(@attribute, **options), tag.span(@label) ])
       end
     end
@@ -38,7 +38,7 @@ module Ui
     def hint
       return if @hint.blank?
 
-      tag.p(@hint, class: "label")
+      tag.p(@hint, class: "label text-xs text-accent")
     end
 
     def errors

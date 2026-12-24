@@ -2,6 +2,7 @@ import {
   createIcons,
   Camera,
   Check,
+  CheckCircle,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -17,6 +18,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  Package,
   PackageOpen,
   Pencil,
   Plus,
@@ -26,16 +28,21 @@ import {
   Save,
   Search,
   Send,
+  Shirt,
+  SlidersHorizontal,
   Store,
+  Tag,
   Trash2,
   TriangleAlert,
   User,
+  UserRound,
   X
 } from "lucide"
 
 const icons = {
   Camera,
   Check,
+  CheckCircle,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -51,6 +58,7 @@ const icons = {
   LogOut,
   Menu,
   MessageCircle,
+  Package,
   PackageOpen,
   Pencil,
   Plus,
@@ -60,10 +68,14 @@ const icons = {
   Save,
   Search,
   Send,
+  Shirt,
+  SlidersHorizontal,
   Store,
+  Tag,
   Trash2,
   TriangleAlert,
   User,
+  UserRound,
   X
 }
 

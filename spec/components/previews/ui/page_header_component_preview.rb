@@ -9,11 +9,15 @@ class Ui::PageHeaderComponentPreview < ViewComponent::Preview
   end
 
   def with_action
-    render(Ui::PageHeaderComponent.new(
+    action = Ui::LinkButtonComponent.new(
+      label: I18n.t("design_system.action_label"),
+      href: "#",
+      variant: :primary,
+      icon: "plus"
+    ).render_in(ActionController::Base.new.view_context)
+    render Ui::PageHeaderComponent.new(
       title: I18n.t("design_system.page_title"),
       subtitle: I18n.t("design_system.page_subtitle")
-    )) do
-      I18n.t("design_system.action_label")
-    end
+    ).with_content(action)
   end
 end

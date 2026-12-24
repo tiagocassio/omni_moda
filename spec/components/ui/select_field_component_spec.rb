@@ -22,7 +22,8 @@ RSpec.describe Ui::SelectFieldComponent, type: :component do
 
     expect(html).to include("<select")
     expect(html).to include('id="product_category"')
-    expect(html).to include("select select-sm w-full")
+    expect(html).to include("select select-sm rounded-md w-full")
+    expect(html).to include("uppercase tracking-wide text-accent")
     expect(html).to include("Selecione")
     expect(html).to include("Escolha a categoria")
     expect(html).to include("required")

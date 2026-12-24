@@ -15,6 +15,8 @@ RSpec.describe Ui::ModalComponent, type: :component do
     expect(html).to include("Conteúdo")
     expect(html).to include("Ações")
     expect(html).to include("modal-action")
+    expect(html).to include("bg-white shadow-none")
+    expect(html).to include("font-display")
     expect(html).to include("Fechar")
   end
 

@@ -3,14 +3,14 @@
 module Ui
   class BadgeComponent < ViewComponent::Base
     COLORS = {
-      neutral: "badge-neutral",
-      primary: "badge-primary",
-      secondary: "badge-secondary",
-      accent: "badge-accent",
-      info: "badge-info",
-      success: "badge-success",
-      warning: "badge-warning",
-      error: "badge-error"
+      neutral: "badge-soft badge-neutral",
+      primary: "badge-soft badge-primary",
+      secondary: "badge-soft badge-secondary",
+      accent: "badge-soft badge-accent",
+      info: "badge-soft badge-info",
+      success: "badge-soft badge-success",
+      warning: "badge-soft badge-warning",
+      error: "badge-soft badge-error"
     }.freeze
 
     STYLES = {
@@ -43,7 +43,8 @@ module Ui
     end
 
     def call
-      classes = [ "badge", @size_class, @variant_class, @style_class, @html[:class] ].compact.join(" ")
+      classes = [ "badge", @size_class, "rounded-sm font-medium", @variant_class, @style_class,
+                  @html[:class] ].compact.join(" ").split.uniq.join(" ")
       body = @text.presence || content
       tag.span(body, class: classes, **@html.except(:class))
     end

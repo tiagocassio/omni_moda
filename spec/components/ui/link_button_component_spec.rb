@@ -9,6 +9,7 @@ RSpec.describe Ui::LinkButtonComponent, type: :component do
     expect(html).to include("<a")
     expect(html).to include('href="/produtos"')
     expect(html).to include("btn btn-ghost btn-sm")
+    expect(html).to include("shadow-none")
     expect(html).to include("Ver")
   end
 

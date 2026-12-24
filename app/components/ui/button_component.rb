@@ -12,7 +12,7 @@ module Ui
       success: "btn btn-success",
       warning: "btn btn-warning",
       error: "btn btn-error",
-      outline: "btn btn-outline",
+      outline: "btn btn-outline border-base-300 bg-white text-base-content",
       dash: "btn btn-dash",
       soft: "btn btn-soft",
       ghost: "btn btn-ghost",
@@ -41,9 +41,10 @@ module Ui
 
     def initialize(label: nil, href: nil, variant: :primary, size: :sm, type: "submit",
                    loading: false, disabled: false, block: false, wide: false,
-                   square: false, circle: false, html: {})
+                   square: false, circle: false, icon: nil, html: {})
       @label = label
       @href = href
+      @icon = icon
       @variant_class = VARIANTS.fetch(variant.to_sym)
       @size_class = SIZES.fetch(size.to_sym)
       @type = type
@@ -58,7 +59,7 @@ module Ui
     end
 
     def call
-      classes = [ @variant_class, @size_class, *@modifier_classes, @html[:class] ].compact.join(" ")
+      classes = [ @variant_class, @size_class, "shadow-none", *@modifier_classes, @html[:class] ].compact.join(" ")
       options = @html.except(:class).merge(class: classes)
 
       if @href.present?
@@ -76,9 +77,12 @@ module Ui
     private
 
     def button_content
-      return @label || content unless @loading
+      parts = []
+      parts << render(IconComponent.new(name: @icon, size: :sm)) if @icon.present?
+      parts << (@label || content)
+      return safe_join(parts) unless @loading
 
-      safe_join([ tag.span(class: "loading loading-spinner"), @label || content ].compact)
+      safe_join([ tag.span(class: "loading loading-spinner"), *parts ])
     end
   end
 end

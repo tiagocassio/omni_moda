@@ -8,7 +8,8 @@ RSpec.describe Ui::EmptyStateComponent, type: :component do
       described_class.new(title: "Nenhum produto", description: "Cadastre o primeiro produto", icon: "inbox")
     ) { "Cadastrar" }.to_html
 
-    expect(html).to include("card bg-base-100 shadow-sm")
+    expect(html).to include("card bg-white border border-base-300 shadow-none")
+    expect(html).to include("font-display")
     expect(html).to include('data-lucide="inbox"')
     expect(html).to include("Nenhum produto")
     expect(html).to include("Cadastre o primeiro produto")

@@ -18,7 +18,7 @@ RSpec.describe Ui::CheckboxFieldComponent, type: :component do
     ).to_html
 
     expect(html).to include('type="checkbox"')
-    expect(html).to include("checkbox checkbox-sm")
+    expect(html).to include("checkbox checkbox-sm rounded-sm")
     expect(html).to include("checked")
     expect(html).to include("Produto ativo")
     expect(html).to include("Exibir na vitrine")

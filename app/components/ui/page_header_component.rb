@@ -9,7 +9,8 @@ module Ui
     end
 
     def call
-      classes = [ "flex flex-wrap items-end justify-between gap-3", @html[:class] ].compact.join(" ")
+      classes = [ "flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-4",
+                  @html[:class] ].compact.join(" ")
       tag.header(class: classes, **@html.except(:class)) do
         safe_join([ heading, actions ].compact)
       end
@@ -18,15 +19,15 @@ module Ui
     private
 
     def heading
-      parts = [ tag.h1(@title, class: "text-3xl font-semibold tracking-tight") ]
-      parts << tag.p(@subtitle, class: "mt-1 opacity-70") if @subtitle.present?
+      parts = [ tag.h1(@title, class: "font-display text-3xl font-semibold tracking-tight") ]
+      parts << tag.p(@subtitle, class: "mt-1 text-sm text-accent") if @subtitle.present?
       tag.div { safe_join(parts) }
     end
 
     def actions
       return if content.blank?
 
-      tag.div(content, class: "flex flex-wrap items-center gap-2")
+      tag.div(content, class: "ml-auto flex flex-wrap items-center justify-end gap-2")
     end
   end
 end

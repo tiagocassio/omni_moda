@@ -32,7 +32,7 @@ module Ui
     private
 
     def modal_box
-      tag.div(class: "modal-box w-11/12 #{@size_class}") do
+      tag.div(class: "modal-box w-11/12 #{@size_class} border border-base-300 bg-white shadow-none") do
         safe_join([ close_button, heading, body, actions ].compact)
       end
     end
@@ -59,7 +59,7 @@ module Ui
     def heading
       return if @title.blank?
 
-      tag.h3(@title, class: "text-lg font-bold")
+      tag.h3(@title, class: "font-display text-lg font-semibold tracking-tight")
     end
 
     def body

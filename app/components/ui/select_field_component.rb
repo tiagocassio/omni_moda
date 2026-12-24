@@ -18,7 +18,7 @@ module Ui
     def call
       tag.fieldset(class: "fieldset") do
         safe_join([
-          @form.label(@attribute, @label, class: "label", for: field_id),
+          @form.label(@attribute, @label, class: "label text-xs font-semibold uppercase tracking-wide text-accent", for: field_id),
           select,
           hint,
           errors
@@ -33,7 +33,7 @@ module Ui
       options ||= @select_options
       html = @input_html.except(:class, :id, :selected).merge(
         id: @input_html.fetch(:id, field_id),
-        class: [ "select select-sm w-full", @input_html[:class] ].compact.join(" ")
+        class: [ "select select-sm rounded-md w-full", @input_html[:class] ].compact.join(" ")
       )
       html[:required] = true if @required
       selected = @input_html.fetch(:selected) { current_value }
@@ -54,7 +54,7 @@ module Ui
     def hint
       return if @hint.blank?
 
-      tag.p(@hint, class: "label")
+      tag.p(@hint, class: "label text-xs text-accent")
     end
 
     def errors

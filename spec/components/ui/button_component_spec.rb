@@ -9,6 +9,7 @@ RSpec.describe Ui::ButtonComponent, type: :component do
     expect(html).to include("btn-primary")
     expect(html).to include("btn-sm")
     expect(html).to include("Salvar")
+    expect(html).to include("shadow-none")
   end
 
   it "renders a link when href is given" do
@@ -47,6 +48,13 @@ RSpec.describe Ui::ButtonComponent, type: :component do
 
     expect(options).to eq({ "class" => "extra", required: true })
     expect(html).to include("extra")
+  end
+
+  it "renders an icon before the label" do
+    html = render_inline(described_class.new(label: "Salvar peça", icon: "save")).to_html
+
+    expect(html).to include('data-lucide="save"')
+    expect(html).to include("Salvar peça")
   end
 
   it "raises on an unknown variant or size" do

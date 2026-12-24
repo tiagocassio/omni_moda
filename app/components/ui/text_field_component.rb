@@ -3,13 +3,13 @@
 module Ui
   class TextFieldComponent < ViewComponent::Base
     INPUT_TYPES = {
-      text_field: "input input-sm w-full",
-      search_field: "input input-sm w-full",
-      email_field: "input input-sm w-full",
-      number_field: "input input-sm w-full",
-      password_field: "input input-sm w-full",
-      text_area: "textarea w-full",
-      file_field: "file-input w-full"
+      text_field: "input input-sm rounded-md w-full",
+      search_field: "input input-sm rounded-md w-full",
+      email_field: "input input-sm rounded-md w-full",
+      number_field: "input input-sm rounded-md w-full",
+      password_field: "input input-sm rounded-md w-full",
+      text_area: "textarea rounded-md w-full",
+      file_field: "file-input rounded-md w-full"
     }.freeze
 
     def initialize(form:, attribute:, label:, input_type: :text_field, hint: nil,
@@ -29,7 +29,7 @@ module Ui
     def call
       tag.fieldset(class: "fieldset") do
         safe_join([
-          @form.label(@attribute, @label, class: "label", for: field_id),
+          @form.label(@attribute, @label, class: "label text-xs font-semibold uppercase tracking-wide text-accent", for: field_id),
           input,
           hint,
           errors
@@ -58,7 +58,7 @@ module Ui
     def hint
       return if @hint.blank?
 
-      tag.p(@hint, class: "label")
+      tag.p(@hint, class: "label text-xs text-accent")
     end
 
     def errors

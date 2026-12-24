@@ -25,6 +25,10 @@ class Ui::ButtonComponentPreview < ViewComponent::Preview
     render Ui::ButtonComponent.new(label: I18n.t("admin.shared.view"), variant: :dash, type: "button")
   end
 
+  def with_icon
+    render Ui::ButtonComponent.new(label: I18n.t("admin.shared.save"), variant: :primary, icon: "save")
+  end
+
   def loading
     render Ui::ButtonComponent.new(label: I18n.t("admin.shared.save"), loading: true, type: "button")
   end

@@ -10,12 +10,12 @@ module Ui
     end
 
     def call
-      tag.section(class: [ "card bg-base-100 shadow-sm", @html[:class] ].compact.join(" "), **@html.except(:class)) do
+      tag.section(class: [ "card bg-white border border-base-300 shadow-none", @html[:class] ].compact.join(" "), **@html.except(:class)) do
         tag.div(class: "card-body items-center py-12 text-center") do
           safe_join([
-            render(IconComponent.new(name: @icon, size: :lg, html: { class: "opacity-60" })),
-            tag.h2(@title, class: "mt-2 text-lg font-semibold"),
-            (@description.present? ? tag.p(@description, class: "opacity-70") : nil),
+            render(IconComponent.new(name: @icon, size: :lg, html: { class: "text-accent" })),
+            tag.h2(@title, class: "mt-2 font-display text-xl font-semibold tracking-tight"),
+            (@description.present? ? tag.p(@description, class: "text-sm text-accent") : nil),
             (content.present? ? tag.div(content, class: "mt-2") : nil)
           ].compact)
         end

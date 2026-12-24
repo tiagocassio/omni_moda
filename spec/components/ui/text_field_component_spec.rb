@@ -22,7 +22,8 @@ RSpec.describe Ui::TextFieldComponent, type: :component do
     expect(html).to include("<fieldset")
     expect(html).to include('for="product_name"')
     expect(html).to include('id="product_name"')
-    expect(html).to include("input input-sm w-full")
+    expect(html).to include("input input-sm rounded-md w-full")
+    expect(html).to include("uppercase tracking-wide text-accent")
     expect(html).to include("Nome curto")
     expect(html).to include('placeholder="Vestido"')
     expect(html).to include("required")
@@ -37,7 +38,7 @@ RSpec.describe Ui::TextFieldComponent, type: :component do
     ).to_html
 
     expect(html).to include("<textarea")
-    expect(html).to include("textarea w-full")
+    expect(html).to include("textarea rounded-md w-full")
     expect(html).to include("não pode ficar em branco")
   end
 

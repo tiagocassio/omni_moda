@@ -8,6 +8,8 @@ RSpec.describe Ui::BadgeComponent, type: :component do
 
     expect(html).to include("badge-success")
     expect(html).to include("badge-sm")
+    expect(html).to include("badge-soft")
+    expect(html).to include("rounded-sm")
     expect(html).to include("Publicado")
   end
 

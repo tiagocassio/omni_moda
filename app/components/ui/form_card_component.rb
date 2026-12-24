@@ -21,7 +21,7 @@ module Ui
     end
 
     def call
-      classes = [ "card", "bg-base-100", ("shadow-sm" unless @variant_class),
+      classes = [ "card", "bg-white", "border border-base-300 shadow-none",
                   @variant_class, @html[:class] ].compact.join(" ")
       tag.section(class: classes, **@html.except(:class)) do
         tag.div(class: @padding_class) { safe_join([ header, content ].compact) }
@@ -34,8 +34,8 @@ module Ui
       return if @title.blank? && @subtitle.blank?
 
       parts = []
-      parts << tag.h2(@title, class: "card-title text-xl") if @title.present?
-      parts << tag.p(@subtitle, class: "text-sm opacity-70") if @subtitle.present?
+      parts << tag.h2(@title, class: "card-title font-display text-xl tracking-tight") if @title.present?
+      parts << tag.p(@subtitle, class: "text-sm text-accent") if @subtitle.present?
       tag.header { safe_join(parts) }
     end
   end

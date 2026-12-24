@@ -13,6 +13,9 @@ RSpec.describe Ui::PageHeaderComponent, type: :component do
     expect(html).to include("<h1")
     expect(html).to include("Produtos")
     expect(html).to include("Gerencie o catálogo")
+    expect(html).to include("border-b border-base-300")
+    expect(html).to include("font-display")
+    expect(html).to include("justify-end")
     expect(html).to include("Ação")
   end
 

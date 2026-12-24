@@ -12,4 +12,8 @@ class Ui::IconComponentPreview < ViewComponent::Preview
   def large
     render Ui::IconComponent.new(name: "store", size: :xl)
   end
+
+  def retail
+    render Ui::IconComponent.new(name: "shirt", size: :xl)
+  end
 end

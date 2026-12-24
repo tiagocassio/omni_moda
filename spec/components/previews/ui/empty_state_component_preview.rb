@@ -9,11 +9,15 @@ class Ui::EmptyStateComponentPreview < ViewComponent::Preview
   end
 
   def with_action
-    render(Ui::EmptyStateComponent.new(
+    action = Ui::LinkButtonComponent.new(
+      label: I18n.t("design_system.empty_action"),
+      href: "#",
+      variant: :primary,
+      icon: "plus"
+    ).render_in(ActionController::Base.new.view_context)
+    render Ui::EmptyStateComponent.new(
       title: I18n.t("design_system.empty_title"),
       description: I18n.t("design_system.empty_description")
-    )) do
-      I18n.t("design_system.empty_action")
-    end
+    ).with_content(action)
   end
 end
