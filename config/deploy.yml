@@ -50,6 +50,11 @@ env:
     TLD_LENGTH: 2
     EMBEDDING_DIMENSIONS: 768
     GEMINI_EMBEDDING_MODEL: text-embedding-004
+    INSTAGRAM_GRAPH_BASE_URL: https://graph.facebook.com/v23.0
+    INSTAGRAM_STUB: "false"
+    # Public HTTPS URLs for captions and for media Instagram downloads.
+    # STOREFRONT_BASE_URL: https://omnimoda.com.br
+    # MEDIA_BASE_URL: https://omnimoda.com.br
     RAILS_LOG_LEVEL: info
     # Number of cores available to the application on each server (default: 1).
     # WEB_CONCURRENCY: 2

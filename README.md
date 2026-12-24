@@ -142,6 +142,49 @@ for those databases. `db:prepare` migrates all four databases.
   CTA uses `https://ig.me/m/<instagram_handle>`, plus a copy-SKU button. Storefront
   fields live on `tenants`: `whatsapp_phone`, `instagram_handle`, `bio`.
 
+## Instagram publishing and highlights
+
+- Each store configures its own Instagram professional account credentials in
+  `tenants`: `ig_user_id` and the encrypted `instagram_access_token` (Active Record
+  Encryption). When they are missing in development/test, or when
+  `INSTAGRAM_STUB=true`, `Social::InstagramClient` runs in stub mode so the whole
+  publishing flow can be exercised without a Meta app. `INSTAGRAM_STUB=false` forces
+  the real API (and fails clearly if credentials are missing); production never
+  falls back to the stub.
+- `Social::InstagramClient` talks to the Graph API Content Publishing endpoints
+  (`/{ig-user-id}/media`, `/{container-id}?fields=status_code`,
+  `/{ig-user-id}/media_publish`, `/{media-id}?fields=permalink`). The base URL comes
+  from `INSTAGRAM_GRAPH_BASE_URL` (default `https://graph.facebook.com/v23.0`). The
+  token is sent in the `Authorization: Bearer` header and redacted from error
+  messages and from `inspect`; failures raise typed errors (`ApiError`,
+  `RateLimitError`, `AuthenticationError`, `NetworkError`,
+  `MissingCredentialsError`).
+- `Social::PublishProductJob` (Solid Queue, inside `TenantContext.with_tenant`) builds
+  the caption from the product when the post caption is blank (name, price range,
+  available sizes, `/s/:store_slug` link), creates the media container (`IMAGE`,
+  `CAROUSEL` with child containers per photo, `REELS`, `STORIES`), polls
+  `status_code` by re-enqueueing itself every 10 seconds (max 10 attempts, never
+  sleeping inside the worker), publishes the container and stores `ig_media_id`,
+  `permalink`, `status: published` and `published_at`. Rate limits and network errors
+  retry with polynomial backoff; exhausted retries and API errors mark the post
+  `failed` with a sanitized `error_message`.
+- `social_posts` has `tenant_id` with the same `tenant_isolation` RLS policy, check
+  constraints for `media_type`/`status` and a partial unique index on
+  `(tenant_id, ig_media_id)`. `photo_attachment_ids` stores the selected Active
+  Storage attachments (empty means all product photos); `video_url` feeds Reels and
+  video Stories.
+- Admin UI: the product page has a **Publicar no Instagram** modal (format, editable
+  caption pre-filled from the product, photo selection, optional video URL).
+  `/admin/social_posts` lists posts with status badges, permalink and a retry button
+  for failed posts, plus the **Destaques pendentes (Stories)** card. Because the API
+  cannot pin Highlights, a published Story appears there with *"Story publicado!
+  Toque para fixar no Destaque [Categoria]"* and a **Fixar no Destaque** button that
+  sets `highlight_pinned_at` via Turbo Stream.
+- Public URLs used in captions and media containers come from `STOREFRONT_BASE_URL`
+  (or `APP_BASE_URL`), which is required in production. Instagram must be able to
+  download the media URLs, so in production point `MEDIA_BASE_URL` at a public HTTPS
+  host (or serve Active Storage from S3/CloudFront).
+
 ## Environment variables
 
 See `.env.example` for the documented list. Main ones:
@@ -157,6 +200,10 @@ See `.env.example` for the documented list. Main ones:
 | `GEMINI_API_KEY` | Gemini API key for `Ai::EmbeddingService` |
 | `GEMINI_EMBEDDING_MODEL` | Gemini embedding model (default `text-embedding-004`) |
 | `GEMINI_API_BASE_URL` | Gemini API base URL override |
+| `INSTAGRAM_GRAPH_BASE_URL` | Instagram Graph API base URL including version (default `https://graph.facebook.com/v23.0`) |
+| `INSTAGRAM_STUB` | `true` forces the fake Instagram client; `false` forces the real API; empty auto-stubs in dev/test when the tenant has no credentials |
+| `STOREFRONT_BASE_URL` / `APP_BASE_URL` | Public base URL used in storefront links and captions (required in production) |
+| `MEDIA_BASE_URL` | Public HTTPS base URL Instagram uses to download Active Storage media (defaults to `STOREFRONT_BASE_URL`) |
 | `WUZAPI_URL`, `WUZAPI_ADMIN_TOKEN`, `WUZAPI_USER_TOKEN` | WhatsApp gateway (EPIC-04) |
 | `PAYMENT_GATEWAY` | Payment provider selection (EPIC-06) |
 
@@ -185,7 +232,6 @@ final production image served by Thruster.
 
 ## Roadmap (next epics)
 
-- EPIC-03: Instagram publishing job and Story highlight checklist
 - EPIC-04: Instagram and WhatsApp messaging adapters, non-blocking webhooks
 - EPIC-05: Hybrid RAG and deterministic SQL agent tools
 - EPIC-06: Pessimistic-lock reservations, Pix/checkout payments, expiration job
