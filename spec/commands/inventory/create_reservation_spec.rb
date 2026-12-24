@@ -20,7 +20,7 @@ RSpec.describe Inventory::Commands::CreateReservation do
         tenant: tenant,
         branch: branch,
         conversation: conversation,
-        external_customer_ref: "5511999990000",
+        external_customer_reference: "5511999990000",
         quantity: 2,
         **overrides
       )
@@ -39,7 +39,7 @@ RSpec.describe Inventory::Commands::CreateReservation do
       expect(reservation).to be_persisted
       expect(reservation.status).to eq("active")
       expect(reservation.quantity).to eq(2)
-      expect(reservation.external_customer_ref).to eq("5511999990000")
+      expect(reservation.external_customer_reference).to eq("5511999990000")
       expect(reservation.conversation_id).to eq(conversation.id)
       expect(reservation.expires_at).to be_within(1.second).of(20.minutes.from_now)
 
@@ -92,7 +92,7 @@ RSpec.describe Inventory::Commands::CreateReservation do
 
     result = within_tenant(tenant, branch: branch) do
       CommandBus.dispatch(described_class, product_variant: other_variant, tenant: tenant, branch: branch,
-                          external_customer_ref: "5511", quantity: 1)
+                          external_customer_reference: "5511", quantity: 1)
     end
 
     expect(result.success).to be(false)

@@ -11,7 +11,7 @@ RSpec.describe AgentToolCall, type: :model do
   it "inherits tenant and branch from the agent run" do
     tool_call = described_class.new(agent_run: run, tool_name: "lookup_product_by_sku",
                                     arguments_json: { "sku" => "VEST-001" },
-                                    result_json: { "found" => true }, duration_ms: 5, status: "ok")
+                                    result_json: { "found" => true }, duration_milliseconds: 5, status: "ok")
 
     within_tenant(tenant, branch: branch) do
       expect(tool_call).to be_valid
@@ -22,12 +22,12 @@ RSpec.describe AgentToolCall, type: :model do
 
   it "requires a tool name and non-negative duration" do
     tool_call = build(:agent_tool_call, agent_run: run, tenant: tenant, branch: branch,
-                      tool_name: " ", duration_ms: -1)
+                      tool_name: " ", duration_milliseconds: -1)
 
     within_tenant(tenant, branch: branch) do
       expect(tool_call).not_to be_valid
       expect(tool_call.errors[:tool_name]).to be_present
-      expect(tool_call.errors[:duration_ms]).to be_present
+      expect(tool_call.errors[:duration_milliseconds]).to be_present
     end
   end
 

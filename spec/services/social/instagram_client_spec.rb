@@ -2,12 +2,12 @@ require "rails_helper"
 
 RSpec.describe Social::InstagramClient do
   let(:base_url) { "https://graph.facebook.com/v23.0" }
-  let(:ig_user_id) { "17841400000000000" }
+  let(:instagram_user_id) { "17841400000000000" }
   let(:access_token) { "secret-token" }
-  let(:client) { described_class.new(ig_user_id: ig_user_id, access_token: access_token) }
+  let(:client) { described_class.new(instagram_user_id: instagram_user_id, access_token: access_token) }
   let(:auth_headers) { { "Authorization" => "Bearer #{access_token}", "Accept" => "application/json" } }
   let(:json_headers) { { "Content-Type" => "application/json" } }
-  let(:media_url) { "#{base_url}/#{ig_user_id}/media" }
+  let(:media_url) { "#{base_url}/#{instagram_user_id}/media" }
 
   around do |example|
     keys = %w[INSTAGRAM_GRAPH_BASE_URL INSTAGRAM_STUB]
@@ -105,11 +105,11 @@ RSpec.describe Social::InstagramClient do
 
     it "uses INSTAGRAM_GRAPH_BASE_URL from the environment" do
       ENV["INSTAGRAM_GRAPH_BASE_URL"] = "https://graph.example.test/v99.0"
-      stub_request(:post, "https://graph.example.test/v99.0/#{ig_user_id}/media")
+      stub_request(:post, "https://graph.example.test/v99.0/#{instagram_user_id}/media")
         .with(headers: auth_headers, body: form_body("image_url" => "https://cdn.test/a.jpg"))
         .to_return(status: 200, body: { id: "container-env" }.to_json, headers: json_headers)
 
-      env_client = described_class.new(ig_user_id: ig_user_id, access_token: access_token)
+      env_client = described_class.new(instagram_user_id: instagram_user_id, access_token: access_token)
 
       expect(env_client.base_url).to eq("https://graph.example.test/v99.0")
       expect(env_client.create_container(media_type: :image, image_url: "https://cdn.test/a.jpg")).to eq("container-env")
@@ -143,7 +143,7 @@ RSpec.describe Social::InstagramClient do
 
   describe "#publish_container" do
     it "publishes a container and returns the Instagram media id" do
-      stub_request(:post, "#{base_url}/#{ig_user_id}/media_publish")
+      stub_request(:post, "#{base_url}/#{instagram_user_id}/media_publish")
         .with(headers: auth_headers, body: form_body("creation_id" => "container-1"))
         .to_return(status: 200, body: { id: "media-1" }.to_json, headers: json_headers)
 
@@ -162,14 +162,14 @@ RSpec.describe Social::InstagramClient do
         .to_return(status: 200, body: { id: "media-1", permalink: "https://www.instagram.com/p/abc/" }.to_json,
                    headers: json_headers)
 
-      expect(client.media_permalink(ig_media_id: "media-1")).to eq("https://www.instagram.com/p/abc/")
+      expect(client.media_permalink(instagram_media_id: "media-1")).to eq("https://www.instagram.com/p/abc/")
     end
 
     it "returns nil when the permalink is absent" do
       stub_request(:get, "#{base_url}/media-1?fields=permalink")
         .to_return(status: 200, body: { id: "media-1" }.to_json, headers: json_headers)
 
-      expect(client.media_permalink(ig_media_id: "media-1")).to be_nil
+      expect(client.media_permalink(instagram_media_id: "media-1")).to be_nil
     end
   end
 
@@ -259,7 +259,7 @@ RSpec.describe Social::InstagramClient do
         .to start_with("stub_container_")
       expect(stub_client.container_status(container_id: "stub_container_1")).to eq("FINISHED")
       expect(stub_client.publish_container(creation_id: "stub_container_1")).to start_with("stub_media_")
-      expect(stub_client.media_permalink(ig_media_id: "stub_media_1"))
+      expect(stub_client.media_permalink(instagram_media_id: "stub_media_1"))
         .to eq("https://www.instagram.com/p/stub_media_1/")
     end
 
@@ -290,10 +290,10 @@ RSpec.describe Social::InstagramClient do
     end
 
     it "builds a client from a tenant's Instagram credentials" do
-      tenant = create(:tenant, ig_user_id: "999", instagram_access_token: "tenant-token")
+      tenant = create(:tenant, instagram_user_id: "999", instagram_access_token: "tenant-token")
       tenant_client = described_class.for_tenant(tenant)
 
-      expect(tenant_client.ig_user_id).to eq("999")
+      expect(tenant_client.instagram_user_id).to eq("999")
       expect(tenant_client.stub?).to be(false)
 
       unconfigured = described_class.for_tenant(create(:tenant))

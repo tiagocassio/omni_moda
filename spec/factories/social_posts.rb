@@ -19,7 +19,7 @@ FactoryBot.define do
 
     trait :published do
       status { "published" }
-      sequence(:ig_media_id) { |n| "ig-media-#{n}" }
+      sequence(:instagram_media_id) { |n| "ig-media-#{n}" }
       permalink { "https://www.instagram.com/p/stub/" }
       published_at { Time.current }
     end

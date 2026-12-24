@@ -10,7 +10,7 @@ pt-BR:
         branch: "Filial"
         provider: "Provedor"
         external_reference: "Referência externa"
-        txid: "Identificador Pix"
+        transaction_id: "Identificador Pix"
         qr_code_payload: "Pix copia e cola"
         status: "Status"
         amount_cents: "Valor"

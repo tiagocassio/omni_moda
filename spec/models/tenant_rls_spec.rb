@@ -18,8 +18,8 @@ RSpec.describe "Tenant RLS isolation", type: :model do
   let!(:product_b) { create(:product, tenant: tenant_b, name: "Vestido B") }
   let!(:variant_a) { create(:product_variant, product: product_a, sku: "SKU-A") }
   let!(:variant_b) { create(:product_variant, product: product_b, sku: "SKU-B") }
-  let!(:post_a) { create(:social_post, tenant: tenant_a, product: product_a, ig_media_id: "media-a") }
-  let!(:post_b) { create(:social_post, tenant: tenant_b, product: product_b, ig_media_id: "media-b") }
+  let!(:post_a) { create(:social_post, tenant: tenant_a, product: product_a, instagram_media_id: "media-a") }
+  let!(:post_b) { create(:social_post, tenant: tenant_b, product: product_b, instagram_media_id: "media-b") }
   let!(:event_a) { create(:domain_event, tenant: tenant_a, aggregate_id: SecureRandom.uuid) }
   let!(:event_b) { create(:domain_event, tenant: tenant_b, aggregate_id: SecureRandom.uuid) }
   let!(:outbox_a) { create(:outbox_message, tenant: tenant_a) }

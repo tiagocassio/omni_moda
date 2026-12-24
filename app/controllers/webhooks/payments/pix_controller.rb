@@ -34,11 +34,11 @@ module Webhooks
         end
 
         reference = ::Payments::PixProvider.payment_reference_from(payload)
-        txid = ::Payments::PixProvider.payment_txid_from(payload)
+        transaction_id = ::Payments::PixProvider.payment_transaction_id_from(payload)
         order_id = ::Payments::PixProvider.payment_order_id_from(payload)
-        return head :bad_request if reference.blank? && txid.blank? && order_id.blank?
+        return head :bad_request if reference.blank? && transaction_id.blank? && order_id.blank?
 
-        payment = find_payment(tenant, provider, reference, txid, order_id)
+        payment = find_payment(tenant, provider, reference, transaction_id, order_id)
         return head :not_found if payment.nil?
         return head :ok if payment.paid?
         return head :ok unless claim_webhook_delivery(tenant, provider, payment, event || status || "paid")
@@ -47,7 +47,7 @@ module Webhooks
           tenant_id: tenant.id,
           pix_payment_id: payment.id,
           external_reference: reference,
-          txid: txid,
+          transaction_id: transaction_id,
           payload: payload
         )
         head :ok
@@ -55,11 +55,11 @@ module Webhooks
 
       private
 
-      def find_payment(tenant, provider, reference, txid, order_id)
+      def find_payment(tenant, provider, reference, transaction_id, order_id)
         OmniModa::TenantContext.with(tenant, scope: "tenant") do
           scope = PixPayment.where(provider: provider)
           payment = scope.find_by(external_reference: reference) if reference.present?
-          payment ||= scope.find_by(txid: txid) if txid.present?
+          payment ||= scope.find_by(transaction_id: transaction_id) if transaction_id.present?
           payment ||= scope.find_by(id: reference) if reference.present? && UUID_PATTERN.match?(reference)
           payment ||= scope.where(order_id: order_id).order(created_at: :desc).first if order_id.present? && UUID_PATTERN.match?(order_id)
           payment

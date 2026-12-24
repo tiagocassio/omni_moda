@@ -7,13 +7,13 @@ class CreateAgentToolCalls < ActiveRecord::Migration[8.1]
       t.string :tool_name, null: false
       t.jsonb :arguments_json, null: false, default: {}
       t.jsonb :result_json, null: false, default: {}
-      t.integer :duration_ms, null: false, default: 0
+      t.integer :duration_milliseconds, null: false, default: 0
       t.string :status, null: false, default: "ok"
       t.timestamps
     end
 
-    add_check_constraint :agent_tool_calls, "duration_ms >= 0",
-                         name: "agent_tool_calls_duration_ms_non_negative"
+    add_check_constraint :agent_tool_calls, "duration_milliseconds >= 0",
+                         name: "agent_tool_calls_duration_milliseconds_non_negative"
     add_index :agent_tool_calls, [ :tenant_id, :branch_id, :status ]
     add_index :agent_tool_calls, [ :agent_run_id, :created_at ]
   end

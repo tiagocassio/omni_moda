@@ -29,7 +29,7 @@ RSpec.describe "Admin reservations", type: :request do
   it "lists reservations for an authorized user" do
     branch = within_tenant(tenant) { tenant.headquarters_branch }
     create(:stock_reservation, tenant: tenant, branch: branch, product_variant: variant,
-           external_customer_ref: "cliente-admin")
+           external_customer_reference: "cliente-admin")
     sign_in(owner)
 
     get admin_reservations_path

@@ -20,7 +20,7 @@ class Conversation < ApplicationRecord
   enum :status, { open: "open", handoff: "handoff", closed: "closed" },
        default: "open", validate: true
 
-  normalizes :external_user_id, :customer_name, :ig_media_id,
+  normalizes :external_user_id, :customer_name, :instagram_media_id,
              with: ->(value) { value.to_s.strip.presence }
   normalizes :last_message_preview, with: ->(value) { value.to_s.strip.presence }
 
@@ -32,7 +32,7 @@ class Conversation < ApplicationRecord
 
   scope :recent, -> { order(last_message_at: :desc, id: :desc) }
 
-  attr_accessor :projected_sku, :projected_ig_media_id
+  attr_accessor :projected_sku, :projected_instagram_media_id
 
   def display_name
     customer_name.presence || external_user_id
@@ -42,11 +42,11 @@ class Conversation < ApplicationRecord
     product_variant&.sku.presence || projected_sku.presence || metadata_fallback("sku")
   end
 
-  def ig_media_id
-    read_attribute(:ig_media_id).presence || projected_ig_media_id.presence || metadata_fallback("ig_media_id")
+  def instagram_media_id
+    read_attribute(:instagram_media_id).presence || projected_instagram_media_id.presence || metadata_fallback("instagram_media_id")
   end
 
-  def apply_inbox_projection!(unread_count:, last_message_preview:, last_message_at:, sku:, ig_media_id:)
+  def apply_inbox_projection!(unread_count:, last_message_preview:, last_message_at:, sku:, instagram_media_id:)
     @inbox_projected = true
     assign_attributes(
       unread_count: unread_count,
@@ -54,7 +54,7 @@ class Conversation < ApplicationRecord
       last_message_at: last_message_at
     )
     self.projected_sku = sku
-    self.projected_ig_media_id = ig_media_id
+    self.projected_instagram_media_id = instagram_media_id
     self
   end
 

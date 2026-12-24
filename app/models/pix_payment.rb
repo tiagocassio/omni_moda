@@ -16,7 +16,7 @@ class PixPayment < ApplicationRecord
        default: "pending", validate: true
 
   normalizes :provider, with: ->(value) { value.to_s.strip.downcase.presence }
-  normalizes :external_reference, :txid, with: ->(value) { value.to_s.strip.presence }
+  normalizes :external_reference, :transaction_id, with: ->(value) { value.to_s.strip.presence }
 
   validates :provider, presence: true
   validates :external_reference, uniqueness: { scope: :tenant_id }, allow_nil: true

@@ -191,7 +191,7 @@ module Ai
           result = { "error" => error_message }
         end
 
-        duration_ms = elapsed_ms(started_at)
+        duration_milliseconds = elapsed_ms(started_at)
         write_transaction do
           AgentToolCall.create!(
             tenant: run.tenant,
@@ -200,7 +200,7 @@ module Ai
             tool_name: name,
             arguments_json: arguments_hash,
             result_json: json_safe(result),
-            duration_ms: duration_ms,
+            duration_milliseconds: duration_milliseconds,
             status: status
           )
         end
@@ -245,7 +245,7 @@ module Ai
       end
 
       def finalize_success(run, outcome, started_at)
-        latency_ms = elapsed_ms(started_at)
+        latency_milliseconds = elapsed_ms(started_at)
         status = outcome[:handoff] ? "handoff" : "completed"
         event_type = outcome[:handoff] ? OmniModa::KafkaTopics::AGENT_HANDOFF_TRIGGERED_EVENT :
                                          OmniModa::KafkaTopics::AGENT_RUN_COMPLETED_EVENT
@@ -256,7 +256,7 @@ module Ai
             prompt_tokens: outcome[:prompt_tokens],
             completion_tokens: outcome[:completion_tokens],
             tool_calls_count: outcome[:tool_calls_count],
-            latency_ms: latency_ms,
+            latency_milliseconds: latency_milliseconds,
             response_text: outcome[:response_text],
             error_message: nil,
             metadata: run.metadata.merge("handoff" => outcome[:handoff])
@@ -273,7 +273,7 @@ module Ai
               prompt_tokens: run.prompt_tokens,
               completion_tokens: run.completion_tokens,
               tool_calls_count: run.tool_calls_count,
-              latency_ms: run.latency_ms,
+              latency_milliseconds: run.latency_milliseconds,
               message_id: outcome[:outbound_message]&.id
             }
           )
@@ -293,7 +293,7 @@ module Ai
 
       def finalize_failure(run, error, started_at)
         message = sanitize_error(error)
-        latency_ms = elapsed_ms(started_at)
+        latency_milliseconds = elapsed_ms(started_at)
         metrics = @run_metrics || { prompt_tokens: 0, completion_tokens: 0, tool_calls_count: 0, model_name: nil }
         write_transaction do
           run.update!(
@@ -302,7 +302,7 @@ module Ai
             prompt_tokens: metrics[:prompt_tokens].to_i,
             completion_tokens: metrics[:completion_tokens].to_i,
             tool_calls_count: metrics[:tool_calls_count].to_i,
-            latency_ms: latency_ms,
+            latency_milliseconds: latency_milliseconds,
             error_message: message,
             metadata: run.metadata.merge("failed" => true)
           )
@@ -315,7 +315,7 @@ module Ai
               branch_id: run.branch_id,
               status: "failed",
               error: message,
-              latency_ms: latency_ms
+              latency_milliseconds: latency_milliseconds
             }
           )
         end

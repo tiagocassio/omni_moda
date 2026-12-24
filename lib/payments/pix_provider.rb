@@ -6,7 +6,7 @@ module Payments
   # for attempt isolation and receiving configuration.
   class PixProvider
     Result = Data.define(
-      :success, :provider, :external_reference, :txid, :qr_code_payload, :qr_code_url, :expires_at,
+      :success, :provider, :external_reference, :transaction_id, :qr_code_payload, :qr_code_url, :expires_at,
       :raw_payload, :error
     ) do
       def amount_cents
@@ -82,11 +82,16 @@ module Payments
           data.dig("payment", "external_reference") || data["pix_payment_id"] || metadata["pix_payment_id"]).to_s.presence
       end
 
-      def payment_txid_from(payload)
+      # Provider payloads use keys such as txid, chargeId and paymentId; our
+      # normalized stub payload uses transaction_id.
+      def payment_transaction_id_from(payload)
         data = payload.is_a?(Hash) ? payload : {}
         metadata = data["metadata"].is_a?(Hash) ? data["metadata"] : {}
-        (data["txid"] || data.dig("payment", "txid") || data["endToEndId"] || data["chargeId"] ||
-          data.dig("pix", "txid") || metadata["txid"] || data["paymentId"]).to_s.presence
+        (data["transaction_id"] || data["txid"] ||
+          data.dig("payment", "transaction_id") || data.dig("payment", "txid") ||
+          data["endToEndId"] || data["chargeId"] ||
+          data.dig("pix", "transaction_id") || data.dig("pix", "txid") ||
+          metadata["transaction_id"] || metadata["txid"] || data["paymentId"]).to_s.presence
       end
 
       def payment_order_id_from(payload)

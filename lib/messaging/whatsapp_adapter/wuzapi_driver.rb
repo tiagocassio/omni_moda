@@ -80,7 +80,7 @@ module Messaging
           external_message_id: info["ID"].presence || data["id"].presence || data["message_id"].presence,
           text: text,
           media_url: media_url,
-          ig_media_id: data["ig_media_id"],
+          instagram_media_id: data["instagram_media_id"],
           comment_id: data["comment_id"],
           sku: data["sku"],
           raw_payload: raw_payload,

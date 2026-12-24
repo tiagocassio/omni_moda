@@ -11,7 +11,7 @@ pt-BR:
         prompt_tokens: "Tokens de entrada"
         completion_tokens: "Tokens de saída"
         tool_calls_count: "Chamadas de ferramenta"
-        latency_ms: "Latência (ms)"
+        latency_milliseconds: "Latência (ms)"
         error_message: "Mensagem de erro"
         response_text: "Resposta"
         conversation: "Conversa"
@@ -34,6 +34,6 @@ pt-BR:
             tool_calls_count:
               not_a_number: "não é um número"
               greater_than_or_equal_to: "deve ser maior ou igual a %{count}"
-            latency_ms:
+            latency_milliseconds:
               not_a_number: "não é um número"
               greater_than_or_equal_to: "deve ser maior ou igual a %{count}"

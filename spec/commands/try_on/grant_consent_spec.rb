@@ -33,7 +33,7 @@ RSpec.describe TryOn::Commands::GrantConsent do
       expect(consent).to be_active
 
       within_tenant(tenant, branch: branch) do
-        expect(conversation.reload.opt_in_tryon_at).to be_within(1.second).of(Time.current)
+        expect(conversation.reload.opt_in_try_on_at).to be_within(1.second).of(Time.current)
         event = DomainEvent.find_by!(event_type: "try_on.consent_granted")
         expect(event.aggregate_type).to eq("TryOnConsent")
         expect(event.aggregate_id).to eq(consent.id)

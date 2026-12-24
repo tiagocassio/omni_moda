@@ -9,7 +9,7 @@ pt-BR:
         tool_name: "Ferramenta"
         arguments_json: "Argumentos"
         result_json: "Resultado"
-        duration_ms: "Duração (ms)"
+        duration_milliseconds: "Duração (ms)"
         status: "Status"
         agent_run: "Execução"
         branch: "Filial"
@@ -19,6 +19,6 @@ pt-BR:
           attributes:
             agent_run:
               tenant_mismatch: "deve pertencer à mesma loja e filial"
-            duration_ms:
+            duration_milliseconds:
               not_a_number: "não é um número"
               greater_than_or_equal_to: "deve ser maior ou igual a %{count}"

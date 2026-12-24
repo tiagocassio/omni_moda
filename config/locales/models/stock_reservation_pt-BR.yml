@@ -10,7 +10,7 @@ pt-BR:
         product_variant: "Variação"
         branch: "Filial"
         conversation: "Conversa"
-        external_customer_ref: "Cliente"
+        external_customer_reference: "Cliente"
         quantity: "Quantidade"
         status: "Status"
         expires_at: "Expira em"

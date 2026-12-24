@@ -115,7 +115,7 @@
               </td>
               <td class="max-md:hidden whitespace-nowrap text-xs"><%= run.branch&.name %></td>
               <td class="max-lg:hidden whitespace-nowrap font-mono text-xs tabular-nums"><%= run.model_name %></td>
-              <td class="whitespace-nowrap text-right tabular-nums"><%= t("admin.agent_runs.index.latency_ms", ms: run.latency_ms) %></td>
+              <td class="whitespace-nowrap text-right tabular-nums"><%= t("admin.agent_runs.index.latency_milliseconds", ms: run.latency_milliseconds) %></td>
               <td class="max-sm:hidden whitespace-nowrap text-right tabular-nums">
                 <%= t("admin.agent_runs.index.tokens", prompt: run.prompt_tokens, completion: run.completion_tokens) %>
               </td>

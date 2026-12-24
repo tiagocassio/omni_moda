@@ -5,7 +5,7 @@ class CreateStockReservations < ActiveRecord::Migration[8.1]
       t.references :branch, type: :uuid, null: false, foreign_key: true
       t.references :product_variant, type: :uuid, null: false, foreign_key: true
       t.references :conversation, type: :uuid, null: true, foreign_key: true
-      t.string :external_customer_ref, null: false
+      t.string :external_customer_reference, null: false
       t.integer :quantity, null: false
       t.string :status, null: false, default: "active"
       t.datetime :expires_at, null: false
@@ -23,6 +23,6 @@ class CreateStockReservations < ActiveRecord::Migration[8.1]
     add_index :stock_reservations, [ :tenant_id, :product_variant_id, :status ]
     add_index :stock_reservations, [ :tenant_id, :status, :expires_at ]
     add_index :stock_reservations, [ :tenant_id, :conversation_id ]
-    add_index :stock_reservations, [ :tenant_id, :external_customer_ref ]
+    add_index :stock_reservations, [ :tenant_id, :external_customer_reference ]
   end
 end

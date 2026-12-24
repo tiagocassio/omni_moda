@@ -65,7 +65,7 @@ module TryOn
         conversation = @conversation || consent.conversation
         return if conversation.nil?
 
-        conversation.update!(opt_in_tryon_at: nil)
+        conversation.update!(opt_in_try_on_at: nil)
       end
 
       def record_revoked_event(consent)

@@ -14,7 +14,7 @@ module Messaging
                  CASE WHEN projection.message_count > 0 THEN projection.last_message_preview ELSE c.last_message_preview END AS last_message_preview,
                  COALESCE(CASE WHEN projection.message_count > 0 THEN projection.last_message_at END, c.last_message_at) AS last_message_at,
                  CASE WHEN projection.message_count > 0 THEN projection.sku ELSE NULL END AS projected_sku,
-                 CASE WHEN projection.message_count > 0 THEN projection.ig_media_id ELSE NULL END AS projected_ig_media_id,
+                 CASE WHEN projection.message_count > 0 THEN projection.instagram_media_id ELSE NULL END AS projected_instagram_media_id,
                  c.created_at
           FROM conversations c
           LEFT JOIN LATERAL (
@@ -35,9 +35,9 @@ module Messaging
                 FILTER (WHERE m.metadata->>'sku' IS NOT NULL)
               )[1] AS sku,
               (
-                ARRAY_AGG(m.metadata->>'ig_media_id' ORDER BY m.created_at DESC, m.id DESC)
-                FILTER (WHERE m.metadata->>'ig_media_id' IS NOT NULL)
-              )[1] AS ig_media_id
+                ARRAY_AGG(m.metadata->>'instagram_media_id' ORDER BY m.created_at DESC, m.id DESC)
+                FILTER (WHERE m.metadata->>'instagram_media_id' IS NOT NULL)
+              )[1] AS instagram_media_id
             FROM messages m
             LEFT JOIN LATERAL (
               SELECT MAX(o.created_at) AS created_at
@@ -59,7 +59,7 @@ module Messaging
             )
         )
         SELECT filtered.id, filtered.unread_count, filtered.last_message_preview, filtered.last_message_at,
-               filtered.projected_sku, filtered.projected_ig_media_id
+               filtered.projected_sku, filtered.projected_instagram_media_id
         FROM filtered
         ORDER BY filtered.last_message_at DESC NULLS LAST, filtered.id DESC
       SQL
@@ -133,7 +133,7 @@ module Messaging
             last_message_preview: row["last_message_preview"].presence,
             last_message_at: row["last_message_at"].presence,
             sku: row["projected_sku"].presence,
-            ig_media_id: row["projected_ig_media_id"].presence
+            instagram_media_id: row["projected_instagram_media_id"].presence
           )
         end
       end

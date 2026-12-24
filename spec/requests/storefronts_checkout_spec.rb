@@ -118,7 +118,7 @@ RSpec.describe "Storefront checkout and reservation", type: :request do
       reservation = StockReservation.last
       expect(reservation.status).to eq("active")
       expect(variant.reload.stock_reserved).to eq(2)
-      expect(reservation.external_customer_ref).to eq("5511988880000")
+      expect(reservation.external_customer_reference).to eq("5511988880000")
     end
   end
 

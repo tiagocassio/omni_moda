@@ -23,14 +23,14 @@ RSpec.describe Social::Commands::PublishProduct do
     within_tenant(tenant) do
       post.reload
       expect(post).to be_published
-      expect(post.ig_media_id).to start_with("stub_media_")
+      expect(post.instagram_media_id).to start_with("stub_media_")
       expect(post.highlight_category).to eq("Vestidos")
     end
   end
 
   it "returns the :failed outcome when the media requirements are not met" do
     ENV["INSTAGRAM_STUB"] = "false"
-    credentialed = create(:tenant, slug: "creds", ig_user_id: "17841400000000000",
+    credentialed = create(:tenant, slug: "creds", instagram_user_id: "17841400000000000",
                                    instagram_access_token: "token")
     local_product = create(:product, tenant: credentialed, category: "Vestidos")
     post = create(:social_post, tenant: credentialed, product: local_product, media_type: "carousel",

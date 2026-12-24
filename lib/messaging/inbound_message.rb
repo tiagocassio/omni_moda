@@ -8,7 +8,7 @@ module Messaging
     :external_message_id,
     :text,
     :media_url,
-    :ig_media_id,
+    :instagram_media_id,
     :comment_id,
     :sku,
     :raw_payload,
@@ -19,7 +19,7 @@ module Messaging
     SKU_PATTERN = /(?:\bSKU\b[\s:#-]*|(?<![A-Z0-9])SKU(?=[0-9]))([A-Z0-9][A-Z0-9._-]*)/i
 
     def initialize(channel:, external_user_id:, customer_name: nil, external_message_id: nil,
-                   text: "", media_url: nil, ig_media_id: nil, comment_id: nil, sku: nil,
+                   text: "", media_url: nil, instagram_media_id: nil, comment_id: nil, sku: nil,
                    raw_payload: {}, received_at: nil, handoff_requested: false, metadata: {})
       normalized_text = text.to_s.strip
       super(
@@ -29,7 +29,7 @@ module Messaging
         external_message_id: external_message_id.to_s.strip.presence,
         text: normalized_text,
         media_url: media_url.to_s.strip.presence,
-        ig_media_id: ig_media_id.to_s.strip.presence,
+        instagram_media_id: instagram_media_id.to_s.strip.presence,
         comment_id: comment_id.to_s.strip.presence,
         sku: sku.to_s.strip.presence || extract_sku(normalized_text),
         raw_payload: raw_payload.is_a?(Hash) ? raw_payload : {},

@@ -6,7 +6,7 @@ class CreatePixPayments < ActiveRecord::Migration[8.1]
       t.references :order, type: :uuid, null: false, foreign_key: { on_delete: :cascade }
       t.string :provider, null: false, default: "stub"
       t.string :external_reference
-      t.string :txid
+      t.string :transaction_id
       t.text :qr_code_payload
       t.string :status, null: false, default: "pending"
       t.integer :amount_cents, null: false
@@ -28,6 +28,6 @@ class CreatePixPayments < ActiveRecord::Migration[8.1]
     add_index :pix_payments, [ :tenant_id, :order_id ], unique: true,
                                                         where: "status = 'pending'",
                                                         name: "index_pix_payments_one_pending_per_order"
-    add_index :pix_payments, [ :tenant_id, :txid ]
+    add_index :pix_payments, [ :tenant_id, :transaction_id ]
   end
 end

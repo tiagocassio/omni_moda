@@ -14,7 +14,7 @@ module TryOn
       def initialize(tenant: nil, branch: nil, conversation: nil, product: nil, product_id: nil,
                      product_variant: nil, product_variant_id: nil, variant: nil, variant_id: nil,
                      try_on_consent: nil, consent: nil, consent_id: nil, source_photo: nil, photo: nil,
-                     external_user_id: nil, external_customer_ref: nil, channel: nil,
+                     external_user_id: nil, external_customer_reference: nil, channel: nil,
                      consent_version: nil, retention_hours: nil, expires_at: nil, provider: nil,
                      metadata: {})
         @conversation = conversation
@@ -25,7 +25,7 @@ module TryOn
         @try_on_consent = try_on_consent || consent
         @consent_id = consent_id || @try_on_consent&.id
         @source_photo = source_photo || photo
-        @external_user_id = (external_user_id.presence || external_customer_ref.presence ||
+        @external_user_id = (external_user_id.presence || external_customer_reference.presence ||
           conversation&.external_user_id).to_s.strip.presence
         @channel = channel.presence || conversation&.channel.presence || "storefront"
         @consent_version = consent_version.to_s.strip.presence

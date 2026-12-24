@@ -23,7 +23,7 @@ RSpec.describe Payments::ReconcileAttemptJob, type: :job do
       success: true,
       provider: "validapay",
       external_reference: "PIX-RECONCILED-1",
-      txid: "cha_reconciled_1",
+      transaction_id: "cha_reconciled_1",
       qr_code_payload: "000201reconciled",
       qr_code_url: nil,
       expires_at: 15.minutes.from_now,
@@ -47,10 +47,10 @@ RSpec.describe Payments::ReconcileAttemptJob, type: :job do
   it "does not create a second payment when the order already has one" do
     within_tenant(tenant) do
       create(:pix_payment, tenant: tenant, branch: branch, order: order, provider: "stub",
-             external_reference: "PIX-WINNER", txid: "TX-WINNER", amount_cents: 9_990)
+             external_reference: "PIX-WINNER", transaction_id: "TX-WINNER", amount_cents: 9_990)
     end
     result = Payments::PixProvider::Result.new(
-      success: true, provider: "validapay", external_reference: "PIX-RECONCILED-2", txid: "cha_2",
+      success: true, provider: "validapay", external_reference: "PIX-RECONCILED-2", transaction_id: "cha_2",
       qr_code_payload: "qr", qr_code_url: nil, expires_at: 15.minutes.from_now,
       raw_payload: {}, error: nil
     )

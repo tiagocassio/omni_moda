@@ -10,7 +10,7 @@ module Ai
 
         channel = options[:channel].presence || conversation&.channel.presence || "storefront"
         external_user_id = options[:external_user_id].presence ||
-          options[:external_customer_ref].presence ||
+          options[:external_customer_reference].presence ||
           conversation&.external_user_id.presence
         branch = resolve_branch(variant)
         consent = active_consent(channel: channel, external_user_id: external_user_id, branch: branch)

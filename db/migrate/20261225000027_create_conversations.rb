@@ -9,11 +9,11 @@ class CreateConversations < ActiveRecord::Migration[8.1]
       t.string :external_user_id, null: false
       t.string :customer_name
       t.string :status, null: false, default: "open"
-      t.datetime :opt_in_tryon_at
+      t.datetime :opt_in_try_on_at
       t.datetime :last_message_at
       t.string :last_message_preview
       t.integer :unread_count, null: false, default: 0
-      t.string :ig_media_id
+      t.string :instagram_media_id
       t.timestamps
     end
 

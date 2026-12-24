@@ -20,7 +20,7 @@ RSpec.describe SocialPost do
     expect(post.media_type).to eq("image")
     expect(post.status).to eq("draft")
     expect(post.photo_attachment_ids).to eq([])
-    expect(post.ig_media_id).to be_nil
+    expect(post.instagram_media_id).to be_nil
   end
 
   it "rejects unknown media types and statuses" do
@@ -59,27 +59,27 @@ RSpec.describe SocialPost do
     end
   end
 
-  it "enforces unique ig_media_id inside the tenant" do
+  it "enforces unique instagram_media_id inside the tenant" do
     within_tenant(tenant) do
-      create(:social_post, :published, tenant: tenant, product: product, ig_media_id: "ig-1")
-      duplicate = build(:social_post, tenant: tenant, product: product, ig_media_id: "ig-1")
+      create(:social_post, :published, tenant: tenant, product: product, instagram_media_id: "ig-1")
+      duplicate = build(:social_post, tenant: tenant, product: product, instagram_media_id: "ig-1")
 
       expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:ig_media_id]).to be_present
+      expect(duplicate.errors[:instagram_media_id]).to be_present
     end
   end
 
-  it "allows several posts without an ig_media_id" do
+  it "allows several posts without an instagram_media_id" do
     within_tenant(tenant) do
-      create(:social_post, tenant: tenant, product: product, ig_media_id: nil)
-      expect { create(:social_post, tenant: tenant, product: product, ig_media_id: nil) }.not_to raise_error
+      create(:social_post, tenant: tenant, product: product, instagram_media_id: nil)
+      expect { create(:social_post, tenant: tenant, product: product, instagram_media_id: nil) }.not_to raise_error
     end
   end
 
-  it "normalizes blank ig_media_id to nil" do
-    post = build(:social_post, tenant: tenant, product: product, ig_media_id: "  ")
+  it "normalizes blank instagram_media_id to nil" do
+    post = build(:social_post, tenant: tenant, product: product, instagram_media_id: "  ")
 
-    expect(post.ig_media_id).to be_nil
+    expect(post.instagram_media_id).to be_nil
   end
 
   it "defaults highlight_category to the product category for stories" do

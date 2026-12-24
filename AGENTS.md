@@ -341,6 +341,14 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   provider-specific data; integration names belong in adapter code and data rows,
   not schema identifiers. `spec/lint/migration_conventions_spec.rb` guards this
   and the no-incremental-migrations rule.
+- **Full-word schema names**: never abbreviate words in database columns or model
+  attributes (`txid` -> `transaction_id`, `ig_media_id` -> `instagram_media_id`,
+  `latency_ms` -> `latency_milliseconds`, `external_customer_ref` ->
+  `external_customer_reference`, `opt_in_tryon_at` -> `opt_in_try_on_at`). Standard
+  acronyms and domain terms (`id`, `url`, `json`, `sku`, `pix`, `qr`, `ai`, `cnpj`)
+  are fine. External provider payload keys (for example `txid` or `chargeId`) stay
+  as the provider sends them only at adapter boundaries; internal names stay full.
+  `spec/lint/migration_conventions_spec.rb` guards abbreviated column names.
 - **UUID primary and foreign keys**: all domain tables and Active Storage tables use
   UUID primary and foreign keys with PostgreSQL 18 native `uuidv7()` defaults; never
   add sequential `bigint` IDs to domain tables. Rails generators default to
@@ -390,7 +398,7 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
   (empty = all product photos); `video_url` feeds Reels and video Stories.
 - `Social::InstagramClient` uses `INSTAGRAM_GRAPH_BASE_URL` (default
   `https://graph.facebook.com/v23.0`) and auto-stubs in dev/test when the tenant lacks
-  `ig_user_id` / `instagram_access_token`; `INSTAGRAM_STUB=true|false` overrides.
+  `instagram_user_id` / `instagram_access_token`; `INSTAGRAM_STUB=true|false` overrides.
   Tokens go in the `Authorization` header and are redacted from errors and inspect.
 - `Social::PublishProductJob` polls by re-enqueueing itself (`poll_attempts` arg) and
   only enqueues the poll after the `OmniModa::TenantContext.with` block closes.

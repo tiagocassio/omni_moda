@@ -28,7 +28,7 @@ RSpec.describe Payments::PixProvider do
     expect(result.success).to be(true)
     expect(result.provider).to eq("stub")
     expect(result.external_reference).to start_with("PIX-")
-    expect(result.txid.length).to eq(32)
+    expect(result.transaction_id.length).to eq(32)
     expect(result.qr_code_payload).to include("BR.GOV.BCB.PIX")
     expect(result.qr_code_payload).to include(result.external_reference)
     expect(result.amount_cents).to eq(12_990)
@@ -87,6 +87,7 @@ RSpec.describe Payments::PixProvider do
     expect(described_class.paid_webhook_payload?({ "payment" => { "status" => "approved" } })).to be(true)
     expect(described_class.paid_webhook_payload?({ "status" => "pending" })).to be(false)
     expect(described_class.payment_reference_from({ "external_reference" => "PIX-1" })).to eq("PIX-1")
-    expect(described_class.payment_txid_from({ "payment" => { "txid" => "TX-1" } })).to eq("TX-1")
+    expect(described_class.payment_transaction_id_from({ "payment" => { "txid" => "TX-1" } })).to eq("TX-1")
+    expect(described_class.payment_transaction_id_from({ "transaction_id" => "TX-2" })).to eq("TX-2")
   end
 end

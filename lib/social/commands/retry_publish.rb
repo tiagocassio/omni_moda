@@ -13,7 +13,7 @@ module Social
         Social::Errors::InvalidTransitionError.raise!(:only_failed) unless @post.failed?
 
         write_transaction do
-          @post.update!(status: :draft, error_message: nil, ig_container_id: nil)
+          @post.update!(status: :draft, error_message: nil, instagram_container_id: nil)
           record_event(
             OmniModa::KafkaTopics::SOCIAL_POST_RETRY_REQUESTED,
             social_post_id: @post.id,

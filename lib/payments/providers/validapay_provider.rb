@@ -325,10 +325,12 @@ module Payments
         response_metadata = data["metadata"].is_a?(Hash) ? data["metadata"] : {}
         reference = response_metadata["external_reference"].presence || data["external_reference"].presence ||
                     data["externalReference"].presence || external_reference
-        txid = (data["txid"] || data["chargeId"] || data.dig("pix", "txid") || data.dig("charge", "id")).to_s.presence
+        transaction_id = (data["transaction_id"] || data["txid"] || data["chargeId"] ||
+                          data.dig("pix", "transaction_id") || data.dig("pix", "txid") ||
+                          data.dig("charge", "id")).to_s.presence
         payload = data["copy_and_paste"] || data["qr_code_payload"] || data["emv"] || data.dig("pix", "emv")
         qr_code_url = data["qr_code_url"] || data["qrCode"] || data.dig("pix", "qrCode") || data["qr_code"]
-        if txid.blank?
+        if transaction_id.blank?
           raise Payments::PixProvider::ApiError.new("ValidaPay API did not return a charge id", status: 200)
         end
         if payload.blank?
@@ -341,7 +343,7 @@ module Payments
         raw_payload = data.merge(
           "amount_cents" => amount.to_i,
           "external_reference" => reference.to_s,
-          "txid" => txid,
+          "transaction_id" => transaction_id,
           "metadata" => response_metadata.presence || metadata
         ).compact
 
@@ -349,7 +351,7 @@ module Payments
           success: true,
           provider: "validapay",
           external_reference: reference.to_s,
-          txid: txid,
+          transaction_id: transaction_id,
           qr_code_payload: payload.to_s,
           qr_code_url: qr_code_url.to_s.presence,
           expires_at: expiry,

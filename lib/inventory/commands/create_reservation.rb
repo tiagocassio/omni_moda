@@ -8,12 +8,12 @@ module Inventory
       DEFAULT_TTL_MINUTES = 15
 
       def initialize(product_variant: nil, variant: nil, tenant: nil, branch: nil, conversation: nil,
-                     external_customer_ref: nil, quantity: 1, ttl_minutes: nil, expires_at: nil, metadata: {})
+                     external_customer_reference: nil, quantity: 1, ttl_minutes: nil, expires_at: nil, metadata: {})
         @product_variant = product_variant || variant
         @tenant = tenant || @product_variant&.tenant || Current.tenant
         @branch = branch || @product_variant&.branch || Current.branch
         @conversation = conversation
-        @external_customer_ref = (external_customer_ref.presence || conversation&.external_user_id).to_s.strip.presence
+        @external_customer_reference = (external_customer_reference.presence || conversation&.external_user_id).to_s.strip.presence
         @quantity = Integer(quantity, exception: false)
         @ttl_minutes = (ttl_minutes || ENV.fetch("RESERVATION_TTL_MINUTES", DEFAULT_TTL_MINUTES)).to_i
         @expires_at = (expires_at || Time.current + @ttl_minutes.minutes)
@@ -41,7 +41,7 @@ module Inventory
         return "product variant is required" if @product_variant.nil?
         return "tenant is required" if @tenant.nil?
         return "quantity must be greater than zero" if @quantity.nil? || @quantity <= 0
-        return "external customer reference is required" if @external_customer_ref.blank?
+        return "external customer reference is required" if @external_customer_reference.blank?
 
         nil
       end
@@ -76,7 +76,7 @@ module Inventory
           branch: branch,
           product_variant: variant,
           conversation: @conversation,
-          external_customer_ref: @external_customer_ref,
+          external_customer_reference: @external_customer_reference,
           quantity: @quantity,
           status: "active",
           expires_at: @expires_at,
@@ -101,7 +101,7 @@ module Inventory
             product_id: variant.product_id,
             sku: variant.sku,
             quantity: reservation.quantity,
-            external_customer_ref: reservation.external_customer_ref,
+            external_customer_reference: reservation.external_customer_reference,
             conversation_id: reservation.conversation_id,
             expires_at: reservation.expires_at&.iso8601
           }.compact,

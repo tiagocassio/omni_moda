@@ -41,17 +41,17 @@ module Social
     class RateLimitError < ApiError; end
     class AuthenticationError < ApiError; end
 
-    attr_reader :ig_user_id, :base_url
+    attr_reader :instagram_user_id, :base_url
 
-    def initialize(ig_user_id: nil, access_token: nil, base_url: nil, stub: nil)
-      @ig_user_id = ig_user_id
+    def initialize(instagram_user_id: nil, access_token: nil, base_url: nil, stub: nil)
+      @instagram_user_id = instagram_user_id
       @access_token = access_token
       @base_url = (base_url.presence || ENV.fetch("INSTAGRAM_GRAPH_BASE_URL", DEFAULT_BASE_URL)).to_s.chomp("/")
       @stub = stub
     end
 
     def self.for_tenant(tenant, **options)
-      new(ig_user_id: tenant.ig_user_id, access_token: tenant.instagram_access_token, **options)
+      new(instagram_user_id: tenant.instagram_user_id, access_token: tenant.instagram_access_token, **options)
     end
 
     def stub?
@@ -65,25 +65,25 @@ module Social
     end
 
     def credentials_missing?
-      @ig_user_id.blank? || @access_token.blank?
+      @instagram_user_id.blank? || @access_token.blank?
     end
 
     def inspect
       "#<#{self.class.name} base_url=#{@base_url.inspect} stub=#{stub?}>"
     end
 
-    def create_container(media_type:, ig_user_id: @ig_user_id, access_token: @access_token,
+    def create_container(media_type:, instagram_user_id: @instagram_user_id, access_token: @access_token,
                          image_url: nil, video_url: nil, children: nil, caption: nil,
                          share_to_feed: true, is_carousel_item: false)
       kind = media_type.to_s
       return stub_container_id if stub?
 
-      ensure_credentials!(ig_user_id, access_token)
+      ensure_credentials!(instagram_user_id, access_token)
       params = container_params(
         kind, image_url: image_url, video_url: video_url, children: children,
         caption: caption, share_to_feed: share_to_feed, is_carousel_item: is_carousel_item
       )
-      data = request(:post, "#{ig_user_id}/media", access_token: access_token, body: params)
+      data = request(:post, "#{instagram_user_id}/media", access_token: access_token, body: params)
       fetch_required(data, "id", "container id")
     end
 
@@ -97,24 +97,24 @@ module Social
       fetch_required(data, "status_code", "status_code")
     end
 
-    def publish_container(creation_id:, ig_user_id: @ig_user_id, access_token: @access_token)
+    def publish_container(creation_id:, instagram_user_id: @instagram_user_id, access_token: @access_token)
       return stub_media_id if stub?
 
-      ensure_credentials!(ig_user_id, access_token)
+      ensure_credentials!(instagram_user_id, access_token)
       raise ArgumentError, "creation_id is required" if creation_id.blank?
 
-      data = request(:post, "#{ig_user_id}/media_publish", access_token: access_token,
+      data = request(:post, "#{instagram_user_id}/media_publish", access_token: access_token,
                      body: { creation_id: creation_id })
       fetch_required(data, "id", "media id")
     end
 
-    def media_permalink(ig_media_id:, access_token: @access_token)
-      return "https://www.instagram.com/p/#{ig_media_id}/" if stub?
+    def media_permalink(instagram_media_id:, access_token: @access_token)
+      return "https://www.instagram.com/p/#{instagram_media_id}/" if stub?
 
       ensure_access_token!(access_token)
-      raise ArgumentError, "ig_media_id is required" if ig_media_id.blank?
+      raise ArgumentError, "instagram_media_id is required" if instagram_media_id.blank?
 
-      data = request(:get, ig_media_id.to_s, access_token: access_token, query: { fields: "permalink" })
+      data = request(:get, instagram_media_id.to_s, access_token: access_token, query: { fields: "permalink" })
       data["permalink"].presence
     end
 
@@ -167,9 +167,9 @@ module Social
       raise MissingCredentialsError, "Instagram access token is not configured" if access_token.blank?
     end
 
-    def ensure_credentials!(ig_user_id, access_token)
+    def ensure_credentials!(instagram_user_id, access_token)
       ensure_access_token!(access_token)
-      raise MissingCredentialsError, "Instagram user id is not configured" if ig_user_id.blank?
+      raise MissingCredentialsError, "Instagram user id is not configured" if instagram_user_id.blank?
     end
 
     def request(method, path, access_token:, body: nil, query: nil)

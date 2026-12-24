@@ -42,8 +42,8 @@ module Ai
           return found if found
         end
 
-        reference = options[:external_customer_ref].to_s.strip.presence || conversation&.external_user_id.presence
-        return scope.where(external_customer_ref: reference).order(created_at: :desc, id: :desc).first if reference
+        reference = options[:external_customer_reference].to_s.strip.presence || conversation&.external_user_id.presence
+        return scope.where(external_customer_reference: reference).order(created_at: :desc, id: :desc).first if reference
 
         nil
       end

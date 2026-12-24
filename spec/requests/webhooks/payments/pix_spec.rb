@@ -17,7 +17,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
       order: order,
       provider: "stub",
       external_reference: "PIX-REF-1",
-      txid: "TXID-1",
+      transaction_id: "TXID-1",
       amount_cents: 12_990,
       status: "pending"
     )
@@ -46,7 +46,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
       "event" => "payment.success",
       "status" => "paid",
       "external_reference" => pix_payment.external_reference,
-      "txid" => pix_payment.txid,
+      "transaction_id" => pix_payment.transaction_id,
       "metadata" => { "order_id" => order.id }
     }
 
@@ -59,13 +59,13 @@ RSpec.describe "Pix payment webhooks", type: :request do
       "tenant_id" => tenant.id,
       "pix_payment_id" => pix_payment.id,
       "external_reference" => pix_payment.external_reference,
-      "txid" => pix_payment.txid
+      "transaction_id" => pix_payment.transaction_id
     )
     within_tenant(tenant) { expect(pix_payment.reload.status).to eq("pending") }
   end
 
   it "accepts a signed HMAC payload" do
-    payload = { "status" => "paid", "txid" => pix_payment.txid }
+    payload = { "status" => "paid", "transaction_id" => pix_payment.transaction_id }
     raw_body = payload.to_json
     signature = "sha256=#{OpenSSL::HMAC.hexdigest("SHA256", "pix-secret", raw_body)}"
     assert_enqueued_jobs 1, only: Checkout::ConfirmPixPaymentJob do
@@ -84,7 +84,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
 
   it "rejects invalid webhook credentials" do
     expect do
-      post_stub_webhook({ "status" => "paid", "txid" => pix_payment.txid }, token: "wrong-secret")
+      post_stub_webhook({ "status" => "paid", "transaction_id" => pix_payment.transaction_id }, token: "wrong-secret")
     end.not_to have_enqueued_job(Checkout::ConfirmPixPaymentJob)
     expect(response).to have_http_status(:forbidden)
   end
@@ -116,7 +116,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
   end
 
   it "deduplicates repeated deliveries with the same webhook id" do
-    payload = { "status" => "paid", "txid" => pix_payment.txid }
+    payload = { "status" => "paid", "transaction_id" => pix_payment.transaction_id }
     assert_enqueued_jobs 1, only: Checkout::ConfirmPixPaymentJob do
       post_stub_webhook(payload, webhook_id: "evt-duplicate")
       post_stub_webhook(payload, webhook_id: "evt-duplicate")
@@ -144,7 +144,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
         branch: validapay_branch,
         provider: "validapay",
         external_reference: "PIX-VALIDAPAY-1",
-        txid: "cha_validapay_1",
+        transaction_id: "cha_validapay_1",
         amount_cents: 9_990,
         status: "pending"
       )
@@ -167,7 +167,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
     it "confirms a ValidaPay Pix payment with a valid composite signature" do
       payload = {
         "event" => "payment.success",
-        "chargeId" => validapay_payment.txid,
+        "chargeId" => validapay_payment.transaction_id,
         "paymentId" => "pay_1",
         "status" => "PAID",
         "paymentMethod" => "PIX",
@@ -187,7 +187,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
         "tenant_id" => validapay_tenant.id,
         "pix_payment_id" => validapay_payment.id,
         "external_reference" => validapay_payment.external_reference,
-        "txid" => validapay_payment.txid
+        "transaction_id" => validapay_payment.transaction_id
       )
     end
 
@@ -206,7 +206,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
     end
 
     it "returns 403 for an invalid ValidaPay signature" do
-      raw_body = { "event" => "payment.success", "chargeId" => validapay_payment.txid }.to_json
+      raw_body = { "event" => "payment.success", "chargeId" => validapay_payment.transaction_id }.to_json
       bad_headers = {
         "CONTENT_TYPE" => "application/json",
         "X-Webhook-Signature" => "t=#{Time.current.to_i},v1=deadbeef"
@@ -218,7 +218,7 @@ RSpec.describe "Pix payment webhooks", type: :request do
     end
 
     it "ignores non-success ValidaPay events" do
-      payload = { "event" => "refund.confirmed", "status" => "CONFIRMED", "chargeId" => validapay_payment.txid }
+      payload = { "event" => "refund.confirmed", "status" => "CONFIRMED", "chargeId" => validapay_payment.transaction_id }
       raw_body = payload.to_json
       expect do
         post "/webhooks/payments/validapay/validapay", params: raw_body,

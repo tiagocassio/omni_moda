@@ -24,10 +24,10 @@ RSpec.describe "Admin agent runs", type: :request do
   describe "GET /admin/agent_runs" do
     it "lists runs with status, latency, tokens and expandable tool calls" do
       run = create(:agent_run, tenant: tenant, branch: hq, conversation: conversation, status: "completed",
-                   latency_ms: 320, prompt_tokens: 15, completion_tokens: 25, tool_calls_count: 1)
+                   latency_milliseconds: 320, prompt_tokens: 15, completion_tokens: 25, tool_calls_count: 1)
       create(:agent_tool_call, agent_run: run, tenant: tenant, branch: hq, tool_name: "lookup_product_by_sku",
              arguments_json: { "sku" => "VEST-001" }, result_json: { "available_stock" => 3, "sku" => "VEST-001" },
-             duration_ms: 42, status: "ok")
+             duration_milliseconds: 42, status: "ok")
       sign_in(owner)
 
       get admin_agent_runs_path
@@ -89,9 +89,9 @@ RSpec.describe "Admin agent runs", type: :request do
   describe "GET /admin/agent_runs/:id" do
     it "shows the audit detail with response, error and tool call payloads" do
       run = create(:agent_run, :failed, tenant: tenant, branch: hq, conversation: conversation,
-                   error_message: "Falha no provedor", response_text: nil, latency_ms: 120)
+                   error_message: "Falha no provedor", response_text: nil, latency_milliseconds: 120)
       create(:agent_tool_call, agent_run: run, tenant: tenant, branch: hq, tool_name: "check_branch_stock",
-             arguments_json: { "product_id" => "abc" }, result_json: { "total_available" => 4 }, duration_ms: 18)
+             arguments_json: { "product_id" => "abc" }, result_json: { "total_available" => 4 }, duration_milliseconds: 18)
       sign_in(owner)
 
       get admin_agent_run_path(run)

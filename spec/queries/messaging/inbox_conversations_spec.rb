@@ -78,7 +78,7 @@ RSpec.describe Messaging::Queries::InboxConversations do
     conversation = create(:conversation, tenant: tenant, branch: hq, external_user_id: "user-projection",
                           unread_count: 0, last_message_preview: nil)
     create(:message, tenant: tenant, conversation: conversation, branch: hq,
-           content: "Primeira mensagem", metadata: { "sku" => "VEST-001", "ig_media_id" => "media-9" },
+           content: "Primeira mensagem", metadata: { "sku" => "VEST-001", "instagram_media_id" => "media-9" },
            created_at: 2.minutes.ago)
     create(:message, tenant: tenant, conversation: conversation, branch: hq,
            content: "Segunda mensagem", created_at: 1.minute.ago)
@@ -89,7 +89,7 @@ RSpec.describe Messaging::Queries::InboxConversations do
     expect(projected.unread_count).to eq(2)
     expect(projected.last_message_preview).to eq("Segunda mensagem")
     expect(projected.sku).to eq("VEST-001")
-    expect(projected.ig_media_id).to eq("media-9")
+    expect(projected.instagram_media_id).to eq("media-9")
   end
 
   it "fails closed without tenant context and isolates other tenants" do

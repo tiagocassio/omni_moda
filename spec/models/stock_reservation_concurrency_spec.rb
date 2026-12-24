@@ -60,7 +60,7 @@ RSpec.describe "Stock reservation concurrency" do
               product_variant: variant,
               tenant: tenant,
               branch: branch,
-              external_customer_ref: "customer-#{index}",
+              external_customer_reference: "customer-#{index}",
               quantity: 1
             )
             results << result

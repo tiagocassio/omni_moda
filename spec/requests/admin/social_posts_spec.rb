@@ -326,7 +326,7 @@ RSpec.describe "Admin social posts", type: :request do
 
   describe "POST /admin/social_posts/:id/retry_publish" do
     let!(:failed_post) do
-      create(:social_post, :failed, tenant: tenant, product: product, ig_container_id: "old-container")
+      create(:social_post, :failed, tenant: tenant, product: product, instagram_container_id: "old-container")
     end
 
     it "resets the failed post and re-enqueues the publish job" do
@@ -343,7 +343,7 @@ RSpec.describe "Admin social posts", type: :request do
         failed_post.reload
         expect(failed_post).to be_draft
         expect(failed_post.error_message).to be_nil
-        expect(failed_post.ig_container_id).to be_nil
+        expect(failed_post.instagram_container_id).to be_nil
       end
     end
 

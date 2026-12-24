@@ -11,7 +11,7 @@ FactoryBot.define do
     prompt_tokens { 12 }
     completion_tokens { 24 }
     tool_calls_count { 0 }
-    latency_ms { 120 }
+    latency_milliseconds { 120 }
     response_text { "Resposta do agente" }
     metadata { {} }
 

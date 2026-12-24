@@ -14,9 +14,9 @@ RSpec.describe Checkout::Queries::OrdersSummary do
     create(:order, :paid, tenant: tenant, branch: second_branch, code: "ORD-FIL1", customer_name: "Beatriz Filial",
            total_cents: 20_000, subtotal_cents: 20_000)
   end
-  let!(:reservation_hq) { create(:stock_reservation, tenant: tenant, branch: hq, external_customer_ref: "ana-ref") }
+  let!(:reservation_hq) { create(:stock_reservation, tenant: tenant, branch: hq, external_customer_reference: "ana-ref") }
   let!(:reservation_second) do
-    create(:stock_reservation, tenant: tenant, branch: second_branch, external_customer_ref: "beatriz-ref")
+    create(:stock_reservation, tenant: tenant, branch: second_branch, external_customer_reference: "beatriz-ref")
   end
   let!(:other_tenant_order) { create(:order, tenant: create(:tenant), code: "ORD-OTHER") }
 

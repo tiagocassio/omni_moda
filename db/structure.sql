@@ -99,14 +99,14 @@ CREATE TABLE public.agent_runs (
     prompt_tokens integer DEFAULT 0 NOT NULL,
     completion_tokens integer DEFAULT 0 NOT NULL,
     tool_calls_count integer DEFAULT 0 NOT NULL,
-    latency_ms integer DEFAULT 0 NOT NULL,
+    latency_milliseconds integer DEFAULT 0 NOT NULL,
     error_message text,
     response_text text,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT agent_runs_completion_tokens_non_negative CHECK ((completion_tokens >= 0)),
-    CONSTRAINT agent_runs_latency_ms_non_negative CHECK ((latency_ms >= 0)),
+    CONSTRAINT agent_runs_latency_milliseconds_non_negative CHECK ((latency_milliseconds >= 0)),
     CONSTRAINT agent_runs_prompt_tokens_non_negative CHECK ((prompt_tokens >= 0)),
     CONSTRAINT agent_runs_status_valid CHECK (((status)::text = ANY (ARRAY[('queued'::character varying)::text, ('running'::character varying)::text, ('completed'::character varying)::text, ('handoff'::character varying)::text, ('failed'::character varying)::text]))),
     CONSTRAINT agent_runs_tool_calls_count_non_negative CHECK ((tool_calls_count >= 0))
@@ -127,11 +127,11 @@ CREATE TABLE public.agent_tool_calls (
     tool_name character varying NOT NULL,
     arguments_json jsonb DEFAULT '{}'::jsonb NOT NULL,
     result_json jsonb DEFAULT '{}'::jsonb NOT NULL,
-    duration_ms integer DEFAULT 0 NOT NULL,
+    duration_milliseconds integer DEFAULT 0 NOT NULL,
     status character varying DEFAULT 'ok'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT agent_tool_calls_duration_ms_non_negative CHECK ((duration_ms >= 0))
+    CONSTRAINT agent_tool_calls_duration_milliseconds_non_negative CHECK ((duration_milliseconds >= 0))
 );
 
 ALTER TABLE ONLY public.agent_tool_calls FORCE ROW LEVEL SECURITY;
@@ -165,7 +165,7 @@ CREATE TABLE public.branches (
     active boolean DEFAULT true NOT NULL,
     whatsapp_base_url character varying,
     webhook_verify_token text,
-    ig_user_id character varying,
+    instagram_user_id character varying,
     whatsapp_phone_number_id character varying,
     whatsapp_access_token text,
     whatsapp_webhook_secret text,
@@ -194,11 +194,11 @@ CREATE TABLE public.conversations (
     external_user_id character varying NOT NULL,
     customer_name character varying,
     status character varying DEFAULT 'open'::character varying NOT NULL,
-    opt_in_tryon_at timestamp(6) without time zone,
+    opt_in_try_on_at timestamp(6) without time zone,
     last_message_at timestamp(6) without time zone,
     last_message_preview character varying,
     unread_count integer DEFAULT 0 NOT NULL,
-    ig_media_id character varying,
+    instagram_media_id character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT conversations_channel_valid CHECK (((channel)::text = ANY (ARRAY[('instagram'::character varying)::text, ('whatsapp'::character varying)::text]))),
@@ -400,16 +400,16 @@ CREATE TABLE public.payment_attempts (
     provider character varying NOT NULL,
     status character varying DEFAULT 'pending'::character varying NOT NULL,
     external_reference character varying,
-    txid character varying,
+    transaction_id character varying,
     error_code character varying,
     error_message text,
-    duration_ms integer,
+    duration_milliseconds integer,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     started_at timestamp(6) without time zone NOT NULL,
     finished_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT payment_attempts_duration_non_negative CHECK (((duration_ms IS NULL) OR (duration_ms >= 0))),
+    CONSTRAINT payment_attempts_duration_non_negative CHECK (((duration_milliseconds IS NULL) OR (duration_milliseconds >= 0))),
     CONSTRAINT payment_attempts_payment_method_valid CHECK (((payment_method)::text = ANY (ARRAY[('pix'::character varying)::text, ('boleto'::character varying)::text, ('card'::character varying)::text]))),
     CONSTRAINT payment_attempts_status_valid CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('succeeded'::character varying)::text, ('failed'::character varying)::text, ('unknown'::character varying)::text])))
 );
@@ -487,7 +487,7 @@ CREATE TABLE public.pix_payments (
     order_id uuid NOT NULL,
     provider character varying DEFAULT 'stub'::character varying NOT NULL,
     external_reference character varying,
-    txid character varying,
+    transaction_id character varying,
     qr_code_payload text,
     status character varying DEFAULT 'pending'::character varying NOT NULL,
     amount_cents integer NOT NULL,
@@ -642,8 +642,8 @@ CREATE TABLE public.social_posts (
     tenant_id uuid NOT NULL,
     product_id uuid NOT NULL,
     branch_id uuid NOT NULL,
-    ig_media_id character varying,
-    ig_container_id character varying,
+    instagram_media_id character varying,
+    instagram_container_id character varying,
     media_type character varying DEFAULT 'image'::character varying NOT NULL,
     status character varying DEFAULT 'draft'::character varying NOT NULL,
     caption text,
@@ -673,7 +673,7 @@ CREATE TABLE public.stock_reservations (
     branch_id uuid NOT NULL,
     product_variant_id uuid NOT NULL,
     conversation_id uuid,
-    external_customer_ref character varying NOT NULL,
+    external_customer_reference character varying NOT NULL,
     quantity integer NOT NULL,
     status character varying DEFAULT 'active'::character varying NOT NULL,
     expires_at timestamp(6) without time zone NOT NULL,
@@ -706,7 +706,7 @@ CREATE TABLE public.tenants (
     whatsapp_phone character varying,
     instagram_handle character varying,
     bio text,
-    ig_user_id character varying,
+    instagram_user_id character varying,
     webhook_verify_token text,
     whatsapp_phone_number_id character varying,
     whatsapp_business_account_id character varying,
@@ -1082,10 +1082,10 @@ CREATE INDEX idx_on_tenant_id_conversation_id_created_at_8814404375 ON public.ag
 
 
 --
--- Name: idx_on_tenant_id_external_customer_ref_43af71a641; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_on_tenant_id_external_customer_reference_a6547e0d47; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_on_tenant_id_external_customer_ref_43af71a641 ON public.stock_reservations USING btree (tenant_id, external_customer_ref);
+CREATE INDEX idx_on_tenant_id_external_customer_reference_a6547e0d47 ON public.stock_reservations USING btree (tenant_id, external_customer_reference);
 
 
 --
@@ -1229,10 +1229,10 @@ CREATE UNIQUE INDEX index_branches_on_tenant_id_and_code ON public.branches USIN
 
 
 --
--- Name: index_branches_on_tenant_id_and_ig_user_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_branches_on_tenant_id_and_instagram_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_branches_on_tenant_id_and_ig_user_id ON public.branches USING btree (tenant_id, ig_user_id) WHERE (ig_user_id IS NOT NULL);
+CREATE UNIQUE INDEX index_branches_on_tenant_id_and_instagram_user_id ON public.branches USING btree (tenant_id, instagram_user_id) WHERE (instagram_user_id IS NOT NULL);
 
 
 --
@@ -1719,10 +1719,10 @@ CREATE INDEX index_pix_payments_on_tenant_id_and_order_id ON public.pix_payments
 
 
 --
--- Name: index_pix_payments_on_tenant_id_and_txid; Type: INDEX; Schema: public; Owner: -
+-- Name: index_pix_payments_on_tenant_id_and_transaction_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pix_payments_on_tenant_id_and_txid ON public.pix_payments USING btree (tenant_id, txid);
+CREATE INDEX index_pix_payments_on_tenant_id_and_transaction_id ON public.pix_payments USING btree (tenant_id, transaction_id);
 
 
 --
@@ -1929,10 +1929,10 @@ CREATE INDEX index_social_posts_on_tenant_id_and_branch_id ON public.social_post
 
 
 --
--- Name: index_social_posts_on_tenant_id_and_ig_media_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_social_posts_on_tenant_id_and_instagram_media_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_social_posts_on_tenant_id_and_ig_media_id ON public.social_posts USING btree (tenant_id, ig_media_id) WHERE (ig_media_id IS NOT NULL);
+CREATE UNIQUE INDEX index_social_posts_on_tenant_id_and_instagram_media_id ON public.social_posts USING btree (tenant_id, instagram_media_id) WHERE (instagram_media_id IS NOT NULL);
 
 
 --

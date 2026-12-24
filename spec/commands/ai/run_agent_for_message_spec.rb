@@ -39,7 +39,7 @@ RSpec.describe Ai::Commands::RunAgentForMessage do
     expect(result.agent_run.prompt_tokens).to be >= 0
     expect(result.agent_run.completion_tokens).to be >= 0
     expect(result.agent_run.tool_calls_count).to eq(1)
-    expect(result.agent_run.latency_ms).to be >= 0
+    expect(result.agent_run.latency_milliseconds).to be >= 0
     expect(result.agent_run.response_text).to include("Vestido Midi", "R$ 129,90", "3 unidade")
     expect(result.response_text).to include("Vestido Midi", "VEST-001", "R$ 129,90", "3 unidade")
 
@@ -59,7 +59,7 @@ RSpec.describe Ai::Commands::RunAgentForMessage do
       expect(tool_call.result_json).to include(
         "sku" => "VEST-001", "available_stock" => 3, "price_brl" => "R$ 129,90"
       )
-      expect(tool_call.duration_ms).to be >= 0
+      expect(tool_call.duration_milliseconds).to be >= 0
 
       expect(DomainEvent.where(event_type: "agent.run_completed").count).to eq(1)
       expect(DomainEvent.where(event_type: "message.sent").count).to eq(1)

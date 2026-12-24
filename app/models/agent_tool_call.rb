@@ -15,7 +15,7 @@ class AgentToolCall < ApplicationRecord
   before_validation :inherit_agent_run_scope, on: :create, prepend: true
 
   validates :tool_name, presence: true
-  validates :duration_ms, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :duration_milliseconds, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :agent_run_belongs_to_tenant_and_branch
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }

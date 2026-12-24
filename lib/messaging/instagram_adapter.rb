@@ -19,9 +19,9 @@ module Messaging
       return delivery_success(message_id) if stub_delivery?(:instagram)
 
       token = credential(:instagram_access_token)
-      ig_user_id = credential(:ig_user_id)
+      instagram_user_id = credential(:instagram_user_id)
       return delivery_failure("Instagram credentials not configured") if token.blank?
-      return delivery_failure("Instagram account not configured") if comment_id.blank? && ig_user_id.blank?
+      return delivery_failure("Instagram account not configured") if comment_id.blank? && instagram_user_id.blank?
 
       response = if comment_id.present?
         post_json(
@@ -31,7 +31,7 @@ module Messaging
         )
       else
         post_json(
-          "#{graph_base_url}/#{ig_user_id}/messages",
+          "#{graph_base_url}/#{instagram_user_id}/messages",
           body: { recipient: { id: conversation.external_user_id }, message: { text: text } },
           headers: { "Authorization" => "Bearer #{token}" }
         )
@@ -49,11 +49,11 @@ module Messaging
       return delivery_success(message_id) if stub_delivery?(:instagram)
 
       token = credential(:instagram_access_token)
-      ig_user_id = credential(:ig_user_id)
-      return delivery_failure("Instagram credentials not configured") if token.blank? || ig_user_id.blank?
+      instagram_user_id = credential(:instagram_user_id)
+      return delivery_failure("Instagram credentials not configured") if token.blank? || instagram_user_id.blank?
 
       response = post_json(
-        "#{graph_base_url}/#{ig_user_id}/messages",
+        "#{graph_base_url}/#{instagram_user_id}/messages",
         body: {
           recipient: { id: conversation.external_user_id },
           message: { attachment: { type: media_type(media_url), payload: { url: media_url } } }
@@ -86,7 +86,7 @@ module Messaging
                   message.dig("attachment", "payload", "url").presence
       return if sender_id.blank? || (body.blank? && media_url.blank?)
 
-      ig_media_id = event["ig_media_id"].presence ||
+      instagram_media_id = event["instagram_media_id"].presence ||
                     message.dig("reply_to", "story", "id").presence
       comment_id = event["comment_id"].presence
 
@@ -97,7 +97,7 @@ module Messaging
         external_message_id: message["mid"].presence || message["id"].presence || event["external_message_id"],
         text: body,
         media_url: media_url,
-        ig_media_id: ig_media_id,
+        instagram_media_id: instagram_media_id,
         comment_id: comment_id,
         sku: event["sku"].presence || message["sku"].presence,
         raw_payload: raw_payload,
@@ -125,7 +125,7 @@ module Messaging
         external_message_id: comment_id,
         text: text,
         media_url: value["media_url"],
-        ig_media_id: value.dig("media", "id").presence || value["ig_media_id"].presence || change["ig_media_id"],
+        instagram_media_id: value.dig("media", "id").presence || value["instagram_media_id"].presence || change["instagram_media_id"],
         comment_id: comment_id,
         sku: value["sku"].presence || change["sku"].presence,
         raw_payload: raw_payload,

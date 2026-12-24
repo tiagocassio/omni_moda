@@ -54,11 +54,11 @@ RSpec.describe Message, type: :model do
 
   it "stores message metadata as jsonb" do
     message = create(:message, tenant: tenant, conversation: conversation,
-                     metadata: { "ig_media_id" => "media-1", "sku" => "VEST-001",
+                     metadata: { "instagram_media_id" => "media-1", "sku" => "VEST-001",
                                  "comment_id" => "comment-1", "raw_event_type" => "instagram_comment" })
 
     expect(within_tenant(tenant) { message.reload.metadata }).to include(
-      "ig_media_id" => "media-1",
+      "instagram_media_id" => "media-1",
       "sku" => "VEST-001",
       "comment_id" => "comment-1",
       "raw_event_type" => "instagram_comment"

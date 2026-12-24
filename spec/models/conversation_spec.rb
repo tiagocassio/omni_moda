@@ -53,10 +53,10 @@ RSpec.describe Conversation, type: :model do
     product = create(:product, tenant: tenant)
     variant = create(:product_variant, product: product, branch: branch, sku: "SKU-123")
     conversation = create(:conversation, tenant: tenant, branch: branch, product: product,
-                          product_variant: variant, customer_name: "Ana", opt_in_tryon_at: Time.current)
+                          product_variant: variant, customer_name: "Ana", opt_in_try_on_at: Time.current)
 
     expect(conversation.display_name).to eq("Ana")
     expect(conversation.sku).to eq("SKU-123")
-    expect(conversation.opt_in_tryon_at).to be_present
+    expect(conversation.opt_in_try_on_at).to be_present
   end
 end

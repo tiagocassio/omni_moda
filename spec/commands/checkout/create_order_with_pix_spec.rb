@@ -57,7 +57,7 @@ RSpec.describe Checkout::Commands::CreateOrderWithPix do
     expect(payment.amount_cents).to eq(29_980)
     expect(payment.external_reference).to start_with("PIX-")
     expect(payment.qr_code_payload).to include("BR.GOV.BCB.PIX")
-    expect(payment.txid).to be_present
+    expect(payment.transaction_id).to be_present
     expect(payment.expires_at).to be_present
 
     within_tenant(tenant, branch: branch) do
@@ -83,7 +83,7 @@ RSpec.describe Checkout::Commands::CreateOrderWithPix do
       CommandBus.dispatch(
         Inventory::Commands::CreateReservation,
         product_variant: variant, tenant: tenant, branch: branch, conversation: conversation,
-        external_customer_ref: "5511888880000", quantity: 1
+        external_customer_reference: "5511888880000", quantity: 1
       ).reservation
     end
 
@@ -122,7 +122,7 @@ RSpec.describe Checkout::Commands::CreateOrderWithPix do
       CommandBus.dispatch(
         Inventory::Commands::CreateReservation,
         product_variant: variant, tenant: tenant, branch: branch, conversation: conversation,
-        external_customer_ref: "5511888880000", quantity: 1
+        external_customer_reference: "5511888880000", quantity: 1
       ).reservation
     end
 

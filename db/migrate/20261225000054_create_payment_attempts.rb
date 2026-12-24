@@ -12,10 +12,10 @@ class CreatePaymentAttempts < ActiveRecord::Migration[8.1]
       t.string :provider, null: false
       t.string :status, null: false, default: "pending"
       t.string :external_reference
-      t.string :txid
+      t.string :transaction_id
       t.string :error_code
       t.text :error_message
-      t.integer :duration_ms
+      t.integer :duration_milliseconds
       t.jsonb :metadata, null: false, default: {}
       t.datetime :started_at, null: false
       t.datetime :finished_at
@@ -29,7 +29,7 @@ class CreatePaymentAttempts < ActiveRecord::Migration[8.1]
     add_check_constraint :payment_attempts,
                          "payment_method IN ('pix', 'boleto', 'card')",
                          name: "payment_attempts_payment_method_valid"
-    add_check_constraint :payment_attempts, "duration_ms IS NULL OR duration_ms >= 0",
+    add_check_constraint :payment_attempts, "duration_milliseconds IS NULL OR duration_milliseconds >= 0",
                          name: "payment_attempts_duration_non_negative"
     add_index :payment_attempts, [ :tenant_id, :branch_id, :status ]
     add_index :payment_attempts, [ :tenant_id, :order_id, :started_at ]

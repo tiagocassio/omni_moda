@@ -66,7 +66,7 @@ module Payments
         amount = order.total_cents.to_i if amount.zero? && order
         expiry = expires_at || order&.stock_reservation&.expires_at || Time.current + DEFAULT_EXPIRY_MINUTES.minutes
         external_reference = "PIX-#{SecureRandom.hex(8).upcase}"
-        txid = SecureRandom.alphanumeric(32).upcase
+        transaction_id = SecureRandom.alphanumeric(32).upcase
         payload = {
           "provider" => "stub",
           "environment" => Rails.env.to_s,
@@ -75,7 +75,7 @@ module Payments
           "customer" => customer.presence || order&.customer_name,
           "amount_cents" => amount,
           "external_reference" => external_reference,
-          "txid" => txid,
+          "transaction_id" => transaction_id,
           "expires_at" => expiry&.iso8601
         }.compact
 
@@ -83,11 +83,11 @@ module Payments
           success: true,
           provider: "stub",
           external_reference: external_reference,
-          txid: txid,
+          transaction_id: transaction_id,
           qr_code_payload: stub_qr_payload(
             external_reference: external_reference,
             amount_cents: amount,
-            txid: txid
+            transaction_id: transaction_id
           ),
           qr_code_url: nil,
           expires_at: expiry,
@@ -98,11 +98,11 @@ module Payments
 
       private
 
-      def stub_qr_payload(external_reference:, amount_cents:, txid:)
+      def stub_qr_payload(external_reference:, amount_cents:, transaction_id:)
         amount = format("%.2f", amount_cents.to_i / 100.0)
         "00020101021226580014BR.GOV.BCB.PIX0136#{external_reference}" \
           "520400005303986540#{amount.length}#{amount}5802BR5913OmniModa6009SAO PAULO" \
-          "62170513#{txid.truncate(25, omission: "")}6304#{luhn_checksum(txid)}"
+          "62170513#{transaction_id.truncate(25, omission: "")}6304#{luhn_checksum(transaction_id)}"
       end
 
       def luhn_checksum(value)

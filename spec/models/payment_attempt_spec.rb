@@ -16,7 +16,7 @@ RSpec.describe PaymentAttempt, type: :model do
 
     expect(build(:payment_attempt, tenant: tenant, branch: branch, order: order, payment_method: "cash")).not_to be_valid
     expect(build(:payment_attempt, tenant: tenant, branch: branch, order: order, status: "bogus")).not_to be_valid
-    expect(build(:payment_attempt, tenant: tenant, branch: branch, order: order, duration_ms: -1)).not_to be_valid
+    expect(build(:payment_attempt, tenant: tenant, branch: branch, order: order, duration_milliseconds: -1)).not_to be_valid
     other_order = create(:order, tenant: tenant, branch: branch, total_cents: 1_000)
     expect(build(:payment_attempt, tenant: tenant, branch: branch, order: other_order, branch_id: nil)).not_to be_valid
   end
@@ -24,7 +24,7 @@ RSpec.describe PaymentAttempt, type: :model do
   it "records a winning attempt link on the PixPayment" do
     payment = within_tenant(tenant) do
       create(:pix_payment, tenant: tenant, branch: branch, order: order, provider: "validapay",
-             external_reference: "PIX-W", txid: "TX-W", amount_cents: 4_990)
+             external_reference: "PIX-W", transaction_id: "TX-W", amount_cents: 4_990)
     end
     attempt = create(:payment_attempt, :succeeded, tenant: tenant, branch: branch, order: order,
                      payment_integration: integration, provider: "validapay", pix_payment: payment)

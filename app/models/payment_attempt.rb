@@ -20,7 +20,7 @@ class PaymentAttempt < ApplicationRecord
   validates :payment_method, inclusion: { in: PAYMENT_METHODS }
   validates :provider, presence: true
   validates :started_at, presence: true
-  validates :duration_ms, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :duration_milliseconds, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validate :order_matches_tenant_and_branch
 
   scope :unknown, -> { where(status: "unknown") }

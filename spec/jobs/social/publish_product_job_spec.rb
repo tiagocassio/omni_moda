@@ -2,13 +2,13 @@ require "rails_helper"
 
 RSpec.describe Social::PublishProductJob do
   let(:base_url) { "https://graph.facebook.com/v23.0" }
-  let(:ig_user_id) { "17841400000000000" }
+  let(:instagram_user_id) { "17841400000000000" }
   let(:access_token) { "job-secret-token" }
-  let(:tenant) { create(:tenant, slug: "demo", ig_user_id: ig_user_id, instagram_access_token: access_token) }
+  let(:tenant) { create(:tenant, slug: "demo", instagram_user_id: instagram_user_id, instagram_access_token: access_token) }
   let(:product) { create(:product, tenant: tenant, name: "Vestido Midi", category: "Vestidos") }
 
-  let(:media_url) { "#{base_url}/#{ig_user_id}/media" }
-  let(:publish_url) { "#{base_url}/#{ig_user_id}/media_publish" }
+  let(:media_url) { "#{base_url}/#{instagram_user_id}/media" }
+  let(:publish_url) { "#{base_url}/#{instagram_user_id}/media_publish" }
   let(:json_headers) { { "Content-Type" => "application/json" } }
   let(:auth_headers) { { "Authorization" => "Bearer #{access_token}", "Accept" => "application/json" } }
 
@@ -89,8 +89,8 @@ RSpec.describe Social::PublishProductJob do
       within_tenant(tenant) do
         post.reload
         expect(post).to be_published
-        expect(post.ig_container_id).to eq("container-1")
-        expect(post.ig_media_id).to eq("media-1")
+        expect(post.instagram_container_id).to eq("container-1")
+        expect(post.instagram_media_id).to eq("media-1")
         expect(post.permalink).to eq("https://www.instagram.com/p/abc/")
         expect(post.published_at).to be_present
         expect(post.error_message).to be_nil
@@ -134,8 +134,8 @@ RSpec.describe Social::PublishProductJob do
       within_tenant(stub_tenant) do
         post.reload
         expect(post).to be_published
-        expect(post.ig_container_id).to start_with("stub_container_")
-        expect(post.ig_media_id).to start_with("stub_media_")
+        expect(post.instagram_container_id).to start_with("stub_container_")
+        expect(post.instagram_media_id).to start_with("stub_media_")
         expect(post.permalink).to start_with("https://www.instagram.com/p/stub_media_")
         expect(post.published_at).to be_present
         expect(post.highlight_category).to eq("Vestidos")
@@ -164,8 +164,8 @@ RSpec.describe Social::PublishProductJob do
       within_tenant(tenant) do
         post.reload
         expect(post).to be_published
-        expect(post.ig_container_id).to eq("container-carousel")
-        expect(post.ig_media_id).to eq("media-carousel")
+        expect(post.instagram_container_id).to eq("container-carousel")
+        expect(post.instagram_media_id).to eq("media-carousel")
       end
 
       expect(WebMock).to have_requested(:post, media_url)
@@ -243,7 +243,7 @@ RSpec.describe Social::PublishProductJob do
       within_tenant(tenant) do
         post.reload
         expect(post).to be_processing
-        expect(post.ig_container_id).to eq("container-1")
+        expect(post.instagram_container_id).to eq("container-1")
         expect(post.published_at).to be_nil
         expect(post.error_message).to be_nil
       end
@@ -251,7 +251,7 @@ RSpec.describe Social::PublishProductJob do
 
     it "polls the existing container without creating a new one and publishes when FINISHED" do
       post = create_post
-      within_tenant(tenant) { post.update!(status: :processing, ig_container_id: "container-1") }
+      within_tenant(tenant) { post.update!(status: :processing, instagram_container_id: "container-1") }
       stub_status("container-1", "FINISHED")
       stub_publish("container-1", "media-1")
       stub_permalink("media-1")
@@ -261,7 +261,7 @@ RSpec.describe Social::PublishProductJob do
       within_tenant(tenant) do
         post.reload
         expect(post).to be_published
-        expect(post.ig_media_id).to eq("media-1")
+        expect(post.instagram_media_id).to eq("media-1")
       end
       expect(WebMock).not_to have_requested(:post, media_url)
       expect(WebMock).to have_requested(:post, publish_url).once
@@ -269,7 +269,7 @@ RSpec.describe Social::PublishProductJob do
 
     it "fails after exhausting the poll attempts" do
       post = create_post
-      within_tenant(tenant) { post.update!(status: :processing, ig_container_id: "container-1") }
+      within_tenant(tenant) { post.update!(status: :processing, instagram_container_id: "container-1") }
       stub_status("container-1", "IN_PROGRESS")
 
       expect do
@@ -300,7 +300,7 @@ RSpec.describe Social::PublishProductJob do
         expect(post).to be_failed
         expect(post.error_message).to include("Invalid image", "400")
         expect(post.published_at).to be_nil
-        expect(post.ig_media_id).to be_nil
+        expect(post.instagram_media_id).to be_nil
       end
       expect(WebMock).not_to have_requested(:post, publish_url)
     end
@@ -322,7 +322,7 @@ RSpec.describe Social::PublishProductJob do
 
     it "marks the post failed when the container status is ERROR" do
       post = create_post
-      within_tenant(tenant) { post.update!(status: :processing, ig_container_id: "container-1") }
+      within_tenant(tenant) { post.update!(status: :processing, instagram_container_id: "container-1") }
       stub_status("container-1", "ERROR")
 
       described_class.perform_now(post.id, tenant.id)
@@ -336,7 +336,7 @@ RSpec.describe Social::PublishProductJob do
 
     it "marks the post failed when the container status is EXPIRED" do
       post = create_post
-      within_tenant(tenant) { post.update!(status: :processing, ig_container_id: "container-1") }
+      within_tenant(tenant) { post.update!(status: :processing, instagram_container_id: "container-1") }
       stub_status("container-1", "EXPIRED")
 
       described_class.perform_now(post.id, tenant.id)
@@ -430,13 +430,13 @@ RSpec.describe Social::PublishProductJob do
     it "skips posts that were already published" do
       post = create_post
       within_tenant(tenant) do
-        post.update!(status: :published, ig_media_id: "ig-done", published_at: Time.current)
+        post.update!(status: :published, instagram_media_id: "ig-done", published_at: Time.current)
       end
 
       described_class.perform_now(post.id, tenant.id)
 
       expect(WebMock).not_to have_requested(:any, /graph\.facebook\.com/)
-      expect(within_tenant(tenant) { post.reload.ig_media_id }).to eq("ig-done")
+      expect(within_tenant(tenant) { post.reload.instagram_media_id }).to eq("ig-done")
     end
   end
 end

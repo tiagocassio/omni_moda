@@ -47,7 +47,7 @@ class StorefrontsController < ApplicationController
         product_variant: variant,
         tenant: tenant,
         branch: variant.branch,
-        external_customer_ref: customer_contact_reference,
+        external_customer_reference: customer_contact_reference,
         quantity: checkout_quantity,
         metadata: { "source" => "storefront", "storefront_slug" => tenant.slug }
       )

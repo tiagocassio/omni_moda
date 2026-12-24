@@ -15,7 +15,7 @@ RSpec.describe TryOn::Commands::RevokeConsent do
         external_user_id: "5511999993333"
       ).consent
     end
-    expect(within_tenant(tenant, branch: branch) { conversation.reload.opt_in_tryon_at }).to be_present
+    expect(within_tenant(tenant, branch: branch) { conversation.reload.opt_in_try_on_at }).to be_present
 
     result = within_tenant(tenant, branch: branch) do
       CommandBus.dispatch(described_class, consent: consent, tenant: tenant, branch: branch, conversation: conversation)
@@ -25,7 +25,7 @@ RSpec.describe TryOn::Commands::RevokeConsent do
     within_tenant(tenant, branch: branch) do
       expect(consent.reload.revoked_at).to be_present
       expect(consent).not_to be_active
-      expect(conversation.reload.opt_in_tryon_at).to be_nil
+      expect(conversation.reload.opt_in_try_on_at).to be_nil
       event = DomainEvent.find_by!(event_type: "try_on.consent_revoked")
       expect(event.aggregate_id).to eq(consent.id)
       expect(event.branch_id).to eq(branch.id)

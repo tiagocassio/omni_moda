@@ -138,8 +138,8 @@ module Messaging
           status: "open",
           external_user_id: inbound.external_user_id,
           customer_name: inbound.customer_name,
-          ig_media_id: inbound.ig_media_id,
-          opt_in_tryon_at: opt_in_tryon_at(inbound),
+          instagram_media_id: inbound.instagram_media_id,
+          opt_in_try_on_at: opt_in_try_on_at(inbound),
           last_message_at: inbound.received_at,
           last_message_preview: preview_for(inbound),
           unread_count: 0
@@ -176,7 +176,7 @@ module Messaging
 
       def message_metadata(inbound)
         metadata = inbound.metadata.to_h.deep_stringify_keys
-        metadata["ig_media_id"] ||= inbound.ig_media_id if inbound.ig_media_id.present?
+        metadata["instagram_media_id"] ||= inbound.instagram_media_id if inbound.instagram_media_id.present?
         metadata["sku"] ||= inbound.sku if inbound.sku.present?
         metadata["comment_id"] ||= inbound.comment_id if inbound.comment_id.present?
         metadata["raw_event_type"] ||= raw_event_type(inbound)
@@ -196,8 +196,8 @@ module Messaging
           last_message_preview: preview_for(inbound),
           unread_count: conversation.unread_count + 1,
           customer_name: conversation.customer_name.presence || inbound.customer_name,
-          ig_media_id: conversation.ig_media_id.presence || inbound.ig_media_id,
-          opt_in_tryon_at: conversation.opt_in_tryon_at.presence || opt_in_tryon_at(inbound)
+          instagram_media_id: conversation.instagram_media_id.presence || inbound.instagram_media_id,
+          opt_in_try_on_at: conversation.opt_in_try_on_at.presence || opt_in_try_on_at(inbound)
         )
       end
 
@@ -221,9 +221,9 @@ module Messaging
           inbound.metadata[:handoff_requested]
       end
 
-      def opt_in_tryon_at(inbound)
-        raw = inbound.metadata["opt_in_tryon_at"] || inbound.metadata[:opt_in_tryon_at] ||
-              inbound.raw_payload["opt_in_tryon_at"]
+      def opt_in_try_on_at(inbound)
+        raw = inbound.metadata["opt_in_try_on_at"] || inbound.metadata[:opt_in_try_on_at] ||
+              inbound.raw_payload["opt_in_try_on_at"]
         return if raw.blank?
         return raw if raw.is_a?(Time) || raw.is_a?(ActiveSupport::TimeWithZone)
 
@@ -245,7 +245,7 @@ module Messaging
           content: message&.content,
           media_url: message&.media_url,
           sku: message&.metadata&.dig("sku"),
-          ig_media_id: message&.metadata&.dig("ig_media_id")
+          instagram_media_id: message&.metadata&.dig("instagram_media_id")
         }.compact
       end
 

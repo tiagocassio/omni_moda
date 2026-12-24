@@ -66,7 +66,7 @@ RSpec.describe "Agent runs RLS isolation" do
       OmniModa::TenantContext.with(tenant_a, branch: hq_a) do
         AgentRun.new(
           tenant: tenant_a, branch: second_branch_a, conversation: conversation_second_a,
-          status: "completed", prompt_tokens: 0, completion_tokens: 0, tool_calls_count: 0, latency_ms: 0
+          status: "completed", prompt_tokens: 0, completion_tokens: 0, tool_calls_count: 0, latency_milliseconds: 0
         ).save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)
@@ -75,7 +75,7 @@ RSpec.describe "Agent runs RLS isolation" do
       OmniModa::TenantContext.with(tenant_a, branch: hq_a) do
         AgentToolCall.new(
           tenant: tenant_a, branch: second_branch_a, agent_run: run_second_a, tool_name: "search_catalog",
-          arguments_json: {}, result_json: {}, duration_ms: 1, status: "ok"
+          arguments_json: {}, result_json: {}, duration_milliseconds: 1, status: "ok"
         ).save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)
@@ -84,7 +84,7 @@ RSpec.describe "Agent runs RLS isolation" do
       OmniModa::TenantContext.with(tenant_a, branch: hq_a) do
         AgentRun.new(
           tenant: tenant_b, branch: hq_b, conversation: conversation_hq_b,
-          status: "completed", prompt_tokens: 0, completion_tokens: 0, tool_calls_count: 0, latency_ms: 0
+          status: "completed", prompt_tokens: 0, completion_tokens: 0, tool_calls_count: 0, latency_milliseconds: 0
         ).save!(validate: false)
       end
     end.to raise_error(ActiveRecord::StatementInvalid, /row-level security/i)

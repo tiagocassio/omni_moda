@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Messaging::InstagramAdapter do
-  let(:tenant) { create(:tenant, ig_user_id: "1784") }
+  let(:tenant) { create(:tenant, instagram_user_id: "1784") }
   let(:branch) { within_tenant(tenant) { tenant.headquarters_branch } }
   subject(:adapter) { described_class.new(tenant: tenant, branch: branch) }
 
@@ -25,7 +25,7 @@ RSpec.describe Messaging::InstagramAdapter do
             "sender" => { "id" => "ig-user-1", "name" => "Ana" },
             "timestamp" => 1_735_000_000_000,
             "message" => { "mid" => "mid-1", "text" => "Ainda tem o vestido? SKU VEST-001" },
-            "ig_media_id" => "media-1"
+            "instagram_media_id" => "media-1"
           },
           {
             "sender" => { "id" => "ig-user-1" },
@@ -45,13 +45,13 @@ RSpec.describe Messaging::InstagramAdapter do
     expect(message.external_message_id).to eq("mid-1")
     expect(message.text).to eq("Ainda tem o vestido? SKU VEST-001")
     expect(message.sku).to eq("VEST-001")
-    expect(message.ig_media_id).to eq("media-1")
+    expect(message.instagram_media_id).to eq("media-1")
     expect(message.comment_id).to be_nil
     expect(message.metadata["raw_event_type"]).to eq("instagram_direct")
     expect(message.raw_payload).to include("object" => "instagram")
   end
 
-  it "parses comment webhooks with comment_id and ig_media_id" do
+  it "parses comment webhooks with comment_id and instagram_media_id" do
     payload = {
       "object" => "instagram",
       "entry" => [ {
@@ -76,7 +76,7 @@ RSpec.describe Messaging::InstagramAdapter do
     expect(message.customer_name).to eq("beatriz")
     expect(message.external_message_id).to eq("comment-1")
     expect(message.comment_id).to eq("comment-1")
-    expect(message.ig_media_id).to eq("media-42")
+    expect(message.instagram_media_id).to eq("media-42")
     expect(message.sku).to eq("VEST-002")
     expect(message.metadata["raw_event_type"]).to eq("instagram_comment")
   end

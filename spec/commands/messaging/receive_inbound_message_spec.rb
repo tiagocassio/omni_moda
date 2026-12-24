@@ -21,7 +21,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
       customer_name: "Ana",
       external_message_id: "mid-1",
       text: "Quero o vestido SKU: VEST-001",
-      ig_media_id: "media-1",
+      instagram_media_id: "media-1",
       comment_id: "comment-1",
       raw_payload: { "object" => "instagram" },
       metadata: { "raw_event_type" => "instagram_comment" }
@@ -41,13 +41,13 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
     expect(result.conversation.external_user_id).to eq("ig-sender-1")
     expect(result.conversation.customer_name).to eq("Ana")
     expect(result.conversation.product_variant_id).to eq(variant.id)
-    expect(result.conversation.ig_media_id).to eq("media-1")
+    expect(result.conversation.instagram_media_id).to eq("media-1")
     expect(result.message.direction).to eq("inbound")
     expect(result.message.status).to eq("received")
     expect(result.message.content).to eq("Quero o vestido SKU: VEST-001")
     expect(result.message.media_url).to be_nil
     expect(result.message.metadata).to include(
-      "ig_media_id" => "media-1",
+      "instagram_media_id" => "media-1",
       "sku" => "VEST-001",
       "comment_id" => "comment-1",
       "raw_event_type" => "instagram_comment"
@@ -117,7 +117,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
         tenant: tenant,
         branch: branch,
         inbound: inbound(text: "", media_url: "https://cdn.test/media.jpg",
-                         metadata: { "opt_in_tryon_at" => "2026-12-24T10:00:00Z" })
+                         metadata: { "opt_in_try_on_at" => "2026-12-24T10:00:00Z" })
       )
     end
 
@@ -125,7 +125,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
     expect(result.message.content).to eq("")
     expect(result.message.media_url).to eq("https://cdn.test/media.jpg")
     expect(result.conversation.last_message_preview).to eq("[Mídia]")
-    expect(result.conversation.opt_in_tryon_at).to be_present
+    expect(result.conversation.opt_in_try_on_at).to be_present
   end
 
   it "rolls back and returns a failure when the inbound content and media are blank" do

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe "Instagram webhooks", type: :request do
-  let!(:tenant) { create(:tenant, slug: "demo", ig_user_id: "1784") }
+  let!(:tenant) { create(:tenant, slug: "demo", instagram_user_id: "1784") }
   let!(:hq) { within_tenant(tenant) { tenant.headquarters_branch } }
 
   before do

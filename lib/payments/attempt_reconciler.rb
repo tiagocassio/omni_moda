@@ -65,7 +65,7 @@ module Payments
         order: @attempt.order,
         provider: @attempt.provider,
         external_reference: result.external_reference,
-        txid: result.txid,
+        transaction_id: result.transaction_id,
         qr_code_payload: result.qr_code_payload.to_s,
         status: "pending",
         amount_cents: result.amount_cents || @attempt.order.total_cents,
@@ -76,7 +76,7 @@ module Payments
       @attempt.update!(
         status: "succeeded",
         external_reference: result.external_reference,
-        txid: result.txid,
+        transaction_id: result.transaction_id,
         pix_payment_id: payment.id,
         finished_at: Time.current,
         metadata: @attempt.metadata.merge("reconciled" => true)

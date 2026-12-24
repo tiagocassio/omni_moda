@@ -56,7 +56,7 @@ RSpec.describe "Checkout Pix failover and ambiguous timeout", type: :model do
     allow(Payments::Providers::ValidapayProvider).to receive(:new)
       .and_return(adapter_raising(Payments::PixProvider::ApiError.new("offline", status: 503, code: "upstream_error")))
     result_value = Payments::PixProvider::Result.new(
-      success: true, provider: "asaas", external_reference: "PIX-ASAAS-1", txid: "TX-ASAAS-1",
+      success: true, provider: "asaas", external_reference: "PIX-ASAAS-1", transaction_id: "TX-ASAAS-1",
       qr_code_payload: "000201asaas", qr_code_url: nil, expires_at: 15.minutes.from_now,
       raw_payload: { "amount_cents" => 14_990 }, error: nil
     )

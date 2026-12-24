@@ -40,9 +40,9 @@ module Social
           return mark_failed(problem) if problem
         end
 
-        @post.update!(status: :creating_container, error_message: nil) unless @post.ig_container_id.present?
-        container_id = @post.ig_container_id.presence || create_container
-        @post.update!(ig_container_id: container_id, status: :processing)
+        @post.update!(status: :creating_container, error_message: nil) unless @post.instagram_container_id.present?
+        container_id = @post.instagram_container_id.presence || create_container
+        @post.update!(instagram_container_id: container_id, status: :processing)
 
         status_code = @client.container_status(container_id: container_id,
                                                access_token: @tenant.instagram_access_token)
@@ -88,7 +88,7 @@ module Social
         media_id = @client.publish_container(creation_id: container_id)
         attributes = {
           status: :published,
-          ig_media_id: media_id,
+          instagram_media_id: media_id,
           permalink: fetch_permalink(media_id),
           published_at: Time.current,
           error_message: nil
@@ -100,7 +100,7 @@ module Social
           OmniModa::KafkaTopics::SOCIAL_POST_PUBLISHED,
           social_post_id: @post.id,
           product_id: @post.product_id,
-          ig_media_id: @post.ig_media_id,
+          instagram_media_id: @post.instagram_media_id,
           permalink: @post.permalink,
           published_at: @post.published_at&.iso8601
         )
@@ -108,7 +108,7 @@ module Social
       end
 
       def fetch_permalink(media_id)
-        @client.media_permalink(ig_media_id: media_id)
+        @client.media_permalink(instagram_media_id: media_id)
       rescue Social::InstagramClient::Error
         nil
       end

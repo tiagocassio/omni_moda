@@ -18,7 +18,7 @@ module Ai
           tenant: tenant,
           branch: variant.branch,
           conversation: conversation,
-          external_customer_ref: external_customer_ref,
+          external_customer_reference: external_customer_reference,
           quantity: quantity,
           ttl_minutes: options[:ttl_minutes],
           metadata: { "source" => "ai_agent", "agent_run_id" => agent_run&.id }.compact
@@ -71,8 +71,8 @@ module Ai
         Integer(options[:quantity] || 1, exception: false) || 1
       end
 
-      def external_customer_ref
-        options[:external_customer_ref].to_s.strip.presence ||
+      def external_customer_reference
+        options[:external_customer_reference].to_s.strip.presence ||
           conversation&.external_user_id.presence ||
           "ai-agent"
       end

@@ -26,7 +26,7 @@ RSpec.describe Payments::ChargeProcessor do
       success: true,
       provider: provider,
       external_reference: reference,
-      txid: "TX-#{SecureRandom.hex(3)}",
+      transaction_id: "TX-#{SecureRandom.hex(3)}",
       qr_code_payload: "000201#{provider}",
       qr_code_url: nil,
       expires_at: 15.minutes.from_now,
@@ -68,9 +68,9 @@ RSpec.describe Payments::ChargeProcessor do
     attempt = within_tenant(tenant, branch: branch) { PaymentAttempt.order(:started_at).last }
     expect(attempt).to have_attributes(
       provider: "validapay", status: "succeeded", payment_integration: validapay,
-      external_reference: result.external_reference, txid: result.txid, error_code: nil
+      external_reference: result.external_reference, transaction_id: result.transaction_id, error_code: nil
     )
-    expect(attempt.duration_ms).to be >= 0
+    expect(attempt.duration_milliseconds).to be >= 0
   end
 
   it "fails over to Asaas when ValidaPay returns a 5xx availability error" do

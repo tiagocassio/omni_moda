@@ -95,15 +95,15 @@ module Webhooks
     def tenant_and_branch_for_instagram(payload)
       account_ids = Array(payload["entry"]).filter_map { |entry| entry["id"].presence }
       if account_ids.empty?
-        account_ids = [ payload["ig_user_id"].presence, payload["account_id"].presence ].compact
+        account_ids = [ payload["instagram_user_id"].presence, payload["account_id"].presence ].compact
       end
 
       account_ids.each do |account_id|
-        tenant = Tenant.find_by(ig_user_id: account_id)
+        tenant = Tenant.find_by(instagram_user_id: account_id)
         return [ tenant, default_branch_for(tenant) ] if tenant
 
         Tenant.find_each do |candidate|
-          branch = branch_by(candidate, :ig_user_id, account_id)
+          branch = branch_by(candidate, :instagram_user_id, account_id)
           return [ candidate, branch ] if branch
         end
       end

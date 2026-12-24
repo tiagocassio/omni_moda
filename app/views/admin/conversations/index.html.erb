@@ -157,9 +157,9 @@
                       variant: :accent
                     ) %>
               <% end %>
-              <% if @selected_conversation.ig_media_id.present? %>
+              <% if @selected_conversation.instagram_media_id.present? %>
                 <%= render Ui::BadgeComponent.new(
-                      text: t("admin.conversations.badges.ig_media_id", id: @selected_conversation.ig_media_id),
+                      text: t("admin.conversations.badges.instagram_media_id", id: @selected_conversation.instagram_media_id),
                       variant: :ghost
                     ) %>
               <% end %>

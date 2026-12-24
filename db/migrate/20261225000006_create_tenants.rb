@@ -13,7 +13,7 @@ class CreateTenants < ActiveRecord::Migration[8.1]
       t.string :whatsapp_phone
       t.string :instagram_handle
       t.text :bio
-      t.string :ig_user_id
+      t.string :instagram_user_id
       t.text :webhook_verify_token
       t.string :whatsapp_phone_number_id
       t.string :whatsapp_business_account_id

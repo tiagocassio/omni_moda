@@ -21,13 +21,13 @@ class SocialPost < ApplicationRecord
     failed: "failed"
   }, default: "draft", validate: true
 
-  normalizes :ig_media_id, :ig_container_id, :permalink, :highlight_category, :video_url,
+  normalizes :instagram_media_id, :instagram_container_id, :permalink, :highlight_category, :video_url,
              with: ->(value) { value.to_s.strip.presence }
   normalizes :caption, with: ->(value) { value.to_s.strip.presence }
 
   before_validation :assign_highlight_category, on: :create, if: :stories?
 
-  validates :ig_media_id, uniqueness: { scope: :tenant_id }, allow_nil: true
+  validates :instagram_media_id, uniqueness: { scope: :tenant_id }, allow_nil: true
   validate :product_belongs_to_tenant
 
   scope :recent, -> { order(created_at: :desc) }

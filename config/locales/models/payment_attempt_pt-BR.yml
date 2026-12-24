@@ -14,10 +14,10 @@ pt-BR:
         provider: "Provedor"
         status: "Status"
         external_reference: "Referência externa"
-        txid: "Identificador da cobrança"
+        transaction_id: "Identificador da cobrança"
         error_code: "Código do erro"
         error_message: "Mensagem do erro"
-        duration_ms: "Duração em milissegundos"
+        duration_milliseconds: "Duração em milissegundos"
         metadata: "Metadados"
         started_at: "Iniciada em"
         finished_at: "Finalizada em"
@@ -31,6 +31,6 @@ pt-BR:
               inclusion: "não é um método de pagamento válido"
             provider:
               blank: "não pode ficar em branco"
-            duration_ms:
+            duration_milliseconds:
               greater_than_or_equal_to: "deve ser maior ou igual a %{count}"
               not_an_integer: "deve ser um número inteiro"

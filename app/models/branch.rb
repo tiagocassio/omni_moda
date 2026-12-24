@@ -23,7 +23,7 @@ class Branch < ApplicationRecord
   normalizes :code, with: ->(code) { code.to_s.strip.upcase.presence }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
   normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
-  normalizes :ig_user_id, :whatsapp_phone_number_id, :whatsapp_base_url,
+  normalizes :instagram_user_id, :whatsapp_phone_number_id, :whatsapp_base_url,
              with: ->(value) { value.to_s.strip.presence }
 
   # Branch credentials override tenant defaults for multi-branch stores.

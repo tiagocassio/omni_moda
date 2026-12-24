@@ -16,7 +16,7 @@ FactoryBot.define do
 
     trait :instagram do
       channel { "instagram" }
-      sequence(:ig_media_id) { |n| "ig-media-#{n}" }
+      sequence(:instagram_media_id) { |n| "ig-media-#{n}" }
     end
 
     trait :handoff do

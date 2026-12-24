@@ -64,18 +64,18 @@ RSpec.describe Ai::CatalogRetriever do
       expect(result.products).to be_empty
     end
 
-    it "resolves ig_media_id through social_posts" do
+    it "resolves instagram_media_id through social_posts" do
       OmniModa::TenantContext.with(tenant, branch: branch) do
-        create(:social_post, tenant: tenant, branch: branch, product: product, ig_media_id: "media-777",
+        create(:social_post, tenant: tenant, branch: branch, product: product, instagram_media_id: "media-777",
                status: "published", media_type: "image")
       end
 
       result = within_tenant(tenant, branch: branch) do
-        ask(ig_media_id: "media-777", branch: branch)
+        ask(instagram_media_id: "media-777", branch: branch)
       end
 
       expect(result.exact_match).to be(true)
-      expect(result.match_type).to eq("ig_media_id")
+      expect(result.match_type).to eq("instagram_media_id")
       expect(result.product.id).to eq(product.id)
       expect(result.variant).to be_present
     end

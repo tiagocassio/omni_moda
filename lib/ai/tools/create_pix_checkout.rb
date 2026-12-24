@@ -36,7 +36,7 @@ module Ai
             pix_status: payment.status,
             provider: payment.provider,
             external_reference: payment.external_reference,
-            txid: payment.txid,
+            transaction_id: payment.transaction_id,
             qr_code_payload: payment.qr_code_payload,
             expires_at: payment.expires_at&.iso8601,
             reservation_id: result.reservation&.id,

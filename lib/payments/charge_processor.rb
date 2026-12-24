@@ -87,8 +87,8 @@ module Payments
       attempt.update!(
         status: "succeeded",
         external_reference: result.external_reference,
-        txid: result.txid,
-        duration_ms: elapsed_ms(started_at),
+        transaction_id: result.transaction_id,
+        duration_milliseconds: elapsed_ms(started_at),
         finished_at: Time.current,
         metadata: { "qr_code_url_present" => result.qr_code_url.present? }
       )
@@ -99,7 +99,7 @@ module Payments
         status: status,
         error_code: error_code_for(error),
         error_message: error.message.to_s.truncate(500),
-        duration_ms: elapsed_ms(started_at),
+        duration_milliseconds: elapsed_ms(started_at),
         finished_at: Time.current
       )
     end

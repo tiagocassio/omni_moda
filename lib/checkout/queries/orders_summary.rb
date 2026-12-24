@@ -64,7 +64,7 @@ module Checkout
             AND stock_reservations.tenant_id = :tenant_id
             AND (:reservation_status = '' OR stock_reservations.status = :reservation_status)
             AND (:branch_id = '' OR stock_reservations.branch_id = NULLIF(:branch_id, '')::uuid)
-            AND (:q = '' OR COALESCE(stock_reservations.external_customer_ref, '') ILIKE :pattern)
+            AND (:q = '' OR COALESCE(stock_reservations.external_customer_reference, '') ILIKE :pattern)
         )
         SELECT filtered.id
         FROM filtered
@@ -78,7 +78,7 @@ module Checkout
           WHERE stock_reservations.id IN ({{scope}})
             AND stock_reservations.tenant_id = :tenant_id
             AND (:branch_id = '' OR stock_reservations.branch_id = NULLIF(:branch_id, '')::uuid)
-            AND (:q = '' OR COALESCE(stock_reservations.external_customer_ref, '') ILIKE :pattern)
+            AND (:q = '' OR COALESCE(stock_reservations.external_customer_reference, '') ILIKE :pattern)
         )
         SELECT filtered.status, COUNT(*) AS total
         FROM filtered

@@ -6,11 +6,11 @@ module Checkout
       Result = Data.define(:success, :order, :pix_payment, :error)
 
       def initialize(pix_payment: nil, payment: nil, pix_payment_id: nil, external_reference: nil,
-                     txid: nil, payload: {}, paid_at: nil)
+                     transaction_id: nil, payload: {}, paid_at: nil)
         @pix_payment = pix_payment || payment
         @pix_payment_id = pix_payment_id
         @external_reference = external_reference.to_s.presence
-        @txid = txid.to_s.presence
+        @transaction_id = transaction_id.to_s.presence
         @payload = payload.to_h.deep_stringify_keys
         @paid_at = paid_at
       end
@@ -65,8 +65,8 @@ module Checkout
         if @pix_payment_id.present?
           return scope.find_by(id: @pix_payment_id)
         end
-        if @txid.present?
-          payment = scope.find_by(txid: @txid)
+        if @transaction_id.present?
+          payment = scope.find_by(transaction_id: @transaction_id)
           return payment if payment
         end
         scope.find_by(external_reference: @external_reference) if @external_reference.present?
@@ -116,7 +116,7 @@ module Checkout
             paid_at: order.paid_at&.iso8601,
             pix_payment_id: payment.id,
             external_reference: payment.external_reference,
-            txid: payment.txid
+            transaction_id: payment.transaction_id
           }.compact,
           branch_id: order.branch_id
         )

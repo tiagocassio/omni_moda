@@ -247,7 +247,7 @@ Kafka (KRaft mode) carries CQRS **domain events**; Solid Queue keeps background 
 ## Instagram publishing and highlights
 
 - Each store configures its own Instagram professional account credentials in
-  `tenants`: `ig_user_id` and the encrypted `instagram_access_token` (Active Record
+  `tenants`: `instagram_user_id` and the encrypted `instagram_access_token` (Active Record
   Encryption). When they are missing in development/test, or when
   `INSTAGRAM_STUB=true`, `Social::InstagramClient` runs in stub mode so the whole
   publishing flow can be exercised without a Meta app. `INSTAGRAM_STUB=false` forces
@@ -266,13 +266,13 @@ Kafka (KRaft mode) carries CQRS **domain events**; Solid Queue keeps background 
   available sizes, `/s/:store_slug` link), creates the media container (`IMAGE`,
   `CAROUSEL` with child containers per photo, `REELS`, `STORIES`), polls
   `status_code` by re-enqueueing itself every 10 seconds (max 10 attempts, never
-  sleeping inside the worker), publishes the container and stores `ig_media_id`,
+  sleeping inside the worker), publishes the container and stores `instagram_media_id`,
   `permalink`, `status: published` and `published_at`. Rate limits and network errors
   retry with polynomial backoff; exhausted retries and API errors mark the post
   `failed` with a sanitized `error_message`.
 - `social_posts` has `tenant_id` with the same `tenant_isolation` RLS policy, check
   constraints for `media_type`/`status` and a partial unique index on
-  `(tenant_id, ig_media_id)`. `photo_attachment_ids` stores the selected Active
+  `(tenant_id, instagram_media_id)`. `photo_attachment_ids` stores the selected Active
   Storage attachments (empty means all product photos); `video_url` feeds Reels and
   video Stories.
 - Admin UI: the product page has a **Publicar no Instagram** modal (format, editable

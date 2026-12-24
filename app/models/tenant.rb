@@ -26,7 +26,7 @@ class Tenant < ApplicationRecord
   normalizes :slug, with: ->(slug) { slug.to_s.strip.downcase }
   normalizes :whatsapp_phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").presence }
   normalizes :instagram_handle, with: ->(handle) { handle.to_s.strip.delete_prefix("@").downcase.presence }
-  normalizes :ig_user_id, :whatsapp_phone_number_id, :whatsapp_business_account_id,
+  normalizes :instagram_user_id, :whatsapp_phone_number_id, :whatsapp_business_account_id,
              :whatsapp_base_url, with: ->(value) { value.to_s.strip.downcase.presence }
 
   validates :name, presence: true

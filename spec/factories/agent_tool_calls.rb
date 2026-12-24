@@ -8,7 +8,7 @@ FactoryBot.define do
     tool_name { "lookup_product_by_sku" }
     arguments_json { { "sku" => "VEST-001" } }
     result_json { { "found" => true, "available_stock" => 3 } }
-    duration_ms { 12 }
+    duration_milliseconds { 12 }
     status { "ok" }
 
     to_create do |instance|

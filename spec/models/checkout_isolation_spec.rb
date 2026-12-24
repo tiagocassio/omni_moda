@@ -87,7 +87,7 @@ RSpec.describe "Checkout RLS isolation" do
     expect do
       OmniModa::TenantContext.with(tenant_a, branch: hq_a) do
         StockReservation.new(
-          tenant: tenant_a, branch: second_a, product_variant: variant_second_a, external_customer_ref: "x",
+          tenant: tenant_a, branch: second_a, product_variant: variant_second_a, external_customer_reference: "x",
           quantity: 1, status: "active", expires_at: 5.minutes.from_now, metadata: {}
         ).save!(validate: false)
       end

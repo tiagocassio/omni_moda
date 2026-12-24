@@ -130,7 +130,7 @@ module Checkout
           tenant: @tenant,
           branch: @branch,
           conversation: @conversation,
-          external_customer_ref: customer_contact,
+          external_customer_reference: customer_contact,
           quantity: quantity,
           metadata: @metadata
         )
@@ -178,7 +178,7 @@ module Checkout
           order: order,
           provider: result.provider,
           external_reference: result.external_reference,
-          txid: result.txid,
+          transaction_id: result.transaction_id,
           qr_code_payload: result.qr_code_payload,
           status: "pending",
           amount_cents: order.total_cents,

@@ -33,7 +33,7 @@ RSpec.describe Checkout::Commands::ConfirmPixPayment do
     allow(Ai::ChatClient).to receive(:call).and_call_original
 
     result = within_tenant(tenant, branch: branch) do
-      CommandBus.dispatch(described_class, pix_payment: payment, payload: { "status" => "paid", "txid" => payment.txid })
+      CommandBus.dispatch(described_class, pix_payment: payment, payload: { "status" => "paid", "transaction_id" => payment.transaction_id })
     end
 
     expect(result.success).to be(true)
@@ -67,7 +67,7 @@ RSpec.describe Checkout::Commands::ConfirmPixPayment do
     end
   end
 
-  it "finds the payment by external_reference or txid and reports missing payments" do
+  it "finds the payment by external_reference or transaction_id and reports missing payments" do
     order_result = create_order!
     payment = order_result.pix_payment
 

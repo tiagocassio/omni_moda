@@ -5,8 +5,8 @@ RSpec.describe "Social posts tenant isolation through Row-Level Security" do
   let(:tenant_b) { create(:tenant, slug: "store-b") }
   let!(:product_a) { create(:product, tenant: tenant_a) }
   let!(:product_b) { create(:product, tenant: tenant_b) }
-  let!(:post_a) { create(:social_post, tenant: tenant_a, product: product_a, ig_media_id: "media-a") }
-  let!(:post_b) { create(:social_post, tenant: tenant_b, product: product_b, ig_media_id: "media-b") }
+  let!(:post_a) { create(:social_post, tenant: tenant_a, product: product_a, instagram_media_id: "media-a") }
+  let!(:post_b) { create(:social_post, tenant: tenant_b, product: product_b, instagram_media_id: "media-b") }
 
   it "fails closed without a tenant context" do
     expect(SocialPost.count).to eq(0)

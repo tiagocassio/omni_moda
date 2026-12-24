@@ -188,7 +188,7 @@
   `customer.phone`, `customer.email`. `expiration`/COBV is sent only when the full
   `documentNumber` + `name` + `cep` trio is present because ValidaPay rejects partial
   COBV customer data. The provider extracts `emv` (also `copy_and_paste` for older
-  payloads) as `qr_code_payload`, `qrCode`/`qr_code_url`, the charge id as `txid` and
+  payloads) as `qr_code_payload`, `qrCode`/`qr_code_url`, the charge id as `transaction_id` and
   metadata `external_reference`. The adapter receives the global integration plus the
   branch receiving settings for reconciliation. In production a ValidaPay
   configuration/HTTP/timeout problem raises `Payments::PixProvider::ConfigurationError`
@@ -198,7 +198,7 @@
   `priority` and skipping disabled routes/inactive integrations).
   `Payments::ChargeProcessor` tries each provider in order, records one
   `payment_attempts` row per attempt (tenant/branch scoped with RLS) with `provider`,
-  `status`, `error_code`, `duration_ms`, `external_reference` and `txid`, and links the
+  `status`, `error_code`, `duration_milliseconds`, `external_reference` and `transaction_id`, and links the
   winning attempt to the `pix_payments` row (`payment_attempts.pix_payment_id` /
   `pix_payments.winning_attempt`). Availability failures (network errors, 401/403,
   408, 429, 5xx, missing configuration) fail over to the next route; payload
@@ -267,7 +267,7 @@
   (`RESERVATION_TTL_MINUTES`, default 15) and release reserved variant stock.
 - Reconciliation steps:
   1. Inspect `GET /admin/orders` and `GET /admin/reservations`; open an order to compare
-     `pix_payments` status, `provider`, `txid`, `external_reference` and reservation
+     `pix_payments` status, `provider`, `transaction_id`, `external_reference` and reservation
      expiry. Inspect `payment_attempts` for that order (inside the tenant context) to
      see failed fallback providers and any `unknown` attempt before taking action.
   2. For missing webhooks, locate the provider transaction by `chargeId`/`txid` or
@@ -296,7 +296,7 @@
   closed without an active, non-expired `try_on_consents` record for the branch,
   channel and external user. Consent versions default to `TRY_ON_CONSENT_VERSION`
   (default `1.0`) and expire after `TRY_ON_CONSENT_DAYS` (default 365).
-  `GrantConsent`/`RevokeConsent` also sync `conversations.opt_in_tryon_at` and emit
+  `GrantConsent`/`RevokeConsent` also sync `conversations.opt_in_try_on_at` and emit
   `try_on.consent_granted` / `try_on.consent_revoked`.
 - Storefront customers opt in and upload photos at `/s/:store_slug`; only hashes of IP
   and user-agent are stored, never raw values. Raw source/result images are Active

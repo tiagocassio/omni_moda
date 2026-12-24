@@ -4,8 +4,8 @@ class CreateSocialPosts < ActiveRecord::Migration[8.1]
       t.references :tenant, type: :uuid, null: false, foreign_key: true
       t.references :product, type: :uuid, null: false, foreign_key: true
       t.references :branch, type: :uuid, null: false, foreign_key: true
-      t.string :ig_media_id
-      t.string :ig_container_id
+      t.string :instagram_media_id
+      t.string :instagram_container_id
       t.string :media_type, null: false, default: "image"
       t.string :status, null: false, default: "draft"
       t.text :caption
@@ -24,8 +24,8 @@ class CreateSocialPosts < ActiveRecord::Migration[8.1]
     add_check_constraint :social_posts,
                          "status IN ('draft', 'creating_container', 'processing', 'published', 'failed')",
                          name: "social_posts_status_valid"
-    add_index :social_posts, [ :tenant_id, :ig_media_id ], unique: true,
-              where: "ig_media_id IS NOT NULL"
+    add_index :social_posts, [ :tenant_id, :instagram_media_id ], unique: true,
+              where: "instagram_media_id IS NOT NULL"
     add_index :social_posts, [ :tenant_id, :branch_id ]
     add_index :social_posts, [ :tenant_id, :media_type ]
     add_index :social_posts, [ :tenant_id, :status ]

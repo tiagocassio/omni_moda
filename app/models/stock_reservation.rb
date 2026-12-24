@@ -14,9 +14,9 @@ class StockReservation < ApplicationRecord
   enum :status, { active: "active", converted: "converted", expired: "expired", cancelled: "cancelled" },
        default: "active", validate: true
 
-  normalizes :external_customer_ref, with: ->(value) { value.to_s.strip.presence }
+  normalizes :external_customer_reference, with: ->(value) { value.to_s.strip.presence }
 
-  validates :external_customer_ref, presence: true
+  validates :external_customer_reference, presence: true
   validates :quantity, numericality: { only_integer: true, greater_than: 0 }
   validates :expires_at, presence: true
   validate :product_variant_matches_tenant_and_branch

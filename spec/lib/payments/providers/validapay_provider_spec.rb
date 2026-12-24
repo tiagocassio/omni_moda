@@ -115,7 +115,7 @@ RSpec.describe Payments::Providers::ValidapayProvider do
     expect(result.success).to be(true)
     expect(result.provider).to eq("validapay")
     expect(result.external_reference).to eq("PIX-FROM-PROVIDER")
-    expect(result.txid).to eq("cha_1771511282731_validapay")
+    expect(result.transaction_id).to eq("cha_1771511282731_validapay")
     expect(result.qr_code_payload).to eq("00020101021226580014BR.GOV.BCB.PIX0136charge")
     expect(result.qr_code_url).to eq("data:image/png;base64,abc123")
     expect(result.expires_at).to be_within(1.second).of(expires_at)
@@ -187,7 +187,7 @@ RSpec.describe Payments::Providers::ValidapayProvider do
 
     expect(result.qr_code_payload).to eq("copy-paste-code")
     expect(result.qr_code_url).to eq("https://cdn.example.test/qr.png")
-    expect(result.txid).to eq("txid-123")
+    expect(result.transaction_id).to eq("txid-123")
     expect(result.external_reference).to eq("external-ref-123")
     expect(WebMock).to have_requested(:post, token_url).twice
   end

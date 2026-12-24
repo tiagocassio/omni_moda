@@ -4,7 +4,7 @@ module Checkout
   class ConfirmPixPaymentJob < ApplicationJob
     queue_as :default
 
-    def perform(tenant_id:, pix_payment_id: nil, payment_id: nil, external_reference: nil, txid: nil, payload: {})
+    def perform(tenant_id:, pix_payment_id: nil, payment_id: nil, external_reference: nil, transaction_id: nil, payload: {})
       tenant = Tenant.find_by(id: tenant_id)
       return if tenant.nil?
 
@@ -13,7 +13,7 @@ module Checkout
           Checkout::Commands::ConfirmPixPayment,
           pix_payment_id: pix_payment_id || payment_id,
           external_reference: external_reference,
-          txid: txid,
+          transaction_id: transaction_id,
           payload: payload
         )
       end

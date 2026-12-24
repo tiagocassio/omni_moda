@@ -63,9 +63,9 @@
                   size: :xs
                 ) %>
           <% end %>
-          <% if conversation.ig_media_id.present? %>
+          <% if conversation.instagram_media_id.present? %>
             <%= render Ui::BadgeComponent.new(
-                  text: t("admin.conversations.badges.ig_media_id", id: conversation.ig_media_id),
+                  text: t("admin.conversations.badges.instagram_media_id", id: conversation.instagram_media_id),
                   variant: :ghost,
                   size: :xs
                 ) %>

@@ -97,7 +97,7 @@ module TryOn
         conversation = @conversation || consent.conversation
         return if conversation.nil?
 
-        conversation.update!(opt_in_tryon_at: timestamp)
+        conversation.update!(opt_in_try_on_at: timestamp)
       end
 
       def record_granted_event(consent)

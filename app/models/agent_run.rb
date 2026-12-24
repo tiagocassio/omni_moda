@@ -30,7 +30,7 @@ class AgentRun < ApplicationRecord
   normalizes :model_name, :error_message, with: ->(value) { value.to_s.strip.presence }
   normalizes :response_text, with: ->(value) { value.to_s.strip.presence }
 
-  validates :prompt_tokens, :completion_tokens, :tool_calls_count, :latency_ms,
+  validates :prompt_tokens, :completion_tokens, :tool_calls_count, :latency_milliseconds,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :conversation_belongs_to_tenant_and_branch
   validate :inbound_message_belongs_to_conversation

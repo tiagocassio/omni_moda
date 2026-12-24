@@ -7,7 +7,7 @@ module Ai
   # tenant context so RLS fails closed outside OmniModa::TenantContext.with.
   class CatalogRetriever < ApplicationQuery
     Result = Data.define(
-      :products, :product, :variant, :exact_match, :match_type, :query, :sku, :ig_media_id
+      :products, :product, :variant, :exact_match, :match_type, :query, :sku, :instagram_media_id
     ) do
       def results = products
       def matches = products
@@ -48,7 +48,7 @@ module Ai
           AND p.tenant_id = :tenant_id
           AND p.active = TRUE
           AND sp.tenant_id = :tenant_id
-          AND sp.ig_media_id = :ig_media_id
+          AND sp.instagram_media_id = :instagram_media_id
           AND (:branch_id IS NULL OR sp.branch_id = CAST(:branch_id AS uuid))
         ORDER BY sp.created_at DESC, sp.id DESC
         LIMIT 1
@@ -122,12 +122,12 @@ module Ai
 
     private_constant :EXACT_SKU_SQL, :EXACT_MEDIA_SQL, :HYBRID_SQL
 
-    def initialize(tenant:, query: nil, sku: nil, ig_media_id: nil, category: nil, branch: nil,
+    def initialize(tenant:, query: nil, sku: nil, instagram_media_id: nil, category: nil, branch: nil,
                    branch_id: nil, limit: DEFAULT_LIMIT, scope: nil, max_distance: MAX_DISTANCE)
       @tenant = tenant
       @query = query.to_s.strip
       @sku = sku.to_s.strip.presence
-      @ig_media_id = ig_media_id.to_s.strip.presence
+      @instagram_media_id = instagram_media_id.to_s.strip.presence
       @category = category.to_s.strip
       @branch = branch
       @branch_id = branch&.id.presence || branch_id.to_s.presence
@@ -152,7 +152,7 @@ module Ai
         match_type: products.any? ? "hybrid" : "none",
         query: @query,
         sku: @sku,
-        ig_media_id: @ig_media_id
+        instagram_media_id: @instagram_media_id
       )
     end
 
@@ -171,13 +171,13 @@ module Ai
                  branch_id: row["branch_id"] } if row
       end
 
-      return if @ig_media_id.blank?
+      return if @instagram_media_id.blank?
 
-      rows = select_all(EXACT_MEDIA_SQL, { tenant_id: @tenant.id, ig_media_id: @ig_media_id, branch_id: @branch_id })
+      rows = select_all(EXACT_MEDIA_SQL, { tenant_id: @tenant.id, instagram_media_id: @instagram_media_id, branch_id: @branch_id })
       row = rows.first
       return unless row
 
-      { kind: "ig_media_id", sku: nil, product_id: row["product_id"], variant_id: nil, branch_id: row["branch_id"] }
+      { kind: "instagram_media_id", sku: nil, product_id: row["product_id"], variant_id: nil, branch_id: row["branch_id"] }
     end
 
     def build_exact_result(exact)
@@ -193,7 +193,7 @@ module Ai
         match_type: exact[:kind],
         query: @query,
         sku: exact[:sku] || variant&.sku,
-        ig_media_id: @ig_media_id
+        instagram_media_id: @instagram_media_id
       )
     end
 
@@ -268,7 +268,7 @@ module Ai
         match_type: "none",
         query: @query,
         sku: @sku,
-        ig_media_id: @ig_media_id
+        instagram_media_id: @instagram_media_id
       )
     end
 

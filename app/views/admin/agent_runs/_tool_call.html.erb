@@ -11,7 +11,7 @@
           style: :soft,
           size: :xs
         ) %>
-    <span class="text-xs tabular-nums text-accent"><%= t("admin.agent_runs.index.latency_ms", ms: tool_call.duration_ms) %></span>
+    <span class="text-xs tabular-nums text-accent"><%= t("admin.agent_runs.index.latency_milliseconds", ms: tool_call.duration_milliseconds) %></span>
     <% if sku.present? %>
       <%= render Ui::BadgeComponent.new(
             text: t("admin.agent_runs.show.sku", sku: sku),

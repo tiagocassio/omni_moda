@@ -8,7 +8,7 @@ FactoryBot.define do
       association :product_variant, product: association(:product, tenant: tenant), tenant: tenant, branch: branch
     end
     conversation { nil }
-    sequence(:external_customer_ref) { |n| "customer-#{n}" }
+    sequence(:external_customer_reference) { |n| "customer-#{n}" }
     quantity { 1 }
     status { "active" }
     expires_at { 15.minutes.from_now }

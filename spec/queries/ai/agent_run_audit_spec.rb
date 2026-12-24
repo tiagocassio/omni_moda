@@ -15,22 +15,22 @@ RSpec.describe Ai::Queries::AgentRunAudit do
   end
   let!(:run_completed) do
     create(:agent_run, tenant: tenant, branch: hq, conversation: conversation_hq, status: "completed",
-           latency_ms: 450, prompt_tokens: 100, completion_tokens: 40, tool_calls_count: 1)
+           latency_milliseconds: 450, prompt_tokens: 100, completion_tokens: 40, tool_calls_count: 1)
   end
   let!(:run_failed) do
-    create(:agent_run, :failed, tenant: tenant, branch: hq, conversation: conversation_hq, latency_ms: 80,
+    create(:agent_run, :failed, tenant: tenant, branch: hq, conversation: conversation_hq, latency_milliseconds: 80,
            error_message: "boom", response_text: nil)
   end
   let!(:run_second) do
     create(:agent_run, tenant: tenant, branch: second_branch, conversation: conversation_second, status: "handoff",
-           latency_ms: 200, response_text: "Atendimento humano")
+           latency_milliseconds: 200, response_text: "Atendimento humano")
   end
   let!(:other_tenant_run) do
     create(:agent_run, tenant: create(:tenant), status: "completed")
   end
   let!(:tool_call) do
     create(:agent_tool_call, agent_run: run_completed, tenant: tenant, branch: hq, tool_name: "lookup_product_by_sku",
-           result_json: { "available_stock" => 3, "sku" => "VEST-001" }, duration_ms: 33)
+           result_json: { "available_stock" => 3, "sku" => "VEST-001" }, duration_milliseconds: 33)
   end
 
   def query(params = {})

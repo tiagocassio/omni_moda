@@ -234,7 +234,7 @@
                   <p class="truncate text-xs text-accent"><%= reservation.product_variant&.product&.name %></p>
                 </td>
                 <td class="whitespace-nowrap text-right font-mono tabular-nums"><%= reservation.quantity %></td>
-                <td class="max-lg:hidden max-w-44 truncate text-xs"><%= reservation.external_customer_ref %></td>
+                <td class="max-lg:hidden max-w-44 truncate text-xs"><%= reservation.external_customer_reference %></td>
                 <td class="max-md:hidden whitespace-nowrap text-xs"><%= reservation.branch&.name %></td>
                 <td class="whitespace-nowrap font-mono text-xs tabular-nums"><%= l(reservation.expires_at, format: :short) %></td>
                 <td class="max-lg:hidden whitespace-nowrap font-mono text-xs tabular-nums">

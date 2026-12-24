@@ -25,7 +25,7 @@ RSpec.describe "Admin conversations", type: :request do
     it "shows the split inbox with channel/status filters, badges and reply form" do
       conversation = create(:conversation, :instagram, tenant: tenant, branch: hq, customer_name: "Ana Souza",
                             external_user_id: "ig-ana", product: product, product_variant: variant,
-                            ig_media_id: "media-42")
+                            instagram_media_id: "media-42")
       create(:message, tenant: tenant, conversation: conversation, branch: hq, content: "Ainda tem o vestido?")
       sign_in(owner)
 

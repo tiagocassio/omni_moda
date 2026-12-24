@@ -22,9 +22,9 @@ RSpec.describe Checkout::ConfirmPixPaymentJob, type: :job do
     payment = order_result.pix_payment
 
     described_class.perform_now(tenant_id: tenant.id, pix_payment_id: payment.id,
-                                payload: { "status" => "paid", "txid" => payment.txid })
+                                payload: { "status" => "paid", "transaction_id" => payment.transaction_id })
     described_class.perform_now(tenant_id: tenant.id, pix_payment_id: payment.id,
-                                payload: { "status" => "paid", "txid" => payment.txid })
+                                payload: { "status" => "paid", "transaction_id" => payment.transaction_id })
 
     within_tenant(tenant, branch: branch) do
       expect(payment.reload.status).to eq("paid")

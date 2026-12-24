@@ -11,7 +11,7 @@ RSpec.describe Messaging::InboundMessage do
       external_message_id: "  mid-1  ",
       text: "  Olá  ",
       media_url: "  https://cdn.test/a.jpg  ",
-      ig_media_id: "media-1",
+      instagram_media_id: "media-1",
       comment_id: "comment-1",
       raw_payload: { "object" => "instagram" },
       metadata: { handoff_requested: "true" }
@@ -23,7 +23,7 @@ RSpec.describe Messaging::InboundMessage do
     expect(message.external_message_id).to eq("mid-1")
     expect(message.text).to eq("Olá")
     expect(message.media_url).to eq("https://cdn.test/a.jpg")
-    expect(message.ig_media_id).to eq("media-1")
+    expect(message.instagram_media_id).to eq("media-1")
     expect(message.comment_id).to eq("comment-1")
     expect(message.raw_payload).to eq({ "object" => "instagram" })
     expect(message.metadata).to eq({ "handoff_requested" => "true" })
