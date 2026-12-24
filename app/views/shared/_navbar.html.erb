@@ -1,44 +1,82 @@
-<header class="border-b border-base-300 bg-base-100">
-  <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:px-6">
-    <div class="flex items-center gap-2">
-      <%= link_to root_path, class: "btn btn-ghost btn-sm gap-2 rounded-field px-2 font-display text-lg font-semibold tracking-tight" do %>
+<header class="sticky top-0 z-10 border-b border-base-300 bg-base-100">
+  <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-6">
+    <div class="flex min-w-0 items-center gap-3">
+      <%= link_to root_path, class: "inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight" do %>
         <span class="inline-flex h-8 w-8 items-center justify-center rounded-sm bg-primary text-xs font-bold text-primary-content">OM</span>
         <span><%= t("navigation.brand") %></span>
       <% end %>
       <% if current_tenant %>
+        <span class="hidden h-4 w-px bg-base-300 sm:inline-block" aria-hidden="true"></span>
         <%= render Ui::BadgeComponent.new(
               text: current_tenant.name,
               variant: :neutral,
-              html: { class: "hidden sm:inline-flex" }
+              html: { class: "max-w-40 truncate" }
             ) %>
       <% end %>
     </div>
 
-    <% if current_user && current_tenant %>
-      <nav class="flex flex-wrap items-center gap-1" aria-label="<%= t("navigation.admin_menu") %>">
-        <%= render Ui::ButtonComponent.new(label: t("navigation.dashboard"), href: dashboard_path, variant: :ghost, icon: "store") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.products"), href: admin_products_path, variant: :ghost, icon: "tag") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.social_posts"), href: admin_social_posts_path, variant: :ghost, icon: "package") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.conversations"), href: admin_conversations_path, variant: :ghost, icon: "message-circle") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.agent_runs"), href: admin_agent_runs_path, variant: :ghost, icon: "sliders-horizontal") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.orders"), href: admin_orders_path, variant: :ghost, icon: "receipt-text") %>
-        <%= render Ui::ButtonComponent.new(label: t("navigation.try_on_jobs"), href: admin_try_on_jobs_path, variant: :ghost, icon: "shirt") %>
-      </nav>
-    <% end %>
-
-    <% if current_user %>
-      <div class="ml-auto flex items-center gap-2">
-        <span class="hidden items-center gap-1 text-xs text-accent lg:inline-flex">
-          <%= render Ui::IconComponent.new(name: "user-round", size: :xs) %>
+    <div class="flex items-center gap-2">
+      <% if current_user %>
+        <span class="hidden items-center gap-1.5 text-xs text-accent md:inline-flex">
+          <i data-lucide="user-round" aria-hidden="true" class="size-4"></i>
           <%= t("navigation.signed_in_as", email: current_user.email) %>
         </span>
         <%= form_with url: logout_path, method: :delete, class: "inline" do |form| %>
           <%= form.button type: :submit, class: "btn btn-ghost btn-sm gap-1 shadow-none" do %>
-            <%= render Ui::IconComponent.new(name: "log-out", size: :sm) %>
+            <i data-lucide="log-out" aria-hidden="true" class="size-4"></i>
             <%= t("navigation.logout") %>
           <% end %>
         <% end %>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
   </div>
+
+  <% if current_user && current_tenant %>
+    <nav class="mx-auto w-full max-w-7xl px-4 sm:px-6" aria-label="<%= t("navigation.admin_menu") %>">
+      <ul class="flex items-center gap-0.5 overflow-x-auto">
+        <li>
+          <%= link_to dashboard_path, class: admin_nav_link_class(dashboard_path, exact: true) do %>
+            <i data-lucide="store" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.dashboard") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_products_path, class: admin_nav_link_class(admin_products_path) do %>
+            <i data-lucide="tag" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.products") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_social_posts_path, class: admin_nav_link_class(admin_social_posts_path) do %>
+            <i data-lucide="package" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.social_posts") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_conversations_path, class: admin_nav_link_class(admin_conversations_path) do %>
+            <i data-lucide="message-circle" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.conversations") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_agent_runs_path, class: admin_nav_link_class(admin_agent_runs_path) do %>
+            <i data-lucide="sliders-horizontal" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.agent_runs") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_orders_path, class: admin_nav_link_class(admin_orders_path) do %>
+            <i data-lucide="receipt-text" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.orders") %></span>
+          <% end %>
+        </li>
+        <li>
+          <%= link_to admin_try_on_jobs_path, class: admin_nav_link_class(admin_try_on_jobs_path) do %>
+            <i data-lucide="shirt" aria-hidden="true" class="size-4"></i>
+            <span><%= t("navigation.try_on_jobs") %></span>
+          <% end %>
+        </li>
+      </ul>
+    </nav>
+  <% end %>
 </header>

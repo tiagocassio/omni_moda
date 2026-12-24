@@ -4,5 +4,6 @@ class DashboardController < ApplicationController
 
   def show
     authorize current_tenant, :show?
+    @overview = QueryBus.ask(DashboardOverview, tenant: current_tenant)
   end
 end
