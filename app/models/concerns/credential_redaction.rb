@@ -2,7 +2,7 @@
 
 # Keeps provider credentials out of logs and exception payloads that call inspect.
 module CredentialRedaction
-  SENSITIVE_ATTRIBUTE = /(token|secret|password|api_key|ciphertext|private_key|client_id)/i
+  SENSITIVE_ATTRIBUTE = /(token|secret|password|api_key|ciphertext|private_key|client_id|credential|payment_settings)/i
 
   def inspect
     safe_attributes = attributes.filter_map do |key, value|

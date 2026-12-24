@@ -8,13 +8,3 @@ pt-BR:
       tenant:
         name: "Nome"
         slug: "Identificador"
-        payment_provider: "Provedor Pix"
-        validapay_client_id: "Client ID ValidaPay"
-        validapay_client_secret: "Client Secret ValidaPay"
-        validapay_webhook_secret: "Segredo do webhook ValidaPay"
-    errors:
-      models:
-        tenant:
-          attributes:
-            payment_provider:
-              inclusion: "não está incluído na lista"

@@ -1,0 +1,21 @@
+pt-BR:
+  activerecord:
+    models:
+      payment_integration:
+        one: "Integração de pagamento"
+        other: "Integrações de pagamento"
+    attributes:
+      payment_integration:
+        provider: "Provedor"
+        active: "Ativa"
+        settings: "Configurações"
+        credentials: "Credenciais"
+    errors:
+      models:
+        payment_integration:
+          attributes:
+            provider:
+              inclusion: "não é um provedor de pagamento suportado"
+              taken: "já está cadastrado"
+            active:
+              inclusion: "deve ser verdadeiro ou falso"

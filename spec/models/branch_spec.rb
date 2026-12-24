@@ -53,4 +53,25 @@ RSpec.describe Branch, type: :model do
       expect(branch.errors[:is_headquarters]).to be_present
     end
   end
+
+  it "stores receiving Pix and bank configuration encrypted at rest" do
+    within_tenant(tenant) do
+      branch = tenant.headquarters_branch
+      branch.update!(
+        payment_settings: {
+          "pix_key_type" => "cnpj",
+          "pix_key" => "12345678000199",
+          "bank" => { "bank_code" => "001", "agency" => "0001", "account" => "12345-6", "holder_name" => "Loja Exemplo" }
+        }
+      )
+      raw = branch.reload.read_attribute_before_type_cast(:payment_settings)
+
+      expect(raw).not_to include("12345678000199", "12345-6", "Loja Exemplo")
+      expect(branch.payment_settings).to include(
+        "pix_key_type" => "cnpj", "pix_key" => "12345678000199",
+        "bank" => include("bank_code" => "001", "account" => "12345-6")
+      )
+      expect(branch.inspect).not_to include("12345678000199", "12345-6")
+    end
+  end
 end

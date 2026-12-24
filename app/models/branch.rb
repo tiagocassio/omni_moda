@@ -34,6 +34,7 @@ class Branch < ApplicationRecord
   encrypts :instagram_access_token
   encrypts :instagram_app_secret
   encrypts :instagram_webhook_verify_token
+  encrypts :payment_settings
 
   before_validation :assign_slug, if: -> { slug.blank? }
 
@@ -49,6 +50,21 @@ class Branch < ApplicationRecord
 
   def headquarters?
     is_headquarters?
+  end
+
+  def payment_settings
+    raw = super
+    return {} if raw.blank?
+
+    parsed = JSON.parse(raw)
+    parsed.is_a?(Hash) ? parsed.deep_stringify_keys : {}
+  rescue JSON::ParserError
+    {}
+  end
+
+  def payment_settings=(value)
+    serialized = value.respond_to?(:to_h) ? value.to_h.deep_stringify_keys.to_json : value.to_s
+    super(serialized)
   end
 
   private

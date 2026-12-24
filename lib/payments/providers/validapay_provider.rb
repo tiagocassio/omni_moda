@@ -11,7 +11,7 @@ require "uri"
 module Payments
   module Providers
     # ValidaPay Pix adapter. Uses OAuth2 client credentials, caches access tokens per
-    # tenant/client and keeps provider secrets out of errors and inspect output.
+    # integration/client and keeps provider secrets out of errors and inspect output.
     class ValidapayProvider
       PRODUCTION_API_URL = "https://api.validapay.com.br"
       SANDBOX_API_URL = "https://sandbox.validapay.com.br"
@@ -28,7 +28,7 @@ module Payments
         Errno::ECONNREFUSED, Errno::ECONNRESET, Errno::EHOSTUNREACH, OpenSSL::SSL::SSLError
       ].freeze
 
-      attr_reader :tenant, :branch, :base_url, :auth_url
+      attr_reader :tenant, :branch, :base_url, :auth_url, :integration
 
       class << self
         def default_base_url
@@ -53,8 +53,17 @@ module Payments
           end
         end
 
-        def webhook_secret_for(tenant)
-          tenant&.validapay_webhook_secret.presence || ENV["VALIDAPAY_WEBHOOK_SECRET"].presence
+        def webhook_secret_for(integration)
+          secret = integration.respond_to?(:credential) ? integration.credential("webhook_secret") : nil
+          secret.presence || ENV["VALIDAPAY_WEBHOOK_SECRET"].presence
+        end
+
+        def webhook_authorized?(integration:, raw_body:, headers:, params: {})
+          valid_webhook_signature?(
+            raw_body: raw_body,
+            headers: headers,
+            secret: webhook_secret_for(integration)
+          )
         end
 
         def valid_webhook_signature?(raw_body:, headers:, secret:)
@@ -133,21 +142,27 @@ module Payments
         end
       end
 
-      def initialize(tenant:, branch: nil, client_id: nil, client_secret: nil, webhook_secret: nil,
-                     base_url: nil, auth_url: nil, cache: nil)
+      def initialize(integration: nil, tenant: nil, branch: nil, client_id: nil, client_secret: nil,
+                     webhook_secret: nil, base_url: nil, auth_url: nil, cache: nil)
+        @integration = integration
         @tenant = tenant
         @branch = branch
-        @client_id = client_id.presence || tenant_value(:validapay_client_id) || ENV["VALIDAPAY_CLIENT_ID"].presence
-        @client_secret = client_secret.presence || tenant_value(:validapay_client_secret) || ENV["VALIDAPAY_CLIENT_SECRET"].presence
-        @webhook_secret = webhook_secret.presence || tenant_value(:validapay_webhook_secret) || ENV["VALIDAPAY_WEBHOOK_SECRET"].presence
-        @base_url = self.class.resolve_base_url(base_url)
-        @auth_url = self.class.resolve_auth_url(auth_url, base_url: @base_url)
+        settings = integration.respond_to?(:settings_data) ? integration.settings_data : {}
+        @client_id = client_id.presence || integration&.credential("client_id") || ENV["VALIDAPAY_CLIENT_ID"].presence
+        @client_secret = client_secret.presence || integration&.credential("client_secret") ||
+                         ENV["VALIDAPAY_CLIENT_SECRET"].presence
+        @webhook_secret = webhook_secret.presence || integration&.credential("webhook_secret") ||
+                          ENV["VALIDAPAY_WEBHOOK_SECRET"].presence
+        @base_url = self.class.resolve_base_url(base_url.presence || settings["base_url"])
+        @auth_url = self.class.resolve_auth_url(auth_url.presence || settings["auth_url"], base_url: @base_url)
+        @open_timeout = positive_timeout(settings["open_timeout_seconds"], OPEN_TIMEOUT)
+        @read_timeout = positive_timeout(settings["read_timeout_seconds"], READ_TIMEOUT)
         @cache = cache || Rails.cache
         @auth_retried = false
       end
 
       def inspect
-        "#<#{self.class.name} tenant_id=#{@tenant&.id.inspect} base_url=#{@base_url.inspect} configured=#{configured?}>"
+        "#<#{self.class.name} integration_id=#{@integration&.id} base_url=#{@base_url.inspect} configured=#{configured?}>"
       end
 
       def configured?
@@ -187,10 +202,9 @@ module Payments
 
       private
 
-      def tenant_value(name)
-        return nil unless @tenant.respond_to?(name)
-
-        @tenant.public_send(name).presence
+      def positive_timeout(value, default)
+        parsed = value.to_i
+        parsed.positive? ? parsed : default
       end
 
       def ensure_credentials!
@@ -236,7 +250,7 @@ module Payments
       end
 
       def token_cache_key
-        digest = Digest::SHA256.hexdigest([ @tenant&.id, @client_id, @base_url, @auth_url ].join(":"))
+        digest = Digest::SHA256.hexdigest([ @integration&.id, @client_id, @base_url, @auth_url ].join(":"))
         "validapay:oauth_token:#{digest}"
       end
 
@@ -270,9 +284,14 @@ module Payments
 
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = uri.scheme == "https"
-        http.open_timeout = OPEN_TIMEOUT
-        http.read_timeout = READ_TIMEOUT
+        http.open_timeout = @open_timeout
+        http.read_timeout = @read_timeout
         http.request(request)
+      rescue Net::ReadTimeout, Timeout::Error, Errno::ECONNRESET => e
+        raise Payments::PixProvider::ApiError.new(
+          redact("ValidaPay request failed: #{e.class}: #{e.message}", token),
+          code: "timeout", ambiguous: true
+        )
       rescue *NETWORK_ERRORS => e
         raise Payments::PixProvider::ApiError.new(
           redact("ValidaPay request failed: #{e.class}: #{e.message}", token),

@@ -19,6 +19,7 @@ module OmniModa
       orders
       order_items
       pix_payments
+      payment_attempts
       try_on_consents
       try_on_jobs
       domain_events
@@ -38,6 +39,7 @@ module OmniModa
       orders
       order_items
       pix_payments
+      payment_attempts
       try_on_consents
       try_on_jobs
     ].freeze

@@ -174,7 +174,8 @@ CREATE TABLE public.branches (
     whatsapp_webhook_secret text,
     instagram_access_token text,
     instagram_app_secret text,
-    instagram_webhook_verify_token text
+    instagram_webhook_verify_token text,
+    payment_settings text
 );
 
 ALTER TABLE ONLY public.branches FORCE ROW LEVEL SECURITY;
@@ -383,6 +384,70 @@ CREATE TABLE public.outbox_messages (
 );
 
 ALTER TABLE ONLY public.outbox_messages FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: payment_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_attempts (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    branch_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    pix_payment_id uuid,
+    payment_integration_id uuid,
+    payment_method character varying NOT NULL,
+    provider character varying NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    external_reference character varying,
+    txid character varying,
+    error_code character varying,
+    error_message text,
+    duration_ms integer,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    started_at timestamp(6) without time zone NOT NULL,
+    finished_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT payment_attempts_duration_non_negative CHECK (((duration_ms IS NULL) OR (duration_ms >= 0))),
+    CONSTRAINT payment_attempts_payment_method_valid CHECK (((payment_method)::text = ANY ((ARRAY['pix'::character varying, 'boleto'::character varying, 'card'::character varying])::text[]))),
+    CONSTRAINT payment_attempts_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'unknown'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.payment_attempts FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: payment_integrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_integrations (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    provider character varying NOT NULL,
+    active boolean DEFAULT false NOT NULL,
+    settings jsonb DEFAULT '{}'::jsonb NOT NULL,
+    credentials text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: payment_routes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_routes (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    payment_integration_id uuid NOT NULL,
+    payment_method character varying NOT NULL,
+    priority integer NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT payment_routes_payment_method_valid CHECK (((payment_method)::text = ANY ((ARRAY['pix'::character varying, 'boleto'::character varying, 'card'::character varying, 'all'::character varying])::text[]))),
+    CONSTRAINT payment_routes_priority_positive CHECK ((priority > 0))
+);
 
 
 --
@@ -638,8 +703,6 @@ CREATE TABLE public.tenants (
     instagram_webhook_verify_token text,
     whatsapp_access_token text,
     whatsapp_webhook_secret text,
-    payment_api_key text,
-    payment_webhook_secret text,
     whatsapp_phone character varying,
     instagram_handle character varying,
     bio text,
@@ -653,11 +716,7 @@ CREATE TABLE public.tenants (
     whatsapp_business_account_id character varying,
     ai_agent_enabled boolean DEFAULT true NOT NULL,
     ai_handoff_on_low_confidence boolean DEFAULT true NOT NULL,
-    ai_system_prompt_override text,
-    payment_provider character varying,
-    validapay_client_id text,
-    validapay_client_secret text,
-    validapay_webhook_secret text
+    ai_system_prompt_override text
 );
 
 
@@ -859,6 +918,30 @@ ALTER TABLE ONLY public.outbox_messages
 
 
 --
+-- Name: payment_attempts payment_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT payment_attempts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payment_integrations payment_integrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_integrations
+    ADD CONSTRAINT payment_integrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payment_routes payment_routes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_routes
+    ADD CONSTRAINT payment_routes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: permission_actions permission_actions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1005,6 +1088,13 @@ CREATE INDEX idx_on_tenant_id_conversation_id_created_at_8814404375 ON public.ag
 --
 
 CREATE INDEX idx_on_tenant_id_external_customer_ref_43af71a641 ON public.stock_reservations USING btree (tenant_id, external_customer_ref);
+
+
+--
+-- Name: idx_on_tenant_id_order_id_started_at_9416497301; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_tenant_id_order_id_started_at_9416497301 ON public.payment_attempts USING btree (tenant_id, order_id, started_at);
 
 
 --
@@ -1495,6 +1585,76 @@ CREATE INDEX index_outbox_messages_on_status ON public.outbox_messages USING btr
 --
 
 CREATE INDEX index_outbox_messages_on_tenant_id ON public.outbox_messages USING btree (tenant_id);
+
+
+--
+-- Name: index_payment_attempts_on_branch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_branch_id ON public.payment_attempts USING btree (branch_id);
+
+
+--
+-- Name: index_payment_attempts_on_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_order_id ON public.payment_attempts USING btree (order_id);
+
+
+--
+-- Name: index_payment_attempts_on_payment_integration_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_payment_integration_id ON public.payment_attempts USING btree (payment_integration_id);
+
+
+--
+-- Name: index_payment_attempts_on_pix_payment_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_pix_payment_id ON public.payment_attempts USING btree (pix_payment_id);
+
+
+--
+-- Name: index_payment_attempts_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_tenant_id ON public.payment_attempts USING btree (tenant_id);
+
+
+--
+-- Name: index_payment_attempts_on_tenant_id_and_branch_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_attempts_on_tenant_id_and_branch_id_and_status ON public.payment_attempts USING btree (tenant_id, branch_id, status);
+
+
+--
+-- Name: index_payment_integrations_on_provider; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_payment_integrations_on_provider ON public.payment_integrations USING btree (provider);
+
+
+--
+-- Name: index_payment_routes_on_method_and_integration; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_payment_routes_on_method_and_integration ON public.payment_routes USING btree (payment_method, payment_integration_id);
+
+
+--
+-- Name: index_payment_routes_on_method_and_priority; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_payment_routes_on_method_and_priority ON public.payment_routes USING btree (payment_method, priority) WHERE (enabled = true);
+
+
+--
+-- Name: index_payment_routes_on_payment_integration_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_payment_routes_on_payment_integration_id ON public.payment_routes USING btree (payment_integration_id);
 
 
 --
@@ -1996,11 +2156,27 @@ ALTER TABLE ONLY public.social_posts
 
 
 --
+-- Name: payment_attempts fk_rails_0141e0a14d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT fk_rails_0141e0a14d FOREIGN KEY (payment_integration_id) REFERENCES public.payment_integrations(id) ON DELETE SET NULL;
+
+
+--
 -- Name: orders fk_rails_017713c5b5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.orders
     ADD CONSTRAINT fk_rails_017713c5b5 FOREIGN KEY (conversation_id) REFERENCES public.conversations(id);
+
+
+--
+-- Name: payment_attempts fk_rails_08f9623975; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT fk_rails_08f9623975 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -2049,6 +2225,14 @@ ALTER TABLE ONLY public.try_on_consents
 
 ALTER TABLE ONLY public.try_on_jobs
     ADD CONSTRAINT fk_rails_16401c6749 FOREIGN KEY (product_variant_id) REFERENCES public.product_variants(id);
+
+
+--
+-- Name: payment_routes fk_rails_1bbffdf374; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_routes
+    ADD CONSTRAINT fk_rails_1bbffdf374 FOREIGN KEY (payment_integration_id) REFERENCES public.payment_integrations(id) ON DELETE CASCADE;
 
 
 --
@@ -2148,6 +2332,14 @@ ALTER TABLE ONLY public.agent_runs
 
 
 --
+-- Name: payment_attempts fk_rails_55d6d8c43a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT fk_rails_55d6d8c43a FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
+
+--
 -- Name: role_permissions fk_rails_60126080bd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2204,6 +2396,14 @@ ALTER TABLE ONLY public.messages
 
 
 --
+-- Name: payment_attempts fk_rails_7dcf0acb3a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT fk_rails_7dcf0acb3a FOREIGN KEY (pix_payment_id) REFERENCES public.pix_payments(id) ON DELETE SET NULL;
+
+
+--
 -- Name: messages fk_rails_7f927086d2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2249,6 +2449,14 @@ ALTER TABLE ONLY public.order_items
 
 ALTER TABLE ONLY public.stock_reservations
     ADD CONSTRAINT fk_rails_8ecc81973d FOREIGN KEY (branch_id) REFERENCES public.branches(id);
+
+
+--
+-- Name: payment_attempts fk_rails_8f1bf21a16; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_attempts
+    ADD CONSTRAINT fk_rails_8f1bf21a16 FOREIGN KEY (branch_id) REFERENCES public.branches(id);
 
 
 --
@@ -2534,6 +2742,12 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.outbox_messages ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: payment_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payment_attempts ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: pix_payments; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2653,6 +2867,13 @@ CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NU
 
 
 --
+-- Name: payment_attempts tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.payment_attempts USING (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[]))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::uuid) AND ((current_setting('app.current_scope'::text, true) = 'tenant'::text) OR (branch_id = ANY ((string_to_array(NULLIF(current_setting('app.current_branch_ids'::text, true), ''::text), ','::text))::uuid[])))));
+
+
+--
 -- Name: pix_payments tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -2738,6 +2959,12 @@ ALTER TABLE public.try_on_jobs ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000057'),
+('20261225000056'),
+('20261225000055'),
+('20261225000054'),
+('20261225000053'),
+('20261225000052'),
 ('20261225000051'),
 ('20261225000050'),
 ('20261225000049'),

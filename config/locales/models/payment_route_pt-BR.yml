@@ -1,0 +1,25 @@
+pt-BR:
+  activerecord:
+    models:
+      payment_route:
+        one: "Rota de pagamento"
+        other: "Rotas de pagamento"
+    attributes:
+      payment_route:
+        payment_integration: "Integração de pagamento"
+        payment_method: "Método de pagamento"
+        priority: "Prioridade"
+        enabled: "Ativa"
+    errors:
+      models:
+        payment_route:
+          attributes:
+            payment_method:
+              inclusion: "não é um método de pagamento válido"
+              unsupported_for_provider: "não é suportado por este provedor"
+              taken: "já está configurado para esta integração"
+            priority:
+              greater_than: "deve ser maior que zero"
+              taken: "já está em uso por outra rota ativa deste método"
+            enabled:
+              inclusion: "deve ser verdadeiro ou falso"

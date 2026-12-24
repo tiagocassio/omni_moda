@@ -8,6 +8,9 @@ class PixPayment < ApplicationRecord
 
   belongs_to :branch
   belongs_to :order
+  has_one :winning_attempt, -> { where(status: "succeeded") }, class_name: "PaymentAttempt",
+          foreign_key: :pix_payment_id, inverse_of: :pix_payment
+  has_many :payment_attempts, foreign_key: :pix_payment_id, dependent: :nullify, inverse_of: :pix_payment
 
   enum :status, { pending: "pending", paid: "paid", expired: "expired", failed: "failed" },
        default: "pending", validate: true
@@ -26,6 +29,10 @@ class PixPayment < ApplicationRecord
 
   def paid?
     paid_at.present? || status == "paid"
+  end
+
+  def payment_attempt
+    winning_attempt
   end
 
   private
