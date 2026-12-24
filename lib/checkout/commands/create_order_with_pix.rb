@@ -25,6 +25,7 @@ module Checkout
         @metadata = metadata.to_h.deep_stringify_keys
         @pix_provider = pix_provider
         @idempotency_key = normalize_idempotency_key(idempotency_key)
+        @reconcile_attempt_ids = []
       end
 
       def call
@@ -38,6 +39,7 @@ module Checkout
         write_transaction do
           result = create_order
         end
+        enqueue_reconciliation_jobs
         result
       rescue ActiveRecord::RecordNotUnique => e
         if OmniModa::PgUniqueConstraint.match?(e, "index_orders_on_tenant_id_and_idempotency_key")
@@ -183,9 +185,27 @@ module Checkout
           expires_at: result.expires_at,
           raw_payload: result.raw_payload
         )
+        link_successful_attempt(order, payment)
         payment
       rescue Payments::PixProvider::Error => e
+        record_reconcile_attempt(order)
         e.message
+      end
+
+      def link_successful_attempt(order, payment)
+        attempt = PaymentAttempt.where(order_id: order.id, status: "succeeded").order(:started_at, :id).last
+        attempt&.update!(pix_payment_id: payment.id)
+      end
+
+      def record_reconcile_attempt(order)
+        attempt = PaymentAttempt.where(order_id: order.id, status: "unknown").order(:started_at, :id).last
+        @reconcile_attempt_ids << attempt.id if attempt
+      end
+
+      def enqueue_reconciliation_jobs
+        @reconcile_attempt_ids.uniq.each do |attempt_id|
+          Payments::ReconcileAttemptJob.perform_later(tenant_id: @tenant.id, attempt_id: attempt_id)
+        end
       end
 
       def failure(message)

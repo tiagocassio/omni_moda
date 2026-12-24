@@ -12,8 +12,6 @@ Rails.application.routes.draw do
   get "dashboard", to: "dashboard#show", as: :dashboard
 
   namespace :admin do
-    resource :settings, only: %i[show update]
-
     resources :reservations, only: %i[index]
     resources :orders, only: %i[index show] do
       member do
@@ -55,7 +53,7 @@ Rails.application.routes.draw do
   end
 
   namespace :webhooks do
-    post "payments/pix/:store_slug", to: "payments/pix#create", as: :pix_payment
+    post "payments/:provider/:store_slug", to: "payments/pix#create", as: :payment_webhook
 
     get "instagram", to: "instagram#verify"
     post "instagram", to: "instagram#create"

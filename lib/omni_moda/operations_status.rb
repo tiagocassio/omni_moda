@@ -7,7 +7,7 @@ module OmniModa
   # user data, tokens or stored media. Used by ops rake tasks and /up/ops.
   class OperationsStatus
     Result = Data.define(
-      :status, :generated_at, :database, :outbox, :platform_outbox, :kafka, :recurring, :checks
+      :status, :generated_at, :database, :outbox, :platform_outbox, :kafka, :recurring, :payments, :checks
     ) do
       def ok?
         status == "ok"
@@ -26,6 +26,7 @@ module OmniModa
           "platform_outbox" => platform_outbox,
           "kafka" => kafka,
           "recurring" => recurring,
+          "payments" => payments,
           "checks" => checks
         }
       end
@@ -41,6 +42,7 @@ module OmniModa
       TryOn::PurgeExpiredJob
     ].freeze
     DEFAULT_KAFKA_FRESHNESS_SECONDS = 3600
+    DEFAULT_UNKNOWN_ATTEMPT_STALE_SECONDS = 900
 
     def self.call(now: Time.current)
       new(now: now).call
@@ -52,6 +54,9 @@ module OmniModa
       @kafka_freshness_seconds = ENV.fetch(
         "OPS_KAFKA_FRESHNESS_SECONDS", DEFAULT_KAFKA_FRESHNESS_SECONDS
       ).to_i
+      @unknown_attempt_stale_seconds = ENV.fetch(
+        "OPS_UNKNOWN_ATTEMPT_STALE_SECONDS", DEFAULT_UNKNOWN_ATTEMPT_STALE_SECONDS
+      ).to_i
     end
 
     def call
@@ -60,13 +65,15 @@ module OmniModa
       platform_outbox = platform_outbox_snapshot
       kafka = kafka_snapshot
       recurring = recurring_snapshot
+      payments = payments_snapshot
 
       checks = payload(
         database: database[:role_safe] && database[:rls_enforced] && database[:schema_dump_no_comments],
         outbox: outbox[:stuck].zero? && outbox[:failed].zero?,
         platform_outbox: platform_outbox[:stuck].zero? && platform_outbox[:failed].zero?,
         kafka: kafka[:fresh],
-        recurring: recurring[:configured]
+        recurring: recurring[:configured],
+        payments: payments[:healthy]
       )
       status = checks.values.all? ? "ok" : "degraded"
 
@@ -78,6 +85,7 @@ module OmniModa
         platform_outbox: platform_outbox,
         kafka: kafka,
         recurring: recurring,
+        payments: payments,
         checks: checks
       )
     end
@@ -237,6 +245,65 @@ module OmniModa
         missing_jobs: missing,
         configured: missing.empty?
       )
+    end
+
+    def payments_snapshot
+      integrations = PaymentIntegration.order(:provider).map do |integration|
+        circuit = Payments::CircuitBreaker.state_for(integration.id, provider: integration.provider)
+        payload(
+          provider: integration.provider,
+          active: integration.active,
+          circuit_state: circuit["state"],
+          circuit_failures: circuit["failures"],
+          circuit_opened_until: circuit["opened_until"]
+        )
+      end
+      totals = { total: 0, pending: 0, succeeded: 0, failed: 0, unknown: 0, unknown_stale: 0, failover: 0 }
+      provider_totals = {}
+      last_failure_at = nil
+
+      Tenant.order(:id).find_each do |tenant|
+        stats = OmniModa::TenantContext.with(tenant, scope: "tenant") do
+          statuses = PaymentAttempt.group(:status).count
+          provider_rows = PaymentAttempt.group(:provider, :status).count
+          succeeded_orders = PaymentAttempt.where(status: "succeeded").distinct.pluck(:order_id)
+          failover = PaymentAttempt.where(status: "failed", order_id: succeeded_orders).count
+          {
+            statuses: statuses,
+            provider_rows: provider_rows,
+            unknown_stale: PaymentAttempt.where(status: "unknown")
+              .where("started_at < ?", @now - @unknown_attempt_stale_seconds.seconds).count,
+            failover: failover,
+            last_failure_at: PaymentAttempt.where(status: "failed").maximum(:finished_at)
+          }
+        end
+        merge_payment_stats!(totals, provider_totals, stats[:statuses], stats[:provider_rows])
+        totals[:unknown_stale] += stats[:unknown_stale]
+        totals[:failover] += stats[:failover]
+        last_failure_at = latest(last_failure_at, stats[:last_failure_at])
+      end
+      totals[:total] = totals.values_at(:pending, :succeeded, :failed, :unknown).sum
+      healthy = integrations.none? { |entry| entry[:circuit_state] == "open" } && totals[:unknown_stale].zero?
+
+      payload(
+        integrations: integrations,
+        providers: provider_totals.sort.to_h,
+        attempts: totals,
+        unknown_stale_after_seconds: @unknown_attempt_stale_seconds,
+        last_failure_at: last_failure_at&.iso8601,
+        healthy: healthy
+      )
+    end
+
+    def merge_payment_stats!(totals, provider_totals, statuses, provider_rows)
+      %i[pending succeeded failed unknown].each do |status|
+        value = statuses.fetch(status.to_s, 0)
+        totals[status] += value
+      end
+      provider_rows.each do |(provider, status), count|
+        provider_totals[provider.to_s] ||= payload(pending: 0, succeeded: 0, failed: 0, unknown: 0)
+        provider_totals[provider.to_s][status.to_sym] += count
+      end
     end
 
     def age_in_seconds(timestamp)

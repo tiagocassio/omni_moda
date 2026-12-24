@@ -22,7 +22,6 @@ TOPICS=(
   branch-created
   branch-updated
   membership-role-assigned
-  tenant-payment-settings-updated
   conversation-opened
   message-received
   message-sent

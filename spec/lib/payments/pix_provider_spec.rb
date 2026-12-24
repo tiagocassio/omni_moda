@@ -15,10 +15,15 @@ RSpec.describe Payments::PixProvider do
     keys.each { |key| saved[key].nil? ? ENV.delete(key) : ENV[key] = saved[key] }
   end
 
-  before { %w[PIX_PROVIDER PAYMENTS_STUB PIX_STUB].each { |key| ENV.delete(key) } }
+  before do
+    %w[PIX_PROVIDER PAYMENTS_STUB PIX_STUB].each { |key| ENV.delete(key) }
+    Rails.cache.clear
+  end
 
-  it "defaults to the deterministic stub and returns a Pix payload" do
-    result = described_class.for(tenant: tenant, branch: branch).create_payment(order: order)
+  it "defaults to the deterministic stub when no global routes exist in development/test" do
+    result = within_tenant(tenant, branch: branch) do
+      described_class.for(tenant: tenant, branch: branch).create_payment(order: order)
+    end
 
     expect(result.success).to be(true)
     expect(result.provider).to eq("stub")
@@ -31,11 +36,16 @@ RSpec.describe Payments::PixProvider do
     expect(result.raw_payload).to include(
       "provider" => "stub", "amount_cents" => 12_990, "external_reference" => result.external_reference
     )
+    within_tenant(tenant, branch: branch) do
+      expect(PaymentAttempt.order(:started_at).last).to have_attributes(provider: "stub", status: "succeeded")
+    end
   end
 
   it "uses explicit amount and expiry when provided" do
     expiry = 30.minutes.from_now
-    result = described_class.create_payment(order: order, tenant: tenant, amount_cents: 500, expires_at: expiry)
+    result = within_tenant(tenant, branch: branch) do
+      described_class.create_payment(order: order, tenant: tenant, branch: branch, amount_cents: 500, expires_at: expiry)
+    end
 
     expect(result.expires_at).to be_within(1.second).of(expiry)
     expect(result.raw_payload["amount_cents"]).to eq(500)
@@ -51,21 +61,25 @@ RSpec.describe Payments::PixProvider do
     allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new("production"))
 
     expect do
-      described_class.for(tenant: tenant, provider: "asaas").create_payment(order: order)
-    end.to raise_error(Payments::PixProvider::ProviderError, /not available in this environment/)
+      within_tenant(tenant, branch: branch) do
+        described_class.for(tenant: tenant, branch: branch).create_payment(order: order)
+      end
+    end.to raise_error(Payments::PixProvider::ConfigurationError, /No payment route configured/)
   end
 
-  it "validates webhook tokens and HMAC signatures" do
-    within_tenant(tenant) { tenant.update!(payment_webhook_secret: "pix-secret") }
+  it "validates webhook tokens and HMAC signatures using the global integration credentials" do
+    integration = create(:payment_integration, :stub, credentials: { "webhook_secret" => "pix-secret" })
     headers = ActiveSupport::HashWithIndifferentAccess.new
 
-    expect(described_class.webhook_authorized?(tenant: tenant, raw_body: "{}", headers: headers, params: {})).to be(false)
+    expect(described_class.webhook_authorized?(provider: "stub", integration: integration, raw_body: "{}", headers: headers)).to be(false)
     token_headers = headers.merge("X-Webhook-Token" => "pix-secret")
-    expect(described_class.webhook_authorized?(tenant: tenant, raw_body: "{}", headers: token_headers, params: {})).to be(true)
-    expect(described_class.webhook_authorized?(tenant: tenant, raw_body: "{}", headers: headers, params: { "token" => "pix-secret" })).to be(true)
+    expect(described_class.webhook_authorized?(provider: "stub", integration: integration, raw_body: "{}", headers: token_headers)).to be(true)
+    expect(
+      described_class.webhook_authorized?(provider: "stub", integration: integration, raw_body: "{}", headers: headers, params: { "token" => "pix-secret" })
+    ).to be(true)
     signature = "sha256=#{OpenSSL::HMAC.hexdigest("SHA256", "pix-secret", "{}")}"
     signed = headers.merge("X-Pix-Signature" => signature)
-    expect(described_class.webhook_authorized?(tenant: tenant, raw_body: "{}", headers: signed, params: {})).to be(true)
+    expect(described_class.webhook_authorized?(provider: "stub", integration: integration, raw_body: "{}", headers: signed)).to be(true)
   end
 
   it "detects paid statuses and extracts references" do

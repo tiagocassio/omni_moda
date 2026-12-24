@@ -8,10 +8,15 @@ module Webhooks
       def create
         raw_body = request.raw_post.to_s
         tenant = Tenant.find_by(slug: request.path_parameters[:store_slug].to_s.strip.downcase)
-        return head :not_found if tenant.nil?
+        provider = request.path_parameters[:provider].to_s.strip.downcase
+        return head :not_found if tenant.nil? || !::Payments::Providers::Registry.provider?(provider)
+
+        integration = PaymentIntegration.find_by(provider: provider)
+        return head :not_found if integration.nil?
 
         unless ::Payments::PixProvider.webhook_authorized?(
-          tenant: tenant,
+          provider: provider,
+          integration: integration,
           raw_body: raw_body,
           headers: request.headers,
           params: request.query_parameters
@@ -33,10 +38,10 @@ module Webhooks
         order_id = ::Payments::PixProvider.payment_order_id_from(payload)
         return head :bad_request if reference.blank? && txid.blank? && order_id.blank?
 
-        payment = find_payment(tenant, reference, txid, order_id)
+        payment = find_payment(tenant, provider, reference, txid, order_id)
         return head :not_found if payment.nil?
         return head :ok if payment.paid?
-        return head :ok unless claim_webhook_delivery(tenant, payment, event || status || "paid")
+        return head :ok unless claim_webhook_delivery(tenant, provider, payment, event || status || "paid")
 
         Checkout::ConfirmPixPaymentJob.perform_later(
           tenant_id: tenant.id,
@@ -50,9 +55,9 @@ module Webhooks
 
       private
 
-      def find_payment(tenant, reference, txid, order_id)
+      def find_payment(tenant, provider, reference, txid, order_id)
         OmniModa::TenantContext.with(tenant, scope: "tenant") do
-          scope = PixPayment.all
+          scope = PixPayment.where(provider: provider)
           payment = scope.find_by(external_reference: reference) if reference.present?
           payment ||= scope.find_by(txid: txid) if txid.present?
           payment ||= scope.find_by(id: reference) if reference.present? && UUID_PATTERN.match?(reference)
@@ -61,9 +66,9 @@ module Webhooks
         end
       end
 
-      def claim_webhook_delivery(tenant, payment, fallback_key)
+      def claim_webhook_delivery(tenant, provider, payment, fallback_key)
         webhook_id = request.headers["X-Webhook-Id"].to_s.strip.presence || "#{payment.id}:#{fallback_key}"
-        key = "payments:pix:webhook:#{tenant.id}:#{webhook_id}"
+        key = "payments:pix:webhook:#{provider}:#{tenant.id}:#{webhook_id}"
         Rails.cache.write(key, true, unless_exist: true, expires_in: 24.hours)
       end
     end
