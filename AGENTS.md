@@ -300,6 +300,11 @@ processing, embeddings, Instagram polling, outbox publishing). Never call
 - **Generators first**: create every table/model/job/controller/component/spec with
   `bin/rails generate` (`model`, `migration`, `job`, `view_component:component`,
   `rspec:*`) before editing; do not hand-write files a generator supports.
+- **Single-responsibility migrations**: every migration must have one responsibility
+  — one table creation, one function/helper, or one RLS policy batch per file. Never
+  create giant all-in-one migrations or group multiple unrelated `create_table`
+  statements in the same migration; generate each migration with
+  `bin/rails generate migration` and keep strict dependency order.
 - `pg_dump` is version 18 from PGDG (Debian trixie) in the image. Dumps use
   `--no-comments` (`config/initializers/schema_dump.rb`) because
   `COMMENT ON EXTENSION vector` fails for the non-superuser app role.
