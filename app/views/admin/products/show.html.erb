@@ -1,9 +1,12 @@
 <% content_for :title, "#{@product.name} · #{t("app.name")}" %>
 
-<div class="space-y-6">
+<div class="space-y-6" data-controller="modal">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <%= link_to "← #{t("admin.shared.back")}", admin_products_path, class: "btn btn-ghost btn-sm px-2" %>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary btn-sm" data-action="modal#open">
+        <%= t("admin.social_posts.new.trigger") %>
+      </button>
       <%= link_to t("admin.shared.edit"), edit_admin_product_path(@product), class: "btn btn-sm" %>
       <%= button_to t("admin.shared.delete"),
                     admin_product_path(@product),
@@ -84,4 +87,8 @@
       <% end %>
     </div>
   </section>
+
+  <%= render "admin/social_posts/publish_modal", product: @product,
+                                                 social_post: @new_social_post,
+                                                 suggested_caption: @suggested_caption %>
 </div>

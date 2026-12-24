@@ -1,0 +1,46 @@
+<% content_for :title, "#{t("admin.social_posts.index.title")} · #{t("app.name")}" %>
+
+<div class="space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.social_posts.index.title") %></h1>
+      <p class="mt-1 opacity-70"><%= t("admin.social_posts.index.subtitle") %></p>
+    </div>
+    <%= link_to t("admin.products.index.title"), admin_products_path, class: "btn btn-ghost btn-sm" %>
+  </header>
+
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-3">
+      <div>
+        <h2 class="card-title text-xl"><%= t("admin.social_posts.index.highlights_title") %></h2>
+        <p class="text-sm opacity-70"><%= t("admin.social_posts.index.highlights_hint") %></p>
+      </div>
+
+      <% if @pending_highlights.empty? %>
+        <p class="text-sm opacity-70"><%= t("admin.social_posts.index.highlights_empty") %></p>
+      <% else %>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <% @pending_highlights.each do |post| %>
+            <%= render "admin/social_posts/pending_highlight", post: post %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="text-xl font-semibold tracking-tight"><%= t("admin.social_posts.index.posts_title") %></h2>
+
+    <% if @social_posts.empty? %>
+      <div class="card bg-base-100 shadow-sm">
+        <div class="card-body items-center py-10 text-center">
+          <p class="opacity-70"><%= t("admin.social_posts.index.empty") %></p>
+        </div>
+      </div>
+    <% else %>
+      <% @social_posts.each do |post| %>
+        <%= render "admin/social_posts/social_post", post: post %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

@@ -16,6 +16,13 @@ Rails.application.routes.draw do
         end
       end
     end
+
+    resources :social_posts, only: %i[index create] do
+      member do
+        patch :pin_highlight
+        post :retry_publish
+      end
+    end
   end
 
   # Public link-in-bio storefront, accessible on the root domain.

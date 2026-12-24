@@ -16,6 +16,10 @@ module Admin
 
     def show
       authorize @product
+
+      @social_posts = @product.social_posts.recent.limit(5)
+      @new_social_post = @product.social_posts.build(tenant: Current.tenant)
+      @suggested_caption = Social::CaptionBuilder.call(product: @product, tenant: Current.tenant)
     end
 
     def new

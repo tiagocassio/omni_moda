@@ -1,0 +1,32 @@
+<div id="<%= dom_id(post, :pending_highlight) %>"
+     class="flex items-center gap-3 rounded-box border border-base-300 p-3">
+  <% if post.product.photos.attached? %>
+    <%= image_tag post.product.photos.first.variant(resize_to_fill: [ 120, 120 ]),
+                  alt: post.product.name,
+                  loading: "lazy",
+                  class: "h-16 w-16 shrink-0 rounded-box object-cover" %>
+  <% else %>
+    <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-box bg-base-300 text-xs font-semibold opacity-60">
+      Story
+    </div>
+  <% end %>
+
+  <div class="min-w-0 flex-1">
+    <p class="text-sm font-semibold leading-snug">
+      <%= t("social.highlights.story_published", category: post.highlight_category) %>
+    </p>
+    <p class="truncate text-xs opacity-60">
+      <%= post.product.name %>
+      <% if post.published_at.present? %> · <%= post.published_at.strftime("%d/%m/%Y %H:%M") %><% end %>
+    </p>
+    <% if post.permalink.present? %>
+      <%= link_to t("admin.social_posts.index.view_on_instagram"), post.permalink,
+                  target: "_blank", rel: "noopener", class: "link link-primary text-xs" %>
+    <% end %>
+  </div>
+
+  <%= button_to t("admin.social_posts.index.pin_highlight"),
+                pin_highlight_admin_social_post_path(post),
+                method: :patch,
+                class: "btn btn-primary btn-sm shrink-0" %>
+</div>

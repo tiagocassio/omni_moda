@@ -1,0 +1,65 @@
+<article class="card bg-base-100 shadow-sm" id="<%= dom_id(post) %>">
+  <div class="card-body p-4">
+    <div class="flex flex-wrap items-start gap-3">
+      <% if post.product.photos.attached? %>
+        <%= image_tag post.product.photos.first.variant(resize_to_fill: [ 160, 160 ]),
+                      alt: post.product.name,
+                      loading: "lazy",
+                      class: "h-16 w-16 shrink-0 rounded-box object-cover" %>
+      <% else %>
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-box bg-base-300 text-xs font-semibold opacity-60">
+          <%= storefront_initials(post.product.name) %>
+        </div>
+      <% end %>
+
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-semibold"><%= post.product.name %></h3>
+          <span class="badge badge-outline badge-sm">
+            <%= t("admin.social_posts.index.media_types.#{post.media_type}") %>
+          </span>
+          <span class="badge badge-sm <%= admin_social_post_status_badge_class(post) %>">
+            <%= t("admin.social_posts.index.statuses.#{post.status}") %>
+          </span>
+          <% if post.stories? && post.pinned? %>
+            <span class="badge badge-success badge-sm"><%= t("admin.social_posts.index.pinned_badge") %></span>
+          <% end %>
+        </div>
+
+        <p class="text-xs opacity-60">
+          <%= t("admin.social_posts.index.created_at") %>: <%= post.created_at.strftime("%d/%m/%Y %H:%M") %>
+          <% if post.published_at.present? %>
+            · <%= t("admin.social_posts.index.published_at") %>: <%= post.published_at.strftime("%d/%m/%Y %H:%M") %>
+          <% end %>
+        </p>
+
+        <% if post.stories? && post.highlight_category.present? %>
+          <p class="text-xs opacity-70">
+            <%= t("admin.social_posts.index.highlight_label", category: post.highlight_category) %>
+          </p>
+        <% end %>
+
+        <% if post.caption.present? %>
+          <p class="whitespace-pre-line text-sm opacity-80"><%= truncate(post.caption, length: 160) %></p>
+        <% end %>
+
+        <% if post.error_message.present? %>
+          <p class="rounded-box bg-error/10 p-2 text-sm text-error"><%= post.error_message %></p>
+        <% end %>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <% if post.permalink.present? %>
+            <%= link_to t("admin.social_posts.index.view_on_instagram"), post.permalink,
+                        target: "_blank", rel: "noopener", class: "link link-primary text-sm" %>
+          <% end %>
+          <% if post.failed? %>
+            <%= button_to t("admin.social_posts.index.retry"),
+                          retry_publish_admin_social_post_path(post),
+                          method: :post,
+                          class: "btn btn-outline btn-sm" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

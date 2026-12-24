@@ -7,6 +7,9 @@ import { application } from "./application"
 import CategoryFilterController from "./category_filter_controller"
 application.register("category-filter", CategoryFilterController)
 
+import ModalController from "./modal_controller"
+application.register("modal", ModalController)
+
 import NestedFormController from "./nested_form_controller"
 application.register("nested-form", NestedFormController)
 
