@@ -21,7 +21,8 @@ RSpec.describe "Ai::Tools" do
       expect(described_class.names).to contain_exactly(
         "lookup_product_by_sku", "search_catalog", "check_branch_stock",
         "get_storefront_links", "request_human_handoff",
-        "reserve_stock", "check_reservation_status", "create_pix_checkout"
+        "reserve_stock", "check_reservation_status", "create_pix_checkout",
+        "request_virtual_try_on"
       )
       expect(described_class.allowed?("lookup_product_by_sku")).to be(true)
       expect(described_class.allowed?("run_sql")).to be(false)
@@ -82,6 +83,50 @@ RSpec.describe "Ai::Tools" do
       expect(checkout[:order_id]).to be_present
       expect(checkout[:qr_code_payload]).to include("BR.GOV.BCB.PIX")
       expect(checkout[:reservation_id]).to be_present
+    end
+  end
+
+  describe Ai::Tools::RequestVirtualTryOn do
+    let(:conversation) do
+      create(:conversation, tenant: tenant, branch: branch, channel: "whatsapp", external_user_id: "5511999990001")
+    end
+
+    it "asks for explicit opt-in through the command bus and creates no job without consent" do
+      result = within_tenant(tenant, branch: branch) do
+        described_class.call(context: context(conversation: conversation), sku: "VEST-001")
+      end
+
+      expect(result[:success]).to be(false)
+      expect(result[:found]).to be(true)
+      expect(result[:consent_required]).to be(true)
+      expect(result[:message]).to include("consentimento")
+      within_tenant(tenant, branch: branch) do
+        expect(TryOnJob.count).to eq(0)
+        expect(conversation.messages.outbound.where("metadata ? 'try_on_consent_request'")).to exist
+        expect(DomainEvent.where(event_type: "try_on.requested").count).to eq(0)
+      end
+    end
+
+    it "creates the job only after an active consent exists" do
+      create(:try_on_consent, tenant: tenant, branch: branch, channel: "whatsapp",
+                              external_user_id: conversation.external_user_id, conversation: conversation)
+
+      result = within_tenant(tenant, branch: branch) do
+        described_class.call(context: context(conversation: conversation), sku: "VEST-001")
+      end
+
+      expect(result[:success]).to be(true)
+      expect(result[:consent_required]).to be(false)
+      expect(result[:try_on_job_id]).to be_present
+      expect(result[:status]).to eq("queued")
+      expect(result[:sku]).to eq("VEST-001")
+      within_tenant(tenant, branch: branch) do
+        job = TryOnJob.find(result[:try_on_job_id])
+        expect(job.status).to eq("queued")
+        expect(job.try_on_consent.external_user_id).to eq(conversation.external_user_id)
+        expect(DomainEvent.where(event_type: "try_on.requested").count).to eq(1)
+      end
+      expect(TryOn::ProcessJob).to have_been_enqueued
     end
   end
 

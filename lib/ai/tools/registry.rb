@@ -106,6 +106,21 @@ module Ai
             },
             required: []
           }
+        },
+        "request_virtual_try_on" => {
+          klass: RequestVirtualTryOn,
+          description: "Requests a virtual try-on only after checking active LGPD consent; when consent is missing it asks for explicit opt-in instead of creating a job.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              sku: { type: "STRING", description: "Product variant SKU." },
+              variant_id: { type: "STRING", description: "Optional product variant UUID." },
+              product_id: { type: "STRING", description: "Optional product UUID." },
+              branch_id: { type: "STRING", description: "Optional branch UUID." },
+              channel: { type: "STRING", description: "Optional customer channel." }
+            },
+            required: []
+          }
         }
       }.freeze
 

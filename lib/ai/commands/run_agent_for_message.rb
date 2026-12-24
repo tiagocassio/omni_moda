@@ -356,6 +356,7 @@ module Ai
           Use the deterministic tools to look up products, prices, stock and storefront links before answering.
           HARD INVARIANT: never invent stock counts, prices, SKU availability or storefront links. Every commercial fact in the final reply must come from a tool output.
           Use reserve_stock to hold inventory for a customer and create_pix_checkout to start a Pix order; never mutate stock directly.
+          Use request_virtual_try_on for virtual try-on only; it enforces LGPD consent and asks for explicit opt-in when consent is missing.
           Reply to the customer in Brazilian Portuguese, concise and helpful. If the customer asks for a human or the request is outside catalog assistance, call request_human_handoff.
         PROMPT
         override = @conversation.tenant.ai_system_prompt_override.to_s.strip

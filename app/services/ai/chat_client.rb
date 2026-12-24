@@ -235,6 +235,9 @@ module Ai
 
       sku = Ai::CatalogRetriever.extract_sku(user_text)
       sku ||= user_text.upcase if user_text.match?(/\A[A-Z0-9][A-Z0-9._-]{1,}\z/i)
+      if sku.present? && try_on_requested?(user_text) && tool_names.include?("request_virtual_try_on")
+        return { "id" => SecureRandom.uuid, "name" => "request_virtual_try_on", "arguments" => { "sku" => sku } }
+      end
       if sku.present? && checkout_requested?(user_text) && tool_names.include?("create_pix_checkout")
         return { "id" => SecureRandom.uuid, "name" => "create_pix_checkout",
                  "arguments" => { "sku" => sku, "quantity" => requested_quantity(user_text) } }
@@ -280,6 +283,8 @@ module Ai
         reservation_status_reply(result)
       when "create_pix_checkout"
         pix_checkout_reply(result)
+      when "request_virtual_try_on"
+        try_on_reply(result)
       else
         I18n.t("ai.responses.fallback")
       end
@@ -394,6 +399,26 @@ module Ai
         qr_code_payload: result[:qr_code_payload].to_s,
         expires_at: result[:expires_at].to_s
       )
+    end
+
+    def try_on_reply(result)
+      if result[:consent_required] || result[:requires_consent]
+        return I18n.t("ai.responses.try_on_consent_required", product: result[:product_name].to_s)
+      end
+      unless result[:success]
+        return I18n.t("ai.responses.try_on_failed", error: result[:error].to_s)
+      end
+
+      I18n.t(
+        "ai.responses.try_on_requested",
+        product: result[:product_name].to_s,
+        job_id: result[:try_on_job_id].to_s,
+        expires_at: result[:expires_at].to_s
+      )
+    end
+
+    def try_on_requested?(text)
+      text.match?(/\b(provador|provar|prova virtual|experimentar virtual|virtual try.?on)\b/i)
     end
 
     def reservation_requested?(text)
