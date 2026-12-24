@@ -110,6 +110,33 @@ for those databases. `db:prepare` migrates all four databases.
 - `users` and `tenants` are global tables without RLS; every other business table
   must include `tenant_id` with an RLS policy.
 
+## Application architecture: CQRS, Command Bus and CTE queries
+
+Writes go through commands and the `CommandBus`; complex reads and read models
+go through queries and the `QueryBus`. Operational tables remain the source of
+truth (no Event Sourcing replay).
+
+- Base classes: `app/services/command_bus.rb`, `app/services/query_bus.rb`,
+  `app/commands/application_command.rb`, `app/queries/application_query.rb`.
+- Domain commands live in `lib/<context>/commands/<verb>_<noun>.rb` and inherit
+  `ApplicationCommand` (`write_transaction` runs a savepoint with the tenant RLS
+  scope reapplied; without `Current.tenant` it falls back to a plain transaction
+  and RLS fails closed). Controllers dispatch them with
+  `CommandBus.dispatch(CommandClass, **kwargs)` and never call `create!`,
+  `update!` or `destroy!` for domain mutations.
+- Commands return `Result = Data.define(...)` value objects for expected outcomes
+  (`success: false` plus Active Record errors for form validations) and raise
+  typed errors from `lib/<context>/errors.rb` for invalid transitions.
+- Read models live in `app/queries/` and are called with `QueryBus.ask`. They use
+  PostgreSQL CTE queries (`WITH ...`) with named binds and prebuilt SQL fragments
+  only through `ApplicationQuery.sanitize_with_fragments`, returning `Data.define`
+  DTOs. They must run inside `TenantContext.with_tenant` so RLS stays enforced.
+- Current implementations: `Catalog::Commands::CreateProduct`, `UpdateProduct`,
+  `DestroyProduct`, `AdjustVariantStock`, `GenerateProductEmbedding`;
+  `Social::Commands::CreatePost`, `PinHighlight`, `RetryPublish`,
+  `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
+  `AdminProductCatalog`.
+
 ## Catalog, embeddings and storefront
 
 - `products` and `product_variants` carry `tenant_id` and the same `tenant_isolation`
