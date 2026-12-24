@@ -12,6 +12,10 @@ servers:
     hosts:
       - 192.168.0.1
     cmd: bin/jobs
+  consumer:
+    hosts:
+      - 192.168.0.1
+    cmd: bundle exec karafka server
 
 # Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
 # proxy:
@@ -45,6 +49,7 @@ env:
     DB_HOST: omni_moda-db
     DB_PORT: 5432
     DB_USERNAME: omni_moda_app
+    KAFKA_BOOTSTRAP_SERVERS: omni_moda-kafka:9092
     WUZAPI_URL: http://omni_moda-wuzapi:8080
     # 2 for domains like omnimoda.com.br; use 1 for .com / .app domains.
     TLD_LENGTH: 2
@@ -113,6 +118,27 @@ accessories:
       - docker/postgres/init/02-extensions.sql:/docker-entrypoint-initdb.d/02-extensions.sql
     volumes:
       - omni_moda_pg_data:/var/lib/postgresql
+
+  kafka:
+    image: apache/kafka:4.3.1
+    host: 192.168.0.1
+    env:
+      clear:
+        KAFKA_NODE_ID: 1
+        KAFKA_PROCESS_ROLES: broker,controller
+        KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://omni_moda-kafka:9092
+        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+        KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+        KAFKA_CONTROLLER_QUORUM_VOTERS: 1@omni_moda-kafka:9093
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+        KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+        CLUSTER_ID: OmniModaKafkaCluster01
+    volumes:
+      - omni_moda_kafka_data:/tmp/kraft-combined-logs
 
   wuzapi:
     image: asternic/wuzapi:latest

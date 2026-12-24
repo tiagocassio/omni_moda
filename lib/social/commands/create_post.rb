@@ -17,6 +17,7 @@ module Social
 
         write_transaction do
           success = @social_post.save
+          record_created_event if success
         end
 
         if success
@@ -24,6 +25,22 @@ module Social
         end
 
         Result.new(success: success, social_post: @social_post)
+      end
+
+      private
+
+      def record_created_event
+        CommandBus.dispatch(
+          RecordDomainEvent,
+          event_type: OmniModa::KafkaTopics::SOCIAL_POST_CREATED,
+          aggregate_type: "SocialPost",
+          aggregate_id: @social_post.id,
+          payload: {
+            social_post_id: @social_post.id,
+            product_id: @social_post.product_id,
+            media_type: @social_post.media_type
+          }
+        )
       end
     end
   end

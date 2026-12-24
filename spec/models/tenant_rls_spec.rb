@@ -20,6 +20,10 @@ RSpec.describe "Tenant RLS isolation", type: :model do
   let!(:variant_b) { create(:product_variant, product: product_b, sku: "SKU-B") }
   let!(:post_a) { create(:social_post, tenant: tenant_a, product: product_a, ig_media_id: "media-a") }
   let!(:post_b) { create(:social_post, tenant: tenant_b, product: product_b, ig_media_id: "media-b") }
+  let!(:event_a) { create(:domain_event, tenant: tenant_a, aggregate_id: 101) }
+  let!(:event_b) { create(:domain_event, tenant: tenant_b, aggregate_id: 202) }
+  let!(:outbox_a) { create(:outbox_message, tenant: tenant_a) }
+  let!(:outbox_b) { create(:outbox_message, tenant: tenant_b) }
 
   it "prevents cross-tenant reads on every tenant table" do
     within_tenant(tenant_a) do
@@ -27,6 +31,8 @@ RSpec.describe "Tenant RLS isolation", type: :model do
       expect(Product.pluck(:id)).to eq([ product_a.id ])
       expect(ProductVariant.pluck(:id)).to eq([ variant_a.id ])
       expect(SocialPost.pluck(:id)).to eq([ post_a.id ])
+      expect(DomainEvent.pluck(:id)).to eq([ event_a.id ])
+      expect(OutboxMessage.pluck(:id)).to eq([ outbox_a.id ])
     end
 
     within_tenant(tenant_b) do
@@ -34,6 +40,8 @@ RSpec.describe "Tenant RLS isolation", type: :model do
       expect(Product.pluck(:id)).to eq([ product_b.id ])
       expect(ProductVariant.pluck(:id)).to eq([ variant_b.id ])
       expect(SocialPost.pluck(:id)).to eq([ post_b.id ])
+      expect(DomainEvent.pluck(:id)).to eq([ event_b.id ])
+      expect(OutboxMessage.pluck(:id)).to eq([ outbox_b.id ])
     end
   end
 
@@ -42,6 +50,8 @@ RSpec.describe "Tenant RLS isolation", type: :model do
     expect(Product.count).to eq(0)
     expect(ProductVariant.count).to eq(0)
     expect(SocialPost.count).to eq(0)
+    expect(DomainEvent.count).to eq(0)
+    expect(OutboxMessage.count).to eq(0)
   end
 
   it "rejects inserting rows for another tenant" do
@@ -69,15 +79,19 @@ RSpec.describe "Tenant RLS isolation", type: :model do
       [
         Product.where(id: product_b.id).delete_all,
         ProductVariant.where(id: variant_b.id).delete_all,
-        SocialPost.where(id: post_b.id).delete_all
+        SocialPost.where(id: post_b.id).delete_all,
+        DomainEvent.where(id: event_b.id).delete_all,
+        OutboxMessage.where(id: outbox_b.id).delete_all
       ]
     end
 
-    expect(deleted).to eq([ 0, 0, 0 ])
+    expect(deleted).to eq([ 0, 0, 0, 0, 0 ])
     within_tenant(tenant_b) do
       expect(Product.exists?(product_b.id)).to be(true)
       expect(ProductVariant.exists?(variant_b.id)).to be(true)
       expect(SocialPost.exists?(post_b.id)).to be(true)
+      expect(DomainEvent.exists?(event_b.id)).to be(true)
+      expect(OutboxMessage.exists?(outbox_b.id)).to be(true)
     end
   end
 end

@@ -133,6 +133,42 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: domain_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.domain_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id bigint NOT NULL,
+    aggregate_type character varying NOT NULL,
+    aggregate_id bigint NOT NULL,
+    event_type character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    occurred_at timestamp(6) without time zone NOT NULL,
+    version bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.domain_events FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: kafka_processed_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.kafka_processed_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    event_id uuid NOT NULL,
+    topic character varying NOT NULL,
+    consumer_group character varying NOT NULL,
+    processed_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: memberships; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -165,6 +201,31 @@ CREATE SEQUENCE public.memberships_id_seq
 --
 
 ALTER SEQUENCE public.memberships_id_seq OWNED BY public.memberships.id;
+
+
+--
+-- Name: outbox_messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.outbox_messages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    domain_event_id uuid NOT NULL,
+    tenant_id bigint NOT NULL,
+    topic character varying NOT NULL,
+    event_type character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    published_at timestamp(6) without time zone,
+    last_error text,
+    publishing_claimed_at timestamp(6) without time zone,
+    kafka_sent_at timestamp(6) without time zone,
+    permanent_failure boolean DEFAULT false NOT NULL,
+    publish_attempts integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.outbox_messages FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -482,11 +543,35 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
+-- Name: domain_events domain_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.domain_events
+    ADD CONSTRAINT domain_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: kafka_processed_events kafka_processed_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.kafka_processed_events
+    ADD CONSTRAINT kafka_processed_events_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: memberships memberships_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT memberships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: outbox_messages outbox_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.outbox_messages
+    ADD CONSTRAINT outbox_messages_pkey PRIMARY KEY (id);
 
 
 --
@@ -566,6 +651,41 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
+-- Name: index_domain_events_on_aggregate_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_domain_events_on_aggregate_version ON public.domain_events USING btree (aggregate_type, aggregate_id, version);
+
+
+--
+-- Name: index_domain_events_on_event_type; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_domain_events_on_event_type ON public.domain_events USING btree (event_type);
+
+
+--
+-- Name: index_domain_events_on_occurred_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_domain_events_on_occurred_at ON public.domain_events USING btree (occurred_at);
+
+
+--
+-- Name: index_domain_events_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_domain_events_on_tenant_id ON public.domain_events USING btree (tenant_id);
+
+
+--
+-- Name: index_kafka_processed_events_on_idempotency; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_kafka_processed_events_on_idempotency ON public.kafka_processed_events USING btree (event_id, topic, consumer_group);
+
+
+--
 -- Name: index_memberships_on_tenant_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -584,6 +704,41 @@ CREATE UNIQUE INDEX index_memberships_on_tenant_id_and_user_id ON public.members
 --
 
 CREATE INDEX index_memberships_on_user_id ON public.memberships USING btree (user_id);
+
+
+--
+-- Name: index_outbox_messages_on_domain_event_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_outbox_messages_on_domain_event_id ON public.outbox_messages USING btree (domain_event_id);
+
+
+--
+-- Name: index_outbox_messages_on_publishing_claimed_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_outbox_messages_on_publishing_claimed_at ON public.outbox_messages USING btree (publishing_claimed_at) WHERE ((status)::text = 'publishing'::text);
+
+
+--
+-- Name: index_outbox_messages_on_retryable_failed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_outbox_messages_on_retryable_failed ON public.outbox_messages USING btree (status, permanent_failure, updated_at) WHERE (((status)::text = 'failed'::text) AND (permanent_failure = false));
+
+
+--
+-- Name: index_outbox_messages_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_outbox_messages_on_status ON public.outbox_messages USING btree (status);
+
+
+--
+-- Name: index_outbox_messages_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_outbox_messages_on_tenant_id ON public.outbox_messages USING btree (tenant_id);
 
 
 --
@@ -699,6 +854,22 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 
 --
+-- Name: outbox_messages fk_rails_3f8d90ef2c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.outbox_messages
+    ADD CONSTRAINT fk_rails_3f8d90ef2c FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: domain_events fk_rails_55259740f8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.domain_events
+    ADD CONSTRAINT fk_rails_55259740f8 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: product_variants fk_rails_66387557fd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -771,10 +942,22 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: domain_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: memberships; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: outbox_messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.outbox_messages ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: product_variants; Type: ROW SECURITY; Schema: public; Owner: -
@@ -795,10 +978,24 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: domain_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.domain_events USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+
+
+--
 -- Name: memberships tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON public.memberships USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+
+
+--
+-- Name: outbox_messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.outbox_messages USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
 
 
 --
@@ -829,6 +1026,9 @@ CREATE POLICY tenant_isolation ON public.social_posts USING ((tenant_id = (NULLI
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000004'),
+('20261225000003'),
+('20261225000002'),
 ('20261225000001'),
 ('20261224000005'),
 ('20261224000004'),

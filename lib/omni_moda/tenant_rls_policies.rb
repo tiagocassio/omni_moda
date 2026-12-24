@@ -7,6 +7,8 @@ module OmniModa
       products
       product_variants
       social_posts
+      domain_events
+      outbox_messages
     ].freeze
 
     module_function

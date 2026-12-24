@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 name: omni_moda
 
 services:
@@ -24,6 +26,34 @@ services:
       retries: 12
     restart: unless-stopped
 
+  kafka:
+    image: apache/kafka:4.3.1
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT:-29093}:29092"
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: OmniModaKafkaCluster01
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092" ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
   web:
     build:
       context: .
@@ -35,6 +65,7 @@ services:
       DB_PORT: "5432"
       DB_USERNAME: ${DB_USERNAME:-omni_moda_app}
       DB_PASSWORD: ${DB_PASSWORD:-omni_moda_app}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       WUZAPI_URL: http://wuzapi:8080
       WUZAPI_ADMIN_TOKEN: ${WUZAPI_ADMIN_TOKEN:-change-me-admin-token}
       WUZAPI_USER_TOKEN: ${WUZAPI_USER_TOKEN:-change-me-user-token}
@@ -46,6 +77,8 @@ services:
       - node_modules:/rails/node_modules
     depends_on:
       db:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       wuzapi:
         condition: service_started
@@ -71,9 +104,30 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
       web:
         condition: service_healthy
     restart: on-failure
+
+  consumer:
+    build:
+      context: .
+      target: development
+    command: bundle exec karafka server
+    environment: *application_environment
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/rails
+      - node_modules:/rails/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      web:
+        condition: service_started
+    restart: unless-stopped
 
   wuzapi:
     image: asternic/wuzapi:latest
@@ -95,4 +149,5 @@ services:
 
 volumes:
   pg_data:
+  kafka_data:
   node_modules:

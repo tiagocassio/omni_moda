@@ -87,3 +87,9 @@ group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
 end
+
+gem "karafka", "~> 2.5.0"
+
+gem "view_component", "~> 4.12"
+
+gem "lookbook", "~> 2.3", group: :development

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe OmniModa::TenantRlsPolicies do
   let(:connection) { ActiveRecord::Base.connection }
-  let(:tenant_tables) { %i[memberships products product_variants social_posts] }
+  let(:tenant_tables) { %i[memberships products product_variants social_posts domain_events outbox_messages] }
 
   it "enables and forces RLS with a tenant_isolation policy on every tenant table" do
     described_class.ensure!

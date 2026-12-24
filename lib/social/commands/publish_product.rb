@@ -96,6 +96,14 @@ module Social
         attributes[:highlight_category] = default_highlight_category if @post.stories?
 
         @post.update!(attributes)
+        record_event(
+          OmniModa::KafkaTopics::SOCIAL_POST_PUBLISHED,
+          social_post_id: @post.id,
+          product_id: @post.product_id,
+          ig_media_id: @post.ig_media_id,
+          permalink: @post.permalink,
+          published_at: @post.published_at&.iso8601
+        )
         :published
       end
 
@@ -140,8 +148,25 @@ module Social
       end
 
       def mark_failed(message)
-        @post.update!(status: :failed, error_message: message.to_s.truncate(1000))
+        error_message = message.to_s.truncate(1000)
+        @post.update!(status: :failed, error_message: error_message)
+        record_event(
+          OmniModa::KafkaTopics::SOCIAL_POST_FAILED,
+          social_post_id: @post.id,
+          product_id: @post.product_id,
+          error_message: error_message
+        )
         :failed
+      end
+
+      def record_event(event_type, payload)
+        CommandBus.dispatch(
+          RecordDomainEvent,
+          event_type: event_type,
+          aggregate_type: "SocialPost",
+          aggregate_id: @post.id,
+          payload: payload
+        )
       end
     end
   end
