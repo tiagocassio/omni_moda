@@ -1,17 +1,16 @@
 <% content_for :title, "#{t("admin.products.index.title")} · #{t("app.name")}" %>
 
 <div class="space-y-6">
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 class="text-3xl font-semibold tracking-tight"><%= t("admin.products.index.title") %></h1>
-      <p class="mt-1 opacity-70"><%= t("admin.products.index.subtitle") %></p>
-    </div>
-    <%= render Ui::ButtonComponent.new(
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("admin.products.index.title"),
+        subtitle: t("admin.products.index.subtitle")
+      ) do %>
+    <%= render Ui::LinkButtonComponent.new(
           label: t("admin.shared.new_product"),
           href: new_admin_product_path,
           variant: :primary
         ) %>
-  </header>
+  <% end %>
 
   <%= form_with url: admin_products_path, method: :get, class: "card bg-base-100 shadow-sm" do |form| %>
     <div class="card-body grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end">
@@ -45,17 +44,17 @@
   <% end %>
 
   <% if @products.empty? %>
-    <div class="card bg-base-100 shadow-sm">
-      <div class="card-body items-center py-12 text-center">
-        <p class="opacity-70"><%= t("admin.products.index.empty") %></p>
-        <%= render Ui::ButtonComponent.new(
-              label: t("admin.shared.new_product"),
-              href: new_admin_product_path,
-              variant: :primary,
-              html: { class: "mt-2" }
-            ) %>
-      </div>
-    </div>
+    <%= render Ui::EmptyStateComponent.new(
+          title: t("admin.products.index.empty_title"),
+          description: t("admin.products.index.empty"),
+          icon: "package-open"
+        ) do %>
+      <%= render Ui::LinkButtonComponent.new(
+            label: t("admin.shared.new_product"),
+            href: new_admin_product_path,
+            variant: :primary
+          ) %>
+    <% end %>
   <% else %>
     <div class="space-y-3">
       <% @products.each do |product| %>

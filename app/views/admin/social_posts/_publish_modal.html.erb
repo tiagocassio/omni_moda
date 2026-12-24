@@ -8,7 +8,9 @@
         <p class="text-sm opacity-70"><%= t("admin.social_posts.new.subtitle") %></p>
       </div>
       <button type="button" class="btn btn-circle btn-sm" data-action="modal#close"
-              aria-label="<%= t("admin.social_posts.new.cancel") %>">✕</button>
+              aria-label="<%= t("admin.social_posts.new.cancel") %>">
+        <%= render Ui::IconComponent.new(name: "x", size: :sm, label: t("admin.social_posts.new.cancel")) %>
+      </button>
     </div>
 
     <%= form_with model: social_post, url: admin_social_posts_path, class: "mt-4 space-y-4" do |form| %>
@@ -60,10 +62,10 @@
       </div>
 
       <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-ghost" data-action="modal#close">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="modal#close">
           <%= t("admin.social_posts.new.cancel") %>
         </button>
-        <%= form.submit t("admin.social_posts.new.submit"), class: "btn btn-primary" %>
+        <%= form.submit t("admin.social_posts.new.submit"), class: "btn btn-primary btn-sm" %>
       </div>
     <% end %>
   </div>

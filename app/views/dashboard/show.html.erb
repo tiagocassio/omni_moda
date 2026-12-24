@@ -1,14 +1,16 @@
 <% content_for :title, "#{t("dashboard.show.title")} · #{t("app.name")}" %>
 
 <div class="space-y-6">
-  <div class="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-widest opacity-60"><%= t("dashboard.show.store_label") %></p>
-      <h1 class="mt-1 text-3xl font-semibold tracking-tight"><%= current_tenant.name %></h1>
-      <p class="mt-1 opacity-70"><%= t("dashboard.show.welcome", name: current_user.name) %></p>
-    </div>
-    <%= link_to t("dashboard.show.manage_catalog"), admin_products_path, class: "btn btn-primary" %>
-  </div>
+  <%= render Ui::PageHeaderComponent.new(
+        title: current_tenant.name,
+        subtitle: t("dashboard.show.welcome", name: current_user.name)
+      ) do %>
+    <%= render Ui::LinkButtonComponent.new(
+          label: t("dashboard.show.manage_catalog"),
+          href: admin_products_path,
+          variant: :primary
+        ) %>
+  <% end %>
 
   <div class="stats w-full bg-base-100 shadow-sm">
     <div class="stat">

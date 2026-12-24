@@ -235,10 +235,10 @@
                   <% if whatsapp_url %>
                     <%= link_to t("storefront.drawer.buy_whatsapp"), whatsapp_url,
                                 target: "_blank", rel: "noopener",
-                                class: "btn btn-success w-full",
+                                class: "btn btn-success btn-sm w-full",
                                 data: { product_drawer_target: "whatsapp" } %>
                   <% else %>
-                    <button type="button" class="btn btn-success w-full" disabled>
+                    <button type="button" class="btn btn-success btn-sm w-full" disabled>
                       <%= t("storefront.drawer.whatsapp_unavailable") %>
                     </button>
                   <% end %>
@@ -247,10 +247,10 @@
                   <% if instagram_url %>
                     <%= link_to t("storefront.drawer.instagram_direct"), instagram_url,
                                 target: "_blank", rel: "noopener",
-                                class: "btn btn-primary w-full",
+                                class: "btn btn-primary btn-sm w-full",
                                 data: { product_drawer_target: "instagram" } %>
                   <% else %>
-                    <button type="button" class="btn btn-primary w-full" disabled>
+                    <button type="button" class="btn btn-primary btn-sm w-full" disabled>
                       <%= t("storefront.drawer.instagram_unavailable") %>
                     </button>
                   <% end %>

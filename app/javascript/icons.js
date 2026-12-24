@@ -1,6 +1,51 @@
-import { createIcons, CircleCheck, CircleX, Info, TriangleAlert } from "lucide"
+import {
+  createIcons,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleX,
+  Eye,
+  Image,
+  Inbox,
+  Info,
+  LogOut,
+  Menu,
+  PackageOpen,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Store,
+  Trash2,
+  TriangleAlert,
+  User,
+  X
+} from "lucide"
 
-const icons = { CircleCheck, CircleX, Info, TriangleAlert }
+const icons = {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleX,
+  Eye,
+  Image,
+  Inbox,
+  Info,
+  LogOut,
+  Menu,
+  PackageOpen,
+  Pencil,
+  Plus,
+  Save,
+  Search,
+  Store,
+  Trash2,
+  TriangleAlert,
+  User,
+  X
+}
 
 function initializeIcons() {
   createIcons({ icons })
