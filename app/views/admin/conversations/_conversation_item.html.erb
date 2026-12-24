@@ -1,59 +1,23 @@
 <% selected = @selected_conversation&.id == conversation.id %>
 <%= tag.div id: "conversation_item_#{conversation.id}" do %>
-  <div class="card bg-white border border-base-300 shadow-none transition hover:bg-base-200 <%= selected ? "ring-1 ring-primary" : "" %>">
-    <%= link_to admin_conversation_path(conversation, request.query_parameters.symbolize_keys.slice(:q, :channel, :status)),
-                class: "block" do %>
-      <div class="card-body gap-2 p-3">
+  <%= link_to admin_conversation_path(conversation, request.query_parameters.symbolize_keys.slice(:q, :channel, :status)),
+              class: "block border border-base-300 p-3 transition-colors #{selected ? "border-l-2 border-l-primary bg-base-200" : "bg-white hover:bg-base-100"}",
+              aria: { current: selected ? "true" : nil } do %>
+    <div class="flex items-start gap-3">
+      <span class="avatar avatar-placeholder shrink-0">
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-base-200 font-display text-sm font-semibold text-accent">
+          <%= initials_for(conversation.display_name) %>
+        </span>
+      </span>
+
+      <div class="min-w-0 flex-1 space-y-1.5">
         <div class="flex items-start justify-between gap-2">
-          <div class="flex min-w-0 items-start gap-2">
-            <span class="mt-0.5 shrink-0 text-accent">
-              <% if conversation.instagram? %>
-                <i data-lucide="camera" aria-hidden="true" class="size-4"></i>
-              <% else %>
-                <i data-lucide="message-circle" aria-hidden="true" class="size-4"></i>
-              <% end %>
-            </span>
-            <div class="min-w-0">
-              <p class="truncate font-semibold"><%= conversation.display_name %></p>
-              <p class="text-xs text-accent"><%= conversation.branch.name %></p>
-            </div>
+          <div class="min-w-0">
+            <p class="truncate font-medium"><%= conversation.display_name %></p>
+            <p class="truncate text-xs text-accent"><%= conversation.branch.name %></p>
           </div>
-          <div class="flex shrink-0 flex-wrap justify-end gap-1">
-            <%= render Ui::BadgeComponent.new(
-                  text: t("admin.conversations.channels.#{conversation.channel}"),
-                  variant: conversation.instagram? ? :secondary : :success,
-                  style: :outline
-                ) %>
-            <%= render Ui::BadgeComponent.new(
-                  text: t("admin.conversations.statuses.#{conversation.status}"),
-                  variant: conversation_status_variant(conversation.status),
-                  style: :soft
-                ) %>
-          </div>
-        </div>
-
-        <p class="line-clamp-2 text-sm opacity-80">
-          <%= conversation.last_message_preview.presence || t("admin.conversations.index.no_preview") %>
-        </p>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-1">
-            <% if conversation.sku.present? %>
-              <%= render Ui::BadgeComponent.new(
-                    text: t("admin.conversations.badges.sku", sku: conversation.sku),
-                    variant: :accent
-                  ) %>
-            <% end %>
-            <% if conversation.ig_media_id.present? %>
-              <%= render Ui::BadgeComponent.new(
-                    text: t("admin.conversations.badges.ig_media_id", id: conversation.ig_media_id),
-                    variant: :ghost
-                  ) %>
-            <% end %>
-          </div>
-
-          <div class="flex items-center gap-1">
-            <% if conversation.unread_count.positive? %>
+          <div class="flex shrink-0 flex-col items-end gap-1">
+            <% if conversation.unread_count.to_i.positive? %>
               <%= render Ui::BadgeComponent.new(
                     text: t("admin.conversations.badges.unread", count: conversation.unread_count),
                     variant: :error,
@@ -61,11 +25,53 @@
                   ) %>
             <% end %>
             <% if conversation.last_message_at.present? %>
-              <span class="text-xs text-accent"><%= l(conversation.last_message_at, format: :short) %></span>
+              <time class="font-mono text-xs tabular-nums text-accent" datetime="<%= conversation.last_message_at.iso8601 %>">
+                <%= l(conversation.last_message_at, format: :short) %>
+              </time>
             <% end %>
           </div>
         </div>
+
+        <p class="line-clamp-2 text-sm text-accent">
+          <%= conversation.last_message_preview.presence || t("admin.conversations.index.no_preview") %>
+        </p>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-accent">
+            <% if conversation.instagram? %>
+              <i data-lucide="camera" aria-hidden="true" class="size-3.5"></i>
+            <% else %>
+              <i data-lucide="message-circle" aria-hidden="true" class="size-3.5"></i>
+            <% end %>
+          </span>
+          <%= render Ui::BadgeComponent.new(
+                text: t("admin.conversations.channels.#{conversation.channel}"),
+                variant: conversation.instagram? ? :secondary : :success,
+                style: :outline,
+                size: :xs
+              ) %>
+          <%= render Ui::BadgeComponent.new(
+                text: t("admin.conversations.statuses.#{conversation.status}"),
+                variant: conversation_status_variant(conversation.status),
+                style: :soft,
+                size: :xs
+              ) %>
+          <% if conversation.sku.present? %>
+            <%= render Ui::BadgeComponent.new(
+                  text: t("admin.conversations.badges.sku", sku: conversation.sku),
+                  variant: :accent,
+                  size: :xs
+                ) %>
+          <% end %>
+          <% if conversation.ig_media_id.present? %>
+            <%= render Ui::BadgeComponent.new(
+                  text: t("admin.conversations.badges.ig_media_id", id: conversation.ig_media_id),
+                  variant: :ghost,
+                  size: :xs
+                ) %>
+          <% end %>
+        </div>
       </div>
-    <% end %>
-  </div>
+    </div>
+  <% end %>
 <% end %>
