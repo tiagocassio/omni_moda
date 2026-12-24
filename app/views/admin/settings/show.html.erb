@@ -1,0 +1,152 @@
+<% content_for :title, "#{t("admin.settings.show.title")} · #{t("app.name")}" %>
+<% provider_key = @tenant.payment_provider.presence || "stub" %>
+<% provider_label = t("admin.settings.providers.#{provider_key}", default: provider_key.to_s) %>
+<% client_configured = @tenant.validapay_client_id.present? %>
+<% secret_configured = @tenant.validapay_client_secret.present? %>
+<% webhook_configured = @tenant.validapay_webhook_secret.present? %>
+<% credentials_configured = client_configured && secret_configured %>
+
+<div class="space-y-6">
+  <div class="breadcrumbs text-sm">
+    <ul>
+      <li><%= link_to t("navigation.dashboard"), dashboard_path %></li>
+      <li><%= t("navigation.settings") %></li>
+    </ul>
+  </div>
+
+  <%= render Ui::PageHeaderComponent.new(
+        title: t("admin.settings.show.title"),
+        subtitle: t("admin.settings.show.subtitle")
+      ) %>
+
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+    <span class="font-medium"><%= t("admin.settings.show.scope_label") %>:</span>
+    <span><%= t("admin.settings.show.scope_value", store: @tenant.name) %></span>
+    <span class="opacity-50" aria-hidden="true">·</span>
+    <span class="opacity-70"><%= t("admin.settings.show.owner_value") %></span>
+    <span class="opacity-50" aria-hidden="true">·</span>
+    <%= render Ui::BadgeComponent.new(
+          text: t("admin.settings.show.current_provider", provider: provider_label),
+          variant: :outline
+        ) %>
+  </div>
+
+  <%= form_with model: @tenant, url: admin_settings_path, method: :patch, class: "space-y-6" do |form| %>
+    <% if @tenant.errors.any? %>
+      <%= render Ui::AlertComponent.new(
+            variant: :error,
+            title: t("admin.settings.form.errors_title"),
+            message: @tenant.errors.full_messages.to_sentence
+          ) %>
+    <% end %>
+
+    <%= render Ui::FormCardComponent.new(
+          title: t("admin.settings.form.provider_section"),
+          subtitle: t("admin.settings.form.provider_hint")
+        ) do %>
+      <%= render Ui::SelectFieldComponent.new(
+            form: form,
+            attribute: :payment_provider,
+            label: t("admin.settings.form.payment_provider"),
+            choices: [
+              [ t("admin.settings.providers.stub"), "stub" ],
+              [ t("admin.settings.providers.validapay"), "validapay" ]
+            ],
+            include_blank: t("admin.settings.form.provider_default"),
+            hint: t("admin.settings.form.provider_validapay_hint")
+          ) %>
+    <% end %>
+
+    <%= render Ui::FormCardComponent.new(
+          title: t("admin.settings.form.credentials_section"),
+          subtitle: t("admin.settings.form.credentials_hint")
+        ) do %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= render Ui::BadgeComponent.new(
+              text: credentials_configured ? t("admin.settings.form.credentials_configured") : t("admin.settings.form.credentials_missing"),
+              variant: credentials_configured ? :success : :warning,
+              style: :outline
+            ) %>
+        <% unless webhook_configured %>
+          <%= render Ui::BadgeComponent.new(
+                text: t("admin.settings.form.validapay_webhook_secret"),
+                variant: :warning,
+                style: :outline
+              ) %>
+        <% end %>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :validapay_client_id,
+                label: t("admin.settings.form.validapay_client_id"),
+                hint: client_configured ? t("admin.settings.form.validapay_client_id_hint_configured") : t("admin.settings.form.validapay_client_id_hint_missing"),
+                input_html: {
+                  value: "",
+                  autocomplete: "off",
+                  placeholder: client_configured ? t("admin.settings.form.masked_placeholder") : t("admin.settings.form.value_placeholder")
+                }
+              ) %>
+        </div>
+
+        <div class="sm:col-span-2">
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :validapay_client_secret,
+                label: t("admin.settings.form.validapay_client_secret"),
+                input_type: :password_field,
+                hint: secret_configured ? t("admin.settings.form.validapay_client_secret_hint_configured") : t("admin.settings.form.validapay_client_secret_hint_missing"),
+                input_html: {
+                  value: "",
+                  autocomplete: "new-password",
+                  placeholder: secret_configured ? t("admin.settings.form.masked_placeholder") : t("admin.settings.form.value_placeholder")
+                }
+              ) %>
+        </div>
+
+        <div class="sm:col-span-2">
+          <%= render Ui::TextFieldComponent.new(
+                form: form,
+                attribute: :validapay_webhook_secret,
+                label: t("admin.settings.form.validapay_webhook_secret"),
+                input_type: :password_field,
+                hint: webhook_configured ? t("admin.settings.form.validapay_webhook_secret_hint_configured") : t("admin.settings.form.validapay_webhook_secret_hint_missing"),
+                input_html: {
+                  value: "",
+                  autocomplete: "new-password",
+                  placeholder: webhook_configured ? t("admin.settings.form.masked_placeholder") : t("admin.settings.form.value_placeholder")
+                }
+              ) %>
+        </div>
+      </div>
+
+      <%= render Ui::CheckboxFieldComponent.new(
+            form: form,
+            attribute: :clear_validapay_credentials,
+            label: t("admin.settings.form.clear_credentials"),
+            hint: t("admin.settings.form.clear_credentials_hint")
+          ) %>
+
+      <div class="rounded-box border border-base-300 bg-base-200/40 p-4 text-sm">
+        <p class="font-medium"><%= t("admin.settings.form.endpoint_title") %></p>
+        <p class="mt-1 break-words opacity-70">
+          <%= t("admin.settings.form.endpoint_description", url: webhooks_pix_payment_url(store_slug: @tenant.slug)) %>
+        </p>
+      </div>
+    <% end %>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <%= render Ui::ButtonComponent.new(
+            label: t("admin.settings.form.save"),
+            variant: :primary
+          ) %>
+      <%= render Ui::LinkButtonComponent.new(
+            label: t("admin.settings.form.cancel"),
+            href: dashboard_path,
+            variant: :ghost
+          ) %>
+    </div>
+  <% end %>
+</div>

@@ -12,6 +12,8 @@ Rails.application.routes.draw do
   get "dashboard", to: "dashboard#show", as: :dashboard
 
   namespace :admin do
+    resource :settings, only: %i[show update]
+
     resources :reservations, only: %i[index]
     resources :orders, only: %i[index show] do
       member do
