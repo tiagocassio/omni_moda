@@ -21,10 +21,19 @@ module OmniModa
     BRANCH_UPDATED = "branch-updated"
     MEMBERSHIP_ROLE_ASSIGNED = "membership-role-assigned"
 
+    CONVERSATION_OPENED = "conversation-opened"
+    MESSAGE_RECEIVED = "message-received"
+    MESSAGE_SENT = "message-sent"
+    CONVERSATION_HANDOFF_REQUESTED = "conversation-handoff-requested"
+
     PUBLISH_ONLY = [
       BRANCH_CREATED,
       BRANCH_UPDATED,
-      MEMBERSHIP_ROLE_ASSIGNED
+      MEMBERSHIP_ROLE_ASSIGNED,
+      CONVERSATION_OPENED,
+      MESSAGE_RECEIVED,
+      MESSAGE_SENT,
+      CONVERSATION_HANDOFF_REQUESTED
     ].freeze
 
     ROUTED = [

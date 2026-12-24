@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+require "digest"
+
+module Webhooks
+  class BaseController < ApplicationController
+    skip_before_action :require_authentication
+    skip_before_action :set_current_user
+    skip_around_action :ensure_known_tenant_subdomain
+    skip_after_action :verify_authorized
+    skip_forgery_protection
+
+    private
+
+    def parsed_payload
+      @parsed_payload ||= JSON.parse(request.raw_post.presence || "{}")
+    rescue JSON::ParserError
+      nil
+    end
+
+    def enqueue_incoming(tenant:, branch:, channel:, payload:, driver: nil)
+      Messaging::ProcessIncomingMessageJob.perform_later(
+        tenant_id: tenant.id,
+        branch_id: branch&.id,
+        channel: channel,
+        payload: payload,
+        driver: driver
+      )
+    end
+
+    def default_branch_for(tenant)
+      OmniModa::TenantContext.with(tenant) { tenant.headquarters_branch }
+    end
+
+    def branch_by(tenant, attribute, value)
+      return if value.blank?
+
+      OmniModa::TenantContext.with(tenant) do
+        tenant.branches.find_by(attribute => value)
+      end
+    end
+
+    def tenant_and_branch_for_token(field, token)
+      Tenant.find_each do |tenant|
+        return [ tenant, nil ] if token_match?(tenant.public_send(field), token)
+
+        branch = OmniModa::TenantContext.with(tenant) do
+          tenant.branches.find { |candidate| token_match?(candidate.public_send(field), token) }
+        end
+        return [ tenant, branch ] if branch
+      end
+      [ nil, nil ]
+    end
+
+    def token_match?(stored, provided)
+      return false if stored.blank? || provided.blank?
+
+      ActiveSupport::SecurityUtils.secure_compare(
+        Digest::SHA256.hexdigest(stored.to_s),
+        Digest::SHA256.hexdigest(provided.to_s)
+      )
+    end
+
+    def tenant_and_branch_for_instagram(payload)
+      account_ids = Array(payload["entry"]).filter_map { |entry| entry["id"].presence }
+      if account_ids.empty?
+        account_ids = [ payload["ig_user_id"].presence, payload["account_id"].presence ].compact
+      end
+
+      account_ids.each do |account_id|
+        tenant = Tenant.find_by(ig_user_id: account_id)
+        return [ tenant, default_branch_for(tenant) ] if tenant
+
+        Tenant.find_each do |candidate|
+          branch = branch_by(candidate, :ig_user_id, account_id)
+          return [ candidate, branch ] if branch
+        end
+      end
+      [ nil, nil ]
+    end
+  end
+end

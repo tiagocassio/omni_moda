@@ -25,6 +25,22 @@ Rails.application.routes.draw do
         post :retry_publish
       end
     end
+
+    resources :conversations, only: %i[index show] do
+      member do
+        post :reply
+      end
+    end
+  end
+
+  namespace :webhooks do
+    get "instagram", to: "instagram#verify"
+    post "instagram", to: "instagram#create"
+
+    post "whatsapp/wuzapi/:store_slug", to: "whatsapp#wuzapi"
+
+    get "whatsapp/meta/:store_slug", to: "whatsapp#meta_verify"
+    post "whatsapp/meta/:store_slug", to: "whatsapp#meta_create"
   end
 
   # Public link-in-bio storefront, accessible on the root domain.

@@ -75,6 +75,7 @@ pt-BR:
     dashboard: "Painel"
     products: "Catálogo"
     social_posts: "Publicações"
+    conversations: "Conversas"
     logout: "Sair"
     signed_in_as: "Conectado como %{email}"
 
@@ -200,6 +201,51 @@ pt-BR:
         requeued: "Publicação reenviada para a fila."
         only_failed: "Somente publicações com falha podem ser reenviadas."
         only_stories: "Somente Stories podem ser fixados em Destaques."
+    conversations:
+      index:
+        title: "Conversas"
+        subtitle: "Central de atendimento da loja: Instagram e WhatsApp em um só lugar."
+        search_label: "Buscar"
+        search_placeholder: "Nome, contato ou prévia da mensagem"
+        channel_label: "Canal"
+        status_label: "Status"
+        all_channels: "Todos os canais"
+        all_statuses: "Todos os status"
+        filter: "Filtrar"
+        clear: "Limpar"
+        empty_title: "Nenhuma conversa encontrada"
+        empty: "As conversas iniciadas pelo Instagram ou WhatsApp aparecerão aqui."
+        no_preview: "Sem mensagens ainda."
+      show:
+        empty_title: "Selecione uma conversa"
+        empty_description: "Escolha uma conversa na lista para ver o histórico e responder."
+        no_messages: "Nenhuma mensagem nesta conversa."
+      channels:
+        instagram: "Instagram"
+        whatsapp: "WhatsApp"
+      statuses:
+        open: "Aberta"
+        pending: "Pendente"
+        handoff_requested: "Atendimento humano"
+        closed: "Encerrada"
+      badges:
+        sku: "SKU %{sku}"
+        ig_media_id: "Instagram %{id}"
+        unread: "%{count} nova(s)"
+      messages:
+        customer: "Cliente"
+        team: "Equipe"
+        statuses:
+          received: "Recebida"
+          queued: "Na fila"
+          sent: "Enviada"
+          failed: "Falhou"
+      reply:
+        label: "Responder"
+        placeholder: "Digite sua resposta para o cliente..."
+        submit: "Enviar resposta"
+      flash:
+        replied: "Resposta enviada."
     products:
       index:
         title: "Catálogo"

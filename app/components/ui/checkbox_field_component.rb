@@ -29,7 +29,10 @@ module Ui
     end
 
     def field_id
-      @form.respond_to?(:field_id) ? @form.field_id(@attribute) : "#{@form.object_name}_#{@attribute}"
+      return @form.field_id(@attribute) if @form.respond_to?(:field_id)
+
+      base = @form.object_name.presence
+      base ? "#{base}_#{@attribute}" : @attribute.to_s
     end
 
     def hint
@@ -39,8 +42,8 @@ module Ui
     end
 
     def errors
-      messages = Array(@form.object.errors[@attribute])
-      return if messages.empty?
+      messages = Array(@form.object.errors[@attribute]) if @form.object.respond_to?(:errors)
+      return if messages.blank?
 
       tag.p(messages.to_sentence, class: "text-error text-xs")
     end

@@ -1,0 +1,25 @@
+<%= form_with url: reply_admin_conversation_path(conversation), method: :post, scope: :message,
+              id: "reply_form", class: "space-y-2" do |form| %>
+  <%= render Ui::TextFieldComponent.new(
+        form: form,
+        attribute: :body,
+        label: t("admin.conversations.reply.label"),
+        input_type: :text_area,
+        input_html: {
+          rows: 3,
+          required: true,
+          placeholder: t("admin.conversations.reply.placeholder")
+        }
+      ) %>
+
+  <% if message.errors.any? %>
+    <%= render Ui::AlertComponent.new(
+          variant: :error,
+          message: message.errors.full_messages.to_sentence
+        ) %>
+  <% end %>
+
+  <div class="flex justify-end">
+    <%= form.submit t("admin.conversations.reply.submit"), class: "btn btn-primary btn-sm" %>
+  </div>
+<% end %>

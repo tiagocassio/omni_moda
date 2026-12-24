@@ -1,0 +1,62 @@
+<% selected = @selected_conversation&.id == conversation.id %>
+<%= tag.div id: "conversation_item_#{conversation.id}" do %>
+  <div class="card bg-base-100 shadow-sm transition hover:bg-base-200 <%= selected ? "ring-1 ring-primary" : "" %>">
+    <%= link_to admin_conversation_path(conversation, request.query_parameters.symbolize_keys.slice(:q, :channel, :status)),
+                class: "block" do %>
+      <div class="card-body gap-2 p-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="truncate font-semibold"><%= conversation.display_name %></p>
+            <p class="text-xs opacity-60"><%= conversation.branch.name %></p>
+          </div>
+          <div class="flex shrink-0 flex-wrap justify-end gap-1">
+            <%= render Ui::BadgeComponent.new(
+                  text: t("admin.conversations.channels.#{conversation.channel}"),
+                  variant: conversation.instagram? ? :secondary : :success,
+                  style: :outline
+                ) %>
+            <%= render Ui::BadgeComponent.new(
+                  text: t("admin.conversations.statuses.#{conversation.status}"),
+                  variant: conversation_status_variant(conversation.status),
+                  style: :soft
+                ) %>
+          </div>
+        </div>
+
+        <p class="line-clamp-2 text-sm opacity-80">
+          <%= conversation.last_message_preview.presence || t("admin.conversations.index.no_preview") %>
+        </p>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1">
+            <% if conversation.sku.present? %>
+              <%= render Ui::BadgeComponent.new(
+                    text: t("admin.conversations.badges.sku", sku: conversation.sku),
+                    variant: :accent
+                  ) %>
+            <% end %>
+            <% if conversation.ig_media_id.present? %>
+              <%= render Ui::BadgeComponent.new(
+                    text: t("admin.conversations.badges.ig_media_id", id: conversation.ig_media_id),
+                    variant: :ghost
+                  ) %>
+            <% end %>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <% if conversation.unread_count.positive? %>
+              <%= render Ui::BadgeComponent.new(
+                    text: t("admin.conversations.badges.unread", count: conversation.unread_count),
+                    variant: :error,
+                    size: :xs
+                  ) %>
+            <% end %>
+            <% if conversation.last_message_at.present? %>
+              <span class="text-xs opacity-60"><%= l(conversation.last_message_at, format: :short) %></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

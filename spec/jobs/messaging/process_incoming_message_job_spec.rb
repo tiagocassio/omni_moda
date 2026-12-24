@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
+  let(:tenant) { create(:tenant, slug: "demo", whatsapp_driver: "wuzapi") }
+  let(:branch) { within_tenant(tenant) { tenant.headquarters_branch } }
+
+  it "parses the webhook payload inside the tenant context and persists the inbound message" do
+    payload = {
+      "from" => "5511999990000",
+      "body" => "Oi, quero comprar",
+      "id" => "wamid-job-1",
+      "sender_name" => "Ana"
+    }
+
+    described_class.perform_now(
+      tenant_id: tenant.id,
+      branch_id: branch.id,
+      channel: "whatsapp",
+      payload: payload,
+      driver: "wuzapi"
+    )
+
+    within_tenant(tenant, branch: branch) do
+      conversation = Conversation.find_by!(channel: "whatsapp", external_thread_id: "5511999990000")
+      expect(conversation.messages.count).to eq(1)
+      expect(conversation.messages.first.body).to eq("Oi, quero comprar")
+      expect(conversation.last_message_preview).to eq("Oi, quero comprar")
+      expect(DomainEvent.where(event_type: "message-received").count).to eq(1)
+    end
+  end
+
+  it "ignores unknown tenants" do
+    expect do
+      described_class.perform_now(
+        tenant_id: 0, branch_id: 0, channel: "whatsapp", payload: {}, driver: "wuzapi"
+      )
+    end.not_to raise_error
+  end
+end
