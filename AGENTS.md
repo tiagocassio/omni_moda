@@ -42,6 +42,28 @@
 - `db:prepare` creates/migrates all four dev databases and seeds `demo` tenant +
   `owner@omnimoda.test` / `password123`.
 
+## Catalog and storefront
+
+- `products` / `product_variants` are tenant tables with RLS. Active Storage tables
+  (`active_storage_*`) are global and polymorphic, so they have no RLS.
+- `products.tags` is a `text[]` column. Do not assign a comma-separated string
+  directly to it — Active Record's Postgres array cast mangles the value. Use
+  `Product#tags_list=` (form input) or `Product.parse_tags`.
+- Uniqueness validations (`slug`, `sku`) query the table, so they only see existing
+  rows inside a tenant context. In specs, wrap `record.valid?` calls in
+  `within_tenant(tenant)`.
+- Embeddings: `Ai::EmbeddingService` uses Gemini when `GEMINI_API_KEY` is set and a
+  deterministic stub otherwise (`EMBEDDING_PROVIDER` forces one). The column is
+  `vector(EMBEDDING_DIMENSIONS)` (default 768) with an HNSW `vector_cosine_ops` index.
+  `Catalog::GenerateProductEmbeddingJob` opens its own `TenantContext`.
+- Admin catalog lives under `/admin/products` (subdomain + membership required,
+  Pundit `ProductPolicy` / `ProductVariantPolicy`). Public storefront is
+  `/s/:store_slug` on the root domain, no login, and opens
+  `TenantContext.with_tenant(tenant)` for the slug it resolves.
+- After adding or removing Stimulus controllers, run
+  `docker compose exec -T web bin/rails stimulus:manifest:update` (regenerates
+  `app/javascript/controllers/index.js`), then `npm run build` on the host.
+
 ## Development and verification
 
 - Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080 (chosen to

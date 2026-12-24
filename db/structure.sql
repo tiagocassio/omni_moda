@@ -261,6 +261,54 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: social_posts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.social_posts (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    ig_media_id character varying,
+    ig_container_id character varying,
+    media_type character varying DEFAULT 'image'::character varying NOT NULL,
+    status character varying DEFAULT 'draft'::character varying NOT NULL,
+    caption text,
+    permalink character varying,
+    error_message text,
+    published_at timestamp(6) without time zone,
+    highlight_pinned_at timestamp(6) without time zone,
+    highlight_category character varying,
+    photo_attachment_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    video_url character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT social_posts_media_type_valid CHECK (((media_type)::text = ANY ((ARRAY['image'::character varying, 'carousel'::character varying, 'reels'::character varying, 'stories'::character varying])::text[]))),
+    CONSTRAINT social_posts_status_valid CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'creating_container'::character varying, 'processing'::character varying, 'published'::character varying, 'failed'::character varying])::text[])))
+);
+
+ALTER TABLE ONLY public.social_posts FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: social_posts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.social_posts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: social_posts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.social_posts_id_seq OWNED BY public.social_posts.id;
+
+
+--
 -- Name: tenants; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -280,7 +328,8 @@ CREATE TABLE public.tenants (
     updated_at timestamp(6) without time zone NOT NULL,
     whatsapp_phone character varying,
     instagram_handle character varying,
-    bio text
+    bio text,
+    ig_user_id character varying
 );
 
 
@@ -380,6 +429,13 @@ ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.pro
 
 
 --
+-- Name: social_posts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.social_posts ALTER COLUMN id SET DEFAULT nextval('public.social_posts_id_seq'::regclass);
+
+
+--
 -- Name: tenants id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -455,6 +511,14 @@ ALTER TABLE ONLY public.products
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: social_posts social_posts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.social_posts
+    ADD CONSTRAINT social_posts_pkey PRIMARY KEY (id);
 
 
 --
@@ -586,6 +650,41 @@ CREATE UNIQUE INDEX index_products_on_tenant_id_and_slug ON public.products USIN
 
 
 --
+-- Name: index_social_posts_on_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_product_id ON public.social_posts USING btree (product_id);
+
+
+--
+-- Name: index_social_posts_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_tenant_id ON public.social_posts USING btree (tenant_id);
+
+
+--
+-- Name: index_social_posts_on_tenant_id_and_ig_media_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_social_posts_on_tenant_id_and_ig_media_id ON public.social_posts USING btree (tenant_id, ig_media_id) WHERE (ig_media_id IS NOT NULL);
+
+
+--
+-- Name: index_social_posts_on_tenant_id_and_media_type; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_tenant_id_and_media_type ON public.social_posts USING btree (tenant_id, media_type);
+
+
+--
+-- Name: index_social_posts_on_tenant_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_social_posts_on_tenant_id_and_status ON public.social_posts USING btree (tenant_id, status);
+
+
+--
 -- Name: index_tenants_on_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -605,6 +704,14 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 ALTER TABLE ONLY public.product_variants
     ADD CONSTRAINT fk_rails_66387557fd FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: social_posts fk_rails_7fd929750c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.social_posts
+    ADD CONSTRAINT fk_rails_7fd929750c FOREIGN KEY (product_id) REFERENCES public.products(id);
 
 
 --
@@ -637,6 +744,14 @@ ALTER TABLE ONLY public.memberships
 
 ALTER TABLE ONLY public.active_storage_attachments
     ADD CONSTRAINT fk_rails_c3b3935057 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
+
+
+--
+-- Name: social_posts fk_rails_d8c09742a2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.social_posts
+    ADD CONSTRAINT fk_rails_d8c09742a2 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -674,6 +789,12 @@ ALTER TABLE public.product_variants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: social_posts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: memberships tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -695,12 +816,21 @@ CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = (NULLIF(cu
 
 
 --
+-- Name: social_posts tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.social_posts USING ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.current_tenant_id'::text, true), ''::text))::bigint));
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224000005'),
+('20261224000004'),
 ('20261224000003'),
 ('20261224000002'),
 ('20261224000001'),

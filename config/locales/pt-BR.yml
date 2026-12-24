@@ -59,6 +59,25 @@ pt-BR:
       title: "Loja não encontrada"
       message: "Não encontramos uma loja neste endereço. Confira o link e tente novamente."
 
+  social:
+    captions:
+      price: "Preço: %{price}"
+      available_sizes: "Tamanhos disponíveis: %{sizes}"
+      storefront_link: "Confira na vitrine: %{url}"
+    highlights:
+      default_category: "Destaques"
+      story_published: "Story publicado! Toque para fixar no Destaque %{category}"
+    posts:
+      errors:
+        no_photos: "Nenhuma foto selecionada para publicação."
+        carousel_needs_photos: "Um carrossel precisa de pelo menos 2 fotos."
+        reels_needs_video: "Reels precisa de um vídeo configurado."
+        media_timeout: "Tempo esgotado aguardando o processamento da mídia no Instagram."
+        media_error: "O Instagram rejeitou a mídia enviada."
+        media_expired: "O contêiner de mídia expirou antes da publicação."
+        unexpected_status: "Status inesperado do Instagram: %{status}"
+        not_configured: "Credenciais do Instagram não configuradas para esta loja."
+
   admin:
     shared:
       back: "Voltar"
@@ -180,5 +199,9 @@ pt-BR:
           attributes:
             stock_reserved:
               greater_than_stock_total: "não pode ser maior que o estoque total"
+            product:
+              tenant_mismatch: "deve pertencer à mesma loja"
+        social_post:
+          attributes:
             product:
               tenant_mismatch: "deve pertencer à mesma loja"

@@ -8,6 +8,7 @@ class Product < ApplicationRecord
 
   belongs_to :tenant
   has_many :product_variants, dependent: :destroy, inverse_of: :product
+  has_many :social_posts, dependent: :destroy
   has_many_attached :photos
 
   accepts_nested_attributes_for :product_variants, allow_destroy: true, reject_if: :reject_variant?
