@@ -10,23 +10,102 @@
   `memberships.role`.
 - Front-end packages use npm (no yarn). After changing Tailwind classes run
   `npm run build:css` on the host; JS uses `npm run build`.
+- Persistence model: operational tables are the source of truth. Mutations go
+  through commands and the `CommandBus`; complex reads/read models go through
+  queries and the `QueryBus`; there is no Event Sourcing replay.
+- Controller write gate: `bin/ci_controller_writes` fails if `app/controllers`
+  contains `create!`, `update!`, `save!` or `destroy!`. Controllers dispatch
+  commands instead. Run the gate in CI and before commits (`config/ci.rb`).
+- Planning IDs: do **not** embed backlog identifiers (`EPIC-*`, `STORY-*`,
+  `TASK-*`, including variants like `EPIC-05b`) in executable code or config
+  consumed by the app: Ruby, Stimulus/JS, ERB, Rake tasks, `bin/*`, CI workflows,
+  `config/locales/*.yml`, fixtures, OpenAPI specs, comments or `desc` strings.
+  Use descriptive names instead. IDs are allowed only in documentation/planning
+  artifacts: `docs/**/*.md`, `README.md`, `AGENTS.md`, `.github/ISSUES/*.md`.
+  Verify with:
+  `rg 'EPIC-[0-9]|TASK-[0-9]|STORY-[0-9]' app lib spec config bin vendor doc/api .github --glob '*.rb' --glob '*.yml' --glob '*.yaml' --glob '*.rake' --glob '*.sh' --glob '*.js' --glob '*.erb'`
+- No mock/fake business data in runtime application code: controllers, views,
+  helpers and Stimulus must read persisted database records or explicit user
+  input. Seeds and factories are for development/CI only, never a hidden runtime
+  source.
+- Commit hygiene: small atomic commits, one concern per commit, no unrelated
+  refactors. Specs, Rubocop, Brakeman, dependency audits and asset builds must be
+  green before each commit. Never commit `.env*` (except `.env.example`), keys or
+  credentials.
 
-## Multi-tenancy (do not bypass)
+## Multi-tenancy and Row-Level Security (RLS) — do not bypass
 
-- Every business table gets `tenant_id`, a foreign key and an RLS policy with
-  `ENABLE` + `FORCE ROW LEVEL SECURITY`:
-  `USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)`
-  and the same expression in `WITH CHECK`.
-- Wrap all reads/writes on tenant tables in `TenantContext.with_tenant(tenant)`
-  (or `ApplicationRecord.with_tenant`). It sets `Current.tenant` and runs
-  `SET LOCAL app.current_tenant_id` inside a transaction; outside the block RLS fails
-  closed (zero rows, writes rejected). Background jobs and webhooks must open their
-  own tenant context. Controllers do it per request in `ApplicationController`.
-- The Rails DB role (`omni_moda_app`) is NOSUPERUSER NOBYPASSRLS on purpose, so RLS is
-  enforced in development, tests and production. Never run migrations or tests as
-  `postgres`.
+The RLS stack lives in `lib/omni_moda/` (folder `omni_moda` because Zeitwerk
+camelizes it to `OmniModa`):
+
+- `OmniModa::TenantScope` — `Data.define(:tenant_id)` with
+  `TenantScope.from_tenant(tenant)` (accepts a `Tenant`, scope or id).
+- `OmniModa::TenantContext` — `thread_mattr_accessor :current` holding the scope.
+  `OmniModa::TenantContext.with(tenant)` (alias `.with_tenant`) sets
+  `Current.tenant` when given a `Tenant`, applies the session GUC through
+  `TenantScopeConnection.apply!`, and restores the previous scope or clears on
+  exit (including on exceptions). `current_or_raise!` raises
+  `OmniModa::Errors::MissingTenantScope`; missing/invalid tenant raises
+  `ArgumentError`. Direct calls in app code use `.with`.
+- `OmniModa::TenantScopeConnection` — owns `TENANT_SETTINGS` (`app.current_tenant_id`),
+  `apply!` (session `SET`, idempotent via a fingerprint stored on the raw Postgres
+  connection), `apply_local!` (`SET LOCAL` for writes), `clear!` (`RESET` + forget
+  fingerprint, rescuing `ActiveRecord::StatementInvalid` on aborted transactions),
+  `fingerprint_for` and `forget_applied!`.
+- `OmniModa::TenantRls` — `apply_read_scope!`, `apply_write_scope!` and
+  `write_transaction(tenant:, **options)`, which opens an AR connection
+  transaction and applies `SET LOCAL app.current_tenant_id`.
+- `OmniModa::TenantRlsPolicies` — central policy standard. `ensure!` enables and
+  forces RLS with the `tenant_isolation` policy on `TENANT_TABLES` plus any table
+  discovered with a `tenant_id` column (excluding `tenants`); `enable!(table)` and
+  `disable!(table)` are migration helpers; `tenant_table_policies_for(table)`
+  generates the SQL.
+
+Policy standard — every business table gets `tenant_id`, a foreign key and:
+
+```sql
+ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <table> FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON <table>;
+CREATE POLICY tenant_isolation ON <table>
+  FOR ALL
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::bigint);
+```
+
+- Only `tenants` and `users` are global without RLS; Active Storage tables are
+  global and polymorphic without RLS.
+- New tenant table migrations must call `OmniModa::TenantRlsPolicies.enable!(table)`
+  inside `up` (or add a refresh migration calling `OmniModa::TenantRlsPolicies.ensure!`),
+  never hand-write divergent policy SQL. The refresh migration
+  `20261225000001_refresh_tenant_rls_policies` centralizes existing policies.
+- Request integration: `TenantScopeMiddleware` resolves the tenant from the request
+  subdomain via `Tenants::Resolver` before the controller and wraps the request in
+  `OmniModa::TenantContext.with(tenant)`. `ApplicationController` includes
+  `TenantRlsRequestScope`, whose around_action re-applies
+  `OmniModa::TenantRls.apply_read_scope!` at the start of each action (covers reads
+  after nested write transactions). Unknown store subdomains render 404; bare domain
+  and reserved subdomains (`www`, `app`, `api`) run without a tenant. The public
+  storefront `/s/:store_slug` on the root domain opens its own
+  `OmniModa::TenantContext.with(tenant)`.
+- Transaction integration: `config/initializers/tenant_rls_transaction.rb` prepends
+  `ActiveRecord::Base.transaction`; whenever a tenant context is active it applies
+  `SET LOCAL app.current_tenant_id` inside the transaction (opt out with
+  `skip_tenant_rls: true`). `ApplicationCommand#write_transaction` calls
+  `OmniModa::TenantRls.write_transaction` when a scope is current, else falls back to
+  a plain AR transaction (RLS fails closed). Direct command calls in specs must be
+  wrapped in `within_tenant(tenant)`.
+- Background jobs, webhooks and seeds must open their own
+  `OmniModa::TenantContext.with(tenant)` before any tenant-table query.
+- The Rails DB role (`omni_moda_app`) is NOSUPERUSER NOBYPASSRLS on purpose, so RLS
+  is enforced in development, tests and production. Never run migrations or tests as
+  `postgres`. RLS isolation specs skip when the current role bypasses RLS and must
+  prove cross-tenant isolation and fail-closed behavior (zero rows, rejected
+  inserts/updates/deletes). Use `spec/models/tenant_rls_spec.rb`,
+  `spec/lib/omni_moda/` and the existing isolation specs as references.
 - The Rails query cache is not tenant-aware. Do not switch tenants inside one
-  request; specs run under `ActiveRecord::Base.uncached`.
+  request; specs run under `ActiveRecord::Base.uncached`. `TenantScopeConnection`
+  resets session settings when contexts end so pooled connections do not leak.
 
 ## Database
 
@@ -55,11 +134,11 @@
 - Embeddings: `Ai::EmbeddingService` uses Gemini when `GEMINI_API_KEY` is set and a
   deterministic stub otherwise (`EMBEDDING_PROVIDER` forces one). The column is
   `vector(EMBEDDING_DIMENSIONS)` (default 768) with an HNSW `vector_cosine_ops` index.
-  `Catalog::GenerateProductEmbeddingJob` opens its own `TenantContext`.
+  `Catalog::GenerateProductEmbeddingJob` opens its own `OmniModa::TenantContext`.
 - Admin catalog lives under `/admin/products` (subdomain + membership required,
   Pundit `ProductPolicy` / `ProductVariantPolicy`). Public storefront is
   `/s/:store_slug` on the root domain, no login, and opens
-  `TenantContext.with_tenant(tenant)` for the slug it resolves.
+  `OmniModa::TenantContext.with(tenant)` for the slug it resolves.
 - After adding or removing Stimulus controllers, run
   `docker compose exec -T web bin/rails stimulus:manifest:update` (regenerates
   `app/javascript/controllers/index.js`), then `npm run build` on the host.
@@ -74,21 +153,20 @@
   `ig_user_id` / `instagram_access_token`; `INSTAGRAM_STUB=true|false` overrides.
   Tokens go in the `Authorization` header and are redacted from errors and inspect.
 - `Social::PublishProductJob` polls by re-enqueueing itself (`poll_attempts` arg) and
-  only enqueues after the `TenantContext` transaction commits. `Social::Urls` needs
-  `STOREFRONT_BASE_URL`/`APP_BASE_URL` in production (`MEDIA_BASE_URL` for media).
+  only enqueues the poll after the `OmniModa::TenantContext.with` block closes.
+  `Social::Urls` needs `STOREFRONT_BASE_URL`/`APP_BASE_URL` in production
+  (`MEDIA_BASE_URL` for media).
 - Compose builds a separate `omni_moda-worker` image: after changing `Gemfile.lock`,
   rebuild both (`docker compose build web worker`) and restart the worker after adding
   job classes.
 
 ## Architecture: CQRS, Command Bus and CTE queries (mandatory)
 
-EPIC-04+ (messaging, Hybrid RAG agent, reservations, payments, virtual try-on)
-must follow this architecture from the first commit. It is cloned from the
-cidadaobr platform write contract: operational tables are the source of truth,
-commands own writes, queries own complex reads, and there is no Event Sourcing
-replay.
+All new work must follow this architecture from the first commit: operational
+tables are the source of truth, commands own writes, queries own complex reads, and
+there is no Event Sourcing replay.
 
-Folder layout (same as cidadaobr):
+Folder layout:
 
 - `app/services/command_bus.rb`, `app/services/query_bus.rb` — dispatchers
   (`CommandBus.dispatch(Klass, **kwargs)`, `QueryBus.ask(Klass, **kwargs)`).
@@ -112,13 +190,15 @@ Writes:
 
 1. Controllers, APIs, jobs and webhooks dispatch a command through
    `CommandBus.dispatch(CommandClass, **kwargs)`; never `Model.create!`,
-   `update!`, `destroy!` or multi-step mutations in controllers/jobs.
+   `update!`, `destroy!` or multi-step mutations in controllers/jobs. The
+   `bin/ci_controller_writes` gate enforces this for controllers.
 2. Commands inherit `ApplicationCommand`, take keyword arguments (existing
    records, tenant, attributes) and keep the write in `write_transaction`.
-   `write_transaction` runs a savepoint and reapplies
-   `SET LOCAL app.current_tenant_id`; without `Current.tenant` it falls back to a
-   plain transaction and RLS fails closed. Requests/jobs still open
-   `TenantContext.with_tenant(tenant)` around the dispatch.
+   `write_transaction` uses `OmniModa::TenantRls.write_transaction` when a tenant
+   scope is current (opening a transaction and applying `SET LOCAL
+   app.current_tenant_id`; `requires_new: true` works for nested savepoints) and
+   otherwise falls back to a plain `ActiveRecord::Base.transaction`, where RLS fails
+   closed. Requests/jobs still wrap the dispatch in `OmniModa::TenantContext.with`.
 3. Return a `Result = Data.define(...)` value object for expected outcomes
    (`success:`, entity). Validation failures return `success: false` with Active
    Record errors so forms can re-render. Invalid state transitions raise a typed
@@ -144,11 +224,11 @@ Reads:
    binds passed through `ActiveRecord::Base.sanitize_sql_array` (via
    `sanitize_with_fragments`), and prebuilt SQL fragments (for example
    `relation.select(:id).to_sql`) only through `{{name}}` placeholders of
-   `ApplicationQuery.sanitize_with_fragments`. Never interpolate user input.
-4. Every query touching tenant tables runs inside
-   `TenantContext.with_tenant(tenant)`; outside it RLS returns zero rows. Query
-   specs must prove cross-tenant isolation and that the query fails closed
-   without tenant context.
+   `ApplicationQuery.sanitize_with_fragments`. Never interpolate user input;
+   `sanitize_sql_like` search values.
+4. Every query touching tenant tables runs inside `OmniModa::TenantContext.with`;
+   outside it RLS returns zero rows. Query specs must prove cross-tenant isolation
+   and that the query fails closed without tenant context.
 
 Current reference implementations: `Catalog::Commands::CreateProduct`,
 `UpdateProduct`, `DestroyProduct`, `AdjustVariantStock`,
@@ -156,13 +236,35 @@ Current reference implementations: `Catalog::Commands::CreateProduct`,
 `RetryPublish`, `PublishProduct`, `MarkPostFailed`; `StorefrontCatalog` and
 `AdminProductCatalog` with CTE queries.
 
+## Performance and testing standards
+
+- Measure before and after in the same scope before optimizing. For dashboards and
+  panel aggregates use one CTE query instead of per-row queries; never load rows in a
+  loop when a JOIN/CTE or eager load (`includes`/`preload`) avoids N+1. Query-budget
+  specs are required when changing list/dashboard queries with volume.
+- RSpec conventions: command specs live in `spec/commands/<context>/`, run inside
+  `within_tenant`, and assert Result success/errors, persisted state and enqueued
+  jobs; query specs live in `spec/queries/`, assert DTOs, filters/search, tenant
+  isolation and fail-closed behavior; RLS specs include the role bypass guard from
+  `spec/models/tenant_rls_spec.rb`; job specs use the ActiveJob test adapter and
+  WebMock; request specs use `host! "demo.example.com"` and `let!` for the tenant
+  when needed.
+- Security: never log or store access tokens, passwords or secrets; redact tokens
+  from client errors and `inspect`; keep Active Storage content-type/size
+  validations; Brakeman, bundler-audit and npm audit must stay clean.
+
 ## Development and verification
 
 - Compose ports: web 3001 → 3000, db 55432 → 5432, wuzapi 8081 → 8080 (chosen to
   avoid other local stacks). Store URL: `http://demo.localhost:3001`.
-- Rails dev `tld_length` is 0 so `demo.localhost` resolves the `demo` subdomain.
-  `config.hosts << ".localhost"`. Production uses `TLD_LENGTH` (2 for `.com.br`).
+- Rails dev `tld_length` is 0 so `demo.localhost` resolves the `demo` subdomain and
+  production uses `TLD_LENGTH` (2 for `.com.br`); `config.hosts << ".localhost"`.
 - Run Rails commands and specs in the container:
   `docker compose exec -T web bundle exec rspec` (specs force `RAILS_ENV=test`).
 - Membership factories need tenant context: use the `create_membership` /
   `within_tenant` helpers from `spec/support/tenant_helpers.rb`.
+- Before committing run: `docker compose exec -T web bundle exec rspec`,
+  `bin/ci_controller_writes`, `bundle exec rubocop`,
+  `bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error`,
+  `bundle exec bundler-audit check --update`, `npm audit --audit-level=high`,
+  `npm run build` and `npm run build:css` (host).
