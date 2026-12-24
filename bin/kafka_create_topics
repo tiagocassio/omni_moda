@@ -8,6 +8,7 @@ REPLICATION="${KAFKA_TOPIC_REPLICATION:-1}"
 
 TOPICS=(
   domain-outbox
+  platform-event
   product-created
   product-updated
   product-destroyed
@@ -18,6 +19,9 @@ TOPICS=(
   social-highlight-pinned
   social-post-published
   social-post-failed
+  branch-created
+  branch-updated
+  membership-role-assigned
 )
 
 if command -v docker >/dev/null 2>&1 && docker compose ps kafka 2>/dev/null | grep -q "running\|Up"; then

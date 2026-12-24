@@ -48,6 +48,15 @@ RSpec.describe OutboxPublisher do
     expect(producer).not_to have_received(:produce_sync)
   end
 
+  it "permanently fails and raises for an unmapped event_type or mismatched topic" do
+    allow(message).to receive(:reload).and_return(message)
+    allow(message).to receive(:update!)
+    message.event_type = "not-mapped"
+
+    expect { described_class.publish!(message) }.to raise_error(OmniModa::Errors::UnknownEventType)
+    expect(message).to have_received(:update!).with(hash_including(status: "failed", permanent_failure: true))
+  end
+
   it "skips produce when Kafka already received the payload" do
     producer = instance_double("producer", produce_sync: true)
     allow(Karafka).to receive(:producer).and_return(producer)

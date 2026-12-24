@@ -180,6 +180,7 @@ class OutboxPublisher
     return if message.status == "published"
 
     refresh_publishing_claim!(message) if message.status == "publishing"
+    validate_event_topic!(message)
 
     event_id = extract_event_id!(message)
     return if event_id.nil?
@@ -207,6 +208,19 @@ class OutboxPublisher
 
     record_kafka_publish!(message)
   end
+
+  def self.validate_event_topic!(message)
+    expected = OmniModa::KafkaTopics.topic_for(message.event_type)
+    return if message.topic == expected
+
+    error_message = "Topic #{message.topic.inspect} does not match event_type #{message.event_type.inspect}"
+    mark_permanent_failed!(message, error_message)
+    raise OmniModa::Errors::UnknownEventType, error_message
+  rescue OmniModa::Errors::UnknownEventType => e
+    mark_permanent_failed!(message, e.message)
+    raise
+  end
+  private_class_method :validate_event_topic!
 
   def self.extract_event_id!(message)
     event_id = message.payload.with_indifferent_access[:event_id]

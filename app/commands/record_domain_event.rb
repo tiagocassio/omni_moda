@@ -3,17 +3,23 @@
 class RecordDomainEvent < ApplicationCommand
   AGGREGATE_VERSION_INDEX = "index_domain_events_on_aggregate_version"
 
-  def initialize(event_type:, aggregate_type:, aggregate_id:, payload:, topic: nil, metadata: {})
+  def initialize(event_type:, aggregate_type:, aggregate_id:, payload:, topic: nil, metadata: {}, branch_id: nil)
     @event_type = event_type
     @aggregate_type = aggregate_type
     @aggregate_id = aggregate_id
     @payload = payload
-    @topic = topic || event_type
+    @topic = topic || OmniModa::KafkaTopics.topic_for(event_type)
     @metadata = metadata
+    @branch_id = branch_id
   end
 
   def call
     tenant = OmniModa::TenantContext.current_or_raise!
+    OmniModa::KafkaTopics.topic_for(@event_type)
+    if @topic != OmniModa::KafkaTopics.topic_for(@event_type)
+      raise OmniModa::Errors::UnknownEventType, "Topic #{@topic.inspect} does not match event_type #{@event_type.inspect}"
+    end
+
     append_with_version_retry(tenant: tenant)
   end
 
@@ -26,16 +32,18 @@ class RecordDomainEvent < ApplicationCommand
       attempt += 1
 
       with_optional_transaction do
-        version = DomainEvent
-          .where(aggregate_type: @aggregate_type, aggregate_id: @aggregate_id)
-          .maximum(:version).to_i + 1
+        version = OmniModa::DomainEventVersionFunction.next_version(
+          aggregate_type: @aggregate_type,
+          aggregate_id: @aggregate_id
+        )
+        metadata = @metadata.merge(branch_id: branch_id).compact
 
         event = DomainEvent.append!(
           aggregate_type: @aggregate_type,
           aggregate_id: @aggregate_id,
           event_type: @event_type,
           payload: @payload,
-          metadata: @metadata,
+          metadata: metadata,
           occurred_at: Time.current,
           version: version,
           tenant_id: tenant.tenant_id
@@ -53,7 +61,7 @@ class RecordDomainEvent < ApplicationCommand
         event
       end
     rescue ActiveRecord::RecordNotUnique => e
-      raise unless aggregate_version_collision?(e)
+      raise unless OmniModa::PgUniqueConstraint.match?(e, AGGREGATE_VERSION_INDEX)
       raise if attempt >= attempts
 
       retry
@@ -71,7 +79,7 @@ class RecordDomainEvent < ApplicationCommand
     end
   end
 
-  def aggregate_version_collision?(error)
-    error.message.include?(AGGREGATE_VERSION_INDEX)
+  def branch_id
+    @branch_id || OmniModa::TenantContext.current_branch_id
   end
 end

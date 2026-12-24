@@ -3,6 +3,7 @@
 module OmniModa
   module KafkaTopics
     DOMAIN_OUTBOX = "domain-outbox"
+    PLATFORM_EVENT = "platform-event"
 
     PRODUCT_CREATED = "product-created"
     PRODUCT_UPDATED = "product-updated"
@@ -16,8 +17,19 @@ module OmniModa
     SOCIAL_POST_PUBLISHED = "social-post-published"
     SOCIAL_POST_FAILED = "social-post-failed"
 
-    ALL = [
+    BRANCH_CREATED = "branch-created"
+    BRANCH_UPDATED = "branch-updated"
+    MEMBERSHIP_ROLE_ASSIGNED = "membership-role-assigned"
+
+    PUBLISH_ONLY = [
+      BRANCH_CREATED,
+      BRANCH_UPDATED,
+      MEMBERSHIP_ROLE_ASSIGNED
+    ].freeze
+
+    ROUTED = [
       DOMAIN_OUTBOX,
+      PLATFORM_EVENT,
       PRODUCT_CREATED,
       PRODUCT_UPDATED,
       PRODUCT_DESTROYED,
@@ -30,10 +42,27 @@ module OmniModa
       SOCIAL_POST_FAILED
     ].freeze
 
+    ALL = (ROUTED + PUBLISH_ONLY).freeze
+    EVENT_TO_TOPIC = ALL.index_by { |name| name }.freeze
+
     module_function
 
     def topic_for(event_type)
-      event_type.to_s
+      EVENT_TO_TOPIC.fetch(event_type.to_s)
+    rescue KeyError
+      raise OmniModa::Errors::UnknownEventType, "Unmapped Kafka event type: #{event_type.inspect}"
+    end
+
+    def valid_event_type?(event_type)
+      EVENT_TO_TOPIC.key?(event_type.to_s)
+    end
+
+    def routed?(event_type)
+      ROUTED.include?(event_type.to_s)
+    end
+
+    def publish_only?(event_type)
+      PUBLISH_ONLY.include?(event_type.to_s)
     end
   end
 end

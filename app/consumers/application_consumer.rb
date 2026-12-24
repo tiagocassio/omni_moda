@@ -9,8 +9,15 @@ class ApplicationConsumer < Karafka::BaseConsumer
     payload = parse_envelope!(message.raw_payload)
     event_id = payload.fetch("event_id")
     tenant_id = payload.fetch("tenant_id")
+    branch_id = payload["branch_id"]
 
-    OmniModa::TenantContext.with(OmniModa::TenantScope.new(tenant_id: tenant_id)) do
+    scope = OmniModa::TenantScope.new(
+      tenant_id: tenant_id,
+      branch_ids: branch_id.present? ? [ branch_id ] : [],
+      scope: branch_id.present? ? "branch" : "tenant"
+    )
+
+    OmniModa::TenantContext.with(scope) do
       ActiveRecord::Base.transaction do
         acquire_idempotency_lock!(event_id, consumer_group)
 
@@ -49,7 +56,7 @@ class ApplicationConsumer < Karafka::BaseConsumer
   end
 
   def duplicate_idempotency_violation?(error)
-    error.message.include?("index_kafka_processed_events_on_idempotency")
+    OmniModa::PgUniqueConstraint.match?(error, "index_kafka_processed_events_on_idempotency")
   end
 
   def parse_envelope!(raw_payload)

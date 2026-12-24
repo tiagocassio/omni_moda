@@ -3,5 +3,6 @@
 module OmniModa
   module Errors
     class MissingTenantScope < StandardError; end
+    class UnknownEventType < StandardError; end
   end
 end

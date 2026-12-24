@@ -23,4 +23,8 @@ class DomainEvent < ApplicationRecord
   def readonly?
     persisted?
   end
+
+  def branch_id
+    metadata["branch_id"] || metadata[:branch_id]
+  end
 end
