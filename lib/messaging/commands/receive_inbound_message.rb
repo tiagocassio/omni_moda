@@ -29,8 +29,8 @@ module Messaging
               raise ActiveRecord::Rollback
             end
             created_conversation = true
-            record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_OPENED, "Conversation", conversation.id,
-                         event_payload(conversation, nil))
+            record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_OPENED_EVENT, "Conversation",
+                         conversation.id, event_payload(conversation, nil))
           end
 
           message = find_or_build_message(tenant, branch, conversation, inbound)
@@ -41,7 +41,7 @@ module Messaging
             end
             created_message = true
             update_conversation_after_inbound!(conversation, inbound)
-            record_event(conversation, OmniModa::KafkaTopics::MESSAGE_RECEIVED, "Message", message.id,
+            record_event(conversation, OmniModa::KafkaTopics::MESSAGE_RECEIVED_EVENT, "Message", message.id,
                          event_payload(conversation, message))
             request_handoff!(conversation, inbound, message) if handoff_requested?(inbound)
           end
@@ -139,7 +139,7 @@ module Messaging
 
       def request_handoff!(conversation, inbound, message)
         conversation.update!(status: "handoff_requested") unless conversation.handoff_requested?
-        record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_HANDOFF_REQUESTED, "Conversation",
+        record_event(conversation, OmniModa::KafkaTopics::CONVERSATION_HANDOFF_REQUESTED_EVENT, "Conversation",
                      conversation.id, event_payload(conversation, message))
       end
 

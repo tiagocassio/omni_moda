@@ -26,6 +26,18 @@ module OmniModa
     MESSAGE_SENT = "message-sent"
     CONVERSATION_HANDOFF_REQUESTED = "conversation-handoff-requested"
 
+    CONVERSATION_OPENED_EVENT = "conversation.opened"
+    MESSAGE_RECEIVED_EVENT = "message.received"
+    MESSAGE_SENT_EVENT = "message.sent"
+    CONVERSATION_HANDOFF_REQUESTED_EVENT = "conversation.handoff_requested"
+
+    EVENT_TYPE_ALIASES = {
+      CONVERSATION_OPENED_EVENT => CONVERSATION_OPENED,
+      MESSAGE_RECEIVED_EVENT => MESSAGE_RECEIVED,
+      MESSAGE_SENT_EVENT => MESSAGE_SENT,
+      CONVERSATION_HANDOFF_REQUESTED_EVENT => CONVERSATION_HANDOFF_REQUESTED
+    }.freeze
+
     PUBLISH_ONLY = [
       BRANCH_CREATED,
       BRANCH_UPDATED,
@@ -57,21 +69,25 @@ module OmniModa
     module_function
 
     def topic_for(event_type)
-      EVENT_TO_TOPIC.fetch(event_type.to_s)
+      EVENT_TO_TOPIC.fetch(canonical_event_type(event_type))
     rescue KeyError
       raise OmniModa::Errors::UnknownEventType, "Unmapped Kafka event type: #{event_type.inspect}"
     end
 
     def valid_event_type?(event_type)
-      EVENT_TO_TOPIC.key?(event_type.to_s)
+      EVENT_TO_TOPIC.key?(event_type.to_s) || EVENT_TYPE_ALIASES.key?(event_type.to_s)
     end
 
     def routed?(event_type)
-      ROUTED.include?(event_type.to_s)
+      ROUTED.include?(canonical_event_type(event_type))
     end
 
     def publish_only?(event_type)
-      PUBLISH_ONLY.include?(event_type.to_s)
+      PUBLISH_ONLY.include?(canonical_event_type(event_type))
+    end
+
+    def canonical_event_type(event_type)
+      EVENT_TYPE_ALIASES.fetch(event_type.to_s, event_type.to_s)
     end
   end
 end

@@ -64,7 +64,7 @@ module Messaging
           )
           CommandBus.dispatch(
             RecordDomainEvent,
-            event_type: OmniModa::KafkaTopics::MESSAGE_SENT,
+            event_type: OmniModa::KafkaTopics::MESSAGE_SENT_EVENT,
             aggregate_type: "Message",
             aggregate_id: message.id,
             payload: {

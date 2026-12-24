@@ -44,10 +44,11 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
       .with(conversation: result.conversation, message: result.message)
 
     within_tenant(tenant, branch: branch) do
-      expect(DomainEvent.where(event_type: "conversation-opened").count).to eq(1)
-      expect(DomainEvent.where(event_type: "message-received").count).to eq(1)
+      expect(DomainEvent.where(event_type: "conversation.opened").count).to eq(1)
+      expect(DomainEvent.where(event_type: "message.received").count).to eq(1)
       expect(OutboxMessage.where(status: "pending").count).to eq(2)
-      expect(DomainEvent.find_by(event_type: "message-received").branch_id).to eq(branch.id)
+      expect(OutboxMessage.find_by(event_type: "message.received").topic).to eq("message-received")
+      expect(DomainEvent.find_by(event_type: "message.received").branch_id).to eq(branch.id)
     end
   end
 
@@ -69,7 +70,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
     within_tenant(tenant, branch: branch) do
       expect(Conversation.count).to eq(1)
       expect(Message.count).to eq(1)
-      expect(DomainEvent.where(event_type: "message-received").count).to eq(1)
+      expect(DomainEvent.where(event_type: "message.received").count).to eq(1)
       expect(Conversation.first.unread_count).to eq(1)
     end
   end
@@ -84,7 +85,7 @@ RSpec.describe Messaging::Commands::ReceiveInboundMessage do
     expect(result.conversation.status).to eq("handoff_requested")
 
     within_tenant(tenant, branch: branch) do
-      expect(DomainEvent.where(event_type: "conversation-handoff-requested").count).to eq(1)
+      expect(DomainEvent.where(event_type: "conversation.handoff_requested").count).to eq(1)
     end
   end
 

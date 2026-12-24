@@ -27,6 +27,15 @@ RSpec.describe OmniModa::KafkaTopics do
     )
   end
 
+  it "maps dotted messaging event types to their hyphenated Kafka topics" do
+    expect(described_class.topic_for("conversation.opened")).to eq("conversation-opened")
+    expect(described_class.topic_for("message.received")).to eq("message-received")
+    expect(described_class.topic_for("message.sent")).to eq("message-sent")
+    expect(described_class.topic_for("conversation.handoff_requested")).to eq("conversation-handoff-requested")
+    expect(described_class.valid_event_type?("message.received")).to be(true)
+    expect(described_class.publish_only?("message.received")).to be(true)
+  end
+
   it "fails fast for unmapped event types" do
     expect { described_class.topic_for("not-mapped") }.to raise_error(OmniModa::Errors::UnknownEventType)
   end

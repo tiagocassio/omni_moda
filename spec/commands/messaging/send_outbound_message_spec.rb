@@ -23,7 +23,7 @@ RSpec.describe Messaging::Commands::SendOutboundMessage do
       reloaded = Conversation.find(conversation.id)
       expect(reloaded.last_message_preview).to eq("Olá! Já enviamos.")
       expect(reloaded.unread_count).to eq(0)
-      expect(DomainEvent.where(event_type: "message-sent").count).to eq(1)
+      expect(DomainEvent.where(event_type: "message.sent").count).to eq(1)
       expect(OutboxMessage.where(status: "pending").count).to eq(1)
     end
   end
@@ -43,7 +43,7 @@ RSpec.describe Messaging::Commands::SendOutboundMessage do
     expect(result.message.status).to eq("failed")
     expect(result.message.error_message).to eq("Provider down")
     within_tenant(tenant, branch: branch) do
-      expect(DomainEvent.where(event_type: "message-sent").count).to eq(0)
+      expect(DomainEvent.where(event_type: "message.sent").count).to eq(0)
     end
   end
 

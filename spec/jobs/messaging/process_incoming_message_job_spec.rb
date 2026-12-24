@@ -27,7 +27,7 @@ RSpec.describe Messaging::ProcessIncomingMessageJob, type: :job do
       expect(conversation.messages.count).to eq(1)
       expect(conversation.messages.first.body).to eq("Oi, quero comprar")
       expect(conversation.last_message_preview).to eq("Oi, quero comprar")
-      expect(DomainEvent.where(event_type: "message-received").count).to eq(1)
+      expect(DomainEvent.where(event_type: "message.received").count).to eq(1)
     end
   end
 
