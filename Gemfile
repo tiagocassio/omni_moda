@@ -86,6 +86,9 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # Kafka consumer/topic observability UI in development [https://karafka.io/docs/Web-UI]
+  gem "karafka-web", "~> 0.10"
 end
 
 gem "karafka", "~> 2.5.0"

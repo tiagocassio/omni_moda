@@ -40,6 +40,7 @@ module OmniModa
     config.i18n.available_locales = [ :"pt-BR", :en ]
     config.i18n.default_locale = :"pt-BR"
     config.i18n.fallbacks = [ :en ]
+    config.rails_i18n.enabled_modules = %i[locale pluralization]
 
     # Number of labels in the public suffix of the base domain. Keep 1 for
     # example.com / localhost; set TLD_LENGTH=2 for domains like omnimoda.com.br.

@@ -14,6 +14,10 @@ class KarafkaApp < Karafka::App
       consumer DomainOutboxConsumer
     end
 
+    topic OmniModa::KafkaTopics::PLATFORM_EVENT do
+      consumer PlatformEventConsumer
+    end
+
     [
       OmniModa::KafkaTopics::PRODUCT_CREATED,
       OmniModa::KafkaTopics::PRODUCT_UPDATED,
@@ -31,4 +35,12 @@ class KarafkaApp < Karafka::App
       end
     end
   end
+end
+
+if defined?(Karafka::Web) && Karafka::Web.respond_to?(:setup)
+  Karafka::Web.setup do |config|
+    config.ui.sessions.secret = Rails.application.secret_key_base
+  end
+
+  Karafka::Web.enable! if Rails.env.development?
 end
